@@ -96,5 +96,44 @@
     return p;
   }
 
-  return { DAYS, dateKey, addDays, diffDays, sessionDay, emptyPlan, dayIndex, itemsFor, meets, matchDay, dayStatus, today, progress, copyWeek };
+  // Days in a row with at least one finished session, counting back from today. A rest day in the
+  // plan, or today before anything is done, doesn't break the run (and doesn't add to it).
+  function streak(plan, sessions, todayKey) {
+    const active = new Set(sessions.filter((s) => s.completed !== false).map(sessionDay));
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      const key = addDays(todayKey, -i);
+      if (active.has(key)) { n++; continue; }
+      if (i === 0) continue;
+      if (dayIndex(plan, key) >= 0 && !itemsFor(plan, key).length) continue;
+      break;
+    }
+    return n;
+  }
+
+  // Each exercise played: how often, when last, and the biggest movement (degrees, phone only),
+  // first time and best, so the patient sees their range grow. Most played first.
+  const FEELS = ["easy", "ok", "hard", "hurt"];
+  function bests(sessions) {
+    const by = new Map();
+    const span = (s) => {
+      if (s.input === "mouse") return null;
+      const w = (r) => (Array.isArray(r) && r.length === 2 ? Math.abs(r[1] - r[0]) : 0);
+      const v = Math.max(w(s.pitch), w(s.roll));
+      return v > 0 ? v : null;
+    };
+    for (const s of sessions) {
+      if (s.completed === false) continue;
+      let b = by.get(s.id);
+      if (!b) by.set(s.id, (b = { id: s.id, name: s.name, count: 0, lastAt: s.at, firstRange: null, bestRange: null, feels: {} }));
+      b.count++;
+      if (s.at > b.lastAt) b.lastAt = s.at;
+      const r = span(s);
+      if (r != null) { if (b.firstRange == null) b.firstRange = r; if (b.bestRange == null || r > b.bestRange) b.bestRange = r; }
+      if (FEELS.includes(s.feel)) b.feels[s.feel] = (b.feels[s.feel] || 0) + 1;
+    }
+    return [...by.values()].sort((a, b) => b.count - a.count || (a.lastAt < b.lastAt ? 1 : -1));
+  }
+
+  return { DAYS, FEELS, dateKey, addDays, diffDays, sessionDay, emptyPlan, dayIndex, itemsFor, meets, matchDay, dayStatus, today, progress, copyWeek, streak, bests };
 });

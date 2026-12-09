@@ -67,12 +67,14 @@
       ids.forEach((id, k) => list.push(session(patient.id, patient.side, id, key, 10, k * 25, itemOf(id), peak)));
       (extras || []).forEach((id, k) => list.push(session(patient.id, patient.side, id, key, 17, k * 25, itemOf(id), peak)));
       const { assignedAt } = plan.matchDay(plan.itemsFor(p, key), list);
-      list.forEach((s) => { s.assigned = assignedAt.has(s.at); sessions.push(s); });
+      // How each one felt, so the demo shows the check-in: mostly "just right", now and then easy or hard.
+      list.forEach((s) => { s.assigned = assignedAt.has(s.at); s.feel = ["ok", "easy", "ok", "hard", "ok"][sessions.length % 5]; sessions.push(s); });
     }
     const bhuvanDays = { 0: [["lift", "pairs"], ["trail"]], 1: [["pour", "trail"]], 2: [["reach"]], 3: [["lift", "cancel"], ["pairs"]], 4: [["pour", "pairs", "wiper"]],
       6: [[], ["lift"]], 7: [["lift", "pairs"]], 9: [["reach", "wiper"], ["cancel"]], 10: [["lift", "cancel"]] }; // day 8 missed, day 2 partly
     for (const [i, [ids, extras]] of Object.entries(bhuvanDays)) day(bhuvan, patients[0], +i, ids, extras);
     day(argye, patients[1], 0, ["lift", "pour"]); day(argye, patients[1], 1, ["lift"]);
+    sessions[sessions.length - 1].feel = "hurt"; // Basant's last lift hurt: the provider view flags it
     return { patients, plans: { p_bhuvan: bhuvan, p_argye: argye }, sessions };
   }
 
@@ -92,6 +94,12 @@
     function savePlan(p) { const all = plans(); all[p.patientId] = p; set(K.plans, all); }
     function sessions(patientId) { return log().filter((s) => !patientId || s.patientId === patientId).sort(byAt); }
     function addSession(s) { const l = log(); l.push(s); set(K.log, l.length > MAX_SESSIONS ? l.sort(byAt).slice(-MAX_SESSIONS) : l); }
+    // Add to a saved session (such as how it felt); returns whether one was found.
+    function updateSession(patientId, at, patch) {
+      const l = log(), s = l.find((x) => x && x.patientId === patientId && x.at === at);
+      if (!s) return false;
+      Object.assign(s, patch); set(K.log, l); return true;
+    }
 
     // Sessions recorded before plans existed belong to the demo patient as "before plan" history.
     function migrate() {
@@ -149,7 +157,7 @@
     function resetDemo(opts) { migrate(); writeSeed(opts); }
 
     return {
-      patients, savePatient, plan: planOf, savePlan, sessions, addSession, ensureSeed, resetDemo,
+      patients, savePatient, plan: planOf, savePlan, sessions, addSession, updateSession, ensureSeed, resetDemo,
       clearSessions: (patientId) => set(K.log, log().filter((s) => s.patientId !== patientId || s.legacy)),
       role: () => (demo().role === "provider" ? "provider" : "patient"),
       setRole: (r) => set(K.demo, Object.assign(demo(), { role: r })),

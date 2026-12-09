@@ -7,11 +7,13 @@ const ACTIVITIES = RC.EXERCISES;
 const db = (RC.db = RC.data.createData(store, () => new Date()));
 db.ensureSeed();
 // ---------------------------------------------------------------- views
-const VIEWS = ["vPatient", "vProvider", "vPlay", "vAbout", "vLog"];
+const VIEWS = ["vPatient", "vProvider", "vPlay", "vAbout", "vLog", "vMine"];
 function show(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
   document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === id || (id === "vPlay" && b.dataset.view === "vPatient"))));
   if (id === "vLog") renderLog();
+  if (id === "vMine") RC.patient.renderMine();
+  if (id !== "vPlay") RC.voice.stop();
   window.scrollTo({ top: 0 });
 }
 function goHome() {
@@ -50,8 +52,8 @@ function renderLog() {
     $("logStart").onclick = goHome; return;
   }
   const fr = (r) => r ? `${r[0]}° to ${r[1]}°` : "–";
-  $("logBody").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Side</th><th>Reps</th><th>Time</th><th>Pitch range</th><th>Roll range</th><th>Smoothness</th><th>Details</th></tr></thead><tbody>${
-    log.map((e) => `<tr><td class="num">${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td><td><b>${esc(e.name)}</b>${e.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td><td>${esc(e.side)}</td><td class="num">${e.reps} / ${e.goal}</td><td class="num">${fmtTime(e.seconds)}</td><td class="num">${fr(e.pitch)}</td><td class="num">${fr(e.roll)}</td><td class="num">${e.peaksPerRep == null ? "–" : e.peaksPerRep + " pk/rep"}</td><td>${(e.extra || []).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</td></tr>`).join("")
+  $("logBody").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Side</th><th>Reps</th><th>Time</th><th>Pitch range</th><th>Roll range</th><th>Smoothness</th><th>Felt</th><th>Details</th></tr></thead><tbody>${
+    log.map((e) => `<tr><td class="num">${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td><td><b>${esc(e.name)}</b>${e.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td><td>${esc(e.side)}</td><td class="num">${e.reps} / ${e.goal}</td><td class="num">${fmtTime(e.seconds)}</td><td class="num">${fr(e.pitch)}</td><td class="num">${fr(e.roll)}</td><td class="num">${e.peaksPerRep == null ? "–" : e.peaksPerRep + " pk/rep"}</td><td>${esc(RC.FEEL_LABEL[e.feel] || "–")}</td><td>${(e.extra || []).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</td></tr>`).join("")
   }</tbody></table></div>`;
 }
 $("btnCopy").addEventListener("click", () => {
@@ -61,7 +63,7 @@ $("btnCopy").addEventListener("click", () => {
   for (const e of log.slice(-30)) {
     lines.push(`${new Date(e.at).toLocaleDateString()} · ${e.name} (${e.movement}) · ${e.side} side · ${e.reps}/${e.goal} reps in ${fmtTime(e.seconds)}` +
       ` · pitch ${e.pitch ? e.pitch.join("° to ") + "°" : "–"} · roll ${e.roll ? e.roll.join("° to ") + "°" : "–"}` +
-      (e.peaksPerRep != null ? ` · ${e.peaksPerRep} speed peaks/rep` : "") + (e.input === "mouse" ? " · MOUSE MODE (not patient data)" : "") +
+      (e.peaksPerRep != null ? ` · ${e.peaksPerRep} speed peaks/rep` : "") + (RC.FEEL_LABEL[e.feel] ? ` · felt: ${RC.FEEL_LABEL[e.feel].toLowerCase()}` : "") + (e.input === "mouse" ? " · MOUSE MODE (not patient data)" : "") +
       ((e.extra || []).length ? ` · ${(e.extra || []).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""));
   }
   const text = lines.join("\n");
@@ -76,7 +78,7 @@ $("btnClear").addEventListener("click", () => {
 RC.drawGlyphs = drawGlyphs;
 Object.assign(RC, { show, goHome });
 // ---------------------------------------------------------------- boot
-renderEvidence(); renderSound();
+renderEvidence(); renderSound(); RC.voice.render();
 Input.mode = "mouse";
 Link.hosted = (typeof window.Peer === "function" || !!(window.MEND_RELAY_URL && window.MendRelay)) && /^https?:$/.test(location.protocol);
 $("pHosted").hidden = !Link.hosted; $("pArtifact").hidden = Link.hosted;

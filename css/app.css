@@ -366,6 +366,11 @@ td.kind { font-weight: 700; color: var(--muted); }
 .stagewrap.briefing .sheet { width: min(940px, 100%); gap: 16px; padding: 28px clamp(18px, 3vw, 34px); }
 .brief-head { display: flex; flex-direction: column; gap: 6px; }
 .brief-head h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.1; }
+.brief-title { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.readit { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 16px; }
+.readit svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.readit svg path:first-child { fill: currentColor; }
+.readit[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary); }
 .brief-goal { font-size: clamp(21px, 2.2vw, 25px); line-height: 1.4; margin: 2px 0 0; max-width: 52ch; }
 .brief-today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 0; font-size: 19px; color: var(--muted); }
 .brief-today b { color: var(--ink); }
@@ -410,6 +415,58 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--sunk); 
 th { font-size: 14px; font-weight: 700; color: var(--muted); }
 td.inmend { white-space: nowrap; }
 .tag { font-size: 14px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: var(--primary-soft); color: var(--primary); }
+/* ---------- how it felt (results sheet) ---------- */
+.feel { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--r); background: var(--sunk); }
+.feel h3 { font-size: 20px; }
+.feel-btns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .feel-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.feel-btns button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 84px; padding: 10px 6px; border: 0; border-radius: var(--r); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 16px; box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+.feel-btns svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.feel-btns svg .eye { fill: currentColor; stroke: none; }
+.feel-btns button:hover { box-shadow: inset 0 0 0 2px var(--primary); }
+.feel-btns button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 2.5px var(--primary); }
+.feel-btns button[data-feel="hurt"][aria-pressed="true"] { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--warn); box-shadow: inset 0 0 0 2.5px var(--warn); }
+.feel-msg { margin: 0; font-size: 17px; }
+.feel-msg.hurt { color: var(--warn); font-weight: 700; }
+td.felt[data-feel="hurt"] { color: var(--warn); font-weight: 700; }
+.pv-hurt { background: color-mix(in srgb, var(--warn) 12%, var(--surface)); }
+.pt-hurt { margin-left: auto; margin-right: 8px; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--warn); color: #fff; }
+
+/* ---------- my progress (patient) ---------- */
+.mp-streak { margin: 0; font-size: 16px; color: var(--muted); }
+.mp-streak b { color: var(--primary); font-size: 20px; }
+.mine { display: flex; flex-direction: column; gap: 18px; }
+.mine h2 { font-size: 22px; }
+.mine-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 880px) { .mine-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mine-card { background: var(--surface); border-radius: var(--r-lg); padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
+.mine-card.kpi small { font-size: 14px; color: var(--muted); }
+#mineStreak b { color: var(--primary); }
+.mine-cal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.mine-day { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: var(--r-sm); background: var(--sunk); font-size: 14px; color: var(--muted); }
+.md-num { font-weight: 700; color: var(--ink); font-size: 15px; }
+.md-st { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; min-height: 18px; }
+.md-st svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mine-day[data-status="done"] { background: var(--primary); color: var(--primary-ink); }
+.mine-day[data-status="done"] .md-num { color: var(--primary-ink); }
+.mine-day[data-status="partly"] { background: color-mix(in srgb, var(--primary) 30%, var(--sunk)); }
+.mine-day[data-status="missed"] { background: color-mix(in srgb, var(--accent) 28%, var(--sunk)); }
+.mine-day[data-status="rest"] { background: repeating-linear-gradient(135deg, var(--sunk) 0 6px, color-mix(in srgb, var(--muted) 14%, var(--sunk)) 6px 9px); }
+.mine-day[data-status="today"] { background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--primary); color: var(--primary); }
+.mine-day[data-status="future"] { opacity: .75; }
+.mine-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mine-ex { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 300px); gap: 8px 20px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+@media (max-width: 640px) { .mine-ex { grid-template-columns: minmax(0, 1fr); } }
+.mx-name { display: flex; flex-direction: column; gap: 2px; }
+.mx-name b { font-size: 18px; }
+.mx-name .muted { font-size: 15px; }
+.mx-range { display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--muted); }
+.mx-range b { color: var(--ink); font-size: 17px; }
+.mx-bar { height: 10px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.mx-bar i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.mx-up { margin-left: 8px; font-weight: 700; color: var(--go); }
+.mx-up::before { content: "▲ "; font-size: 11px; }
+
 .empty { padding: 40px 20px; text-align: center; background: var(--surface); border-radius: var(--r-lg); color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .logtop { display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
 #copyFallback { width: 100%; font-size: 14px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); }

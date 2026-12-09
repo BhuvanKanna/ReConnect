@@ -19,6 +19,20 @@ new ResizeObserver(() => { resize(); }).observe(stageWrap);
 // Free whatever the running exercise holds (its 3D scene) before it is dropped.
 Game.release = function () { const i = Game.inst; if (i && i.dispose) { try { i.dispose(); } catch (e) { /* already gone */ } } };
 
+// How a finished session felt, asked on the results sheet and shown to the provider.
+const FEEL_LABEL = { easy: "Easy", ok: "Just right", hard: "Hard", hurt: "It hurt" };
+const FEEL_MOUTH = { easy: "M8 14.5q4 4 8 0", ok: "M8.5 15h7", hard: "M8 16.5q4-3 8 0", hurt: "M8 17q4-4.5 8 0" };
+const feelFace = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/>${k === "hurt" ? '<path d="M7.5 9.5l2 1M16.5 9.5l-2 1"/>' : '<circle class="eye" cx="9" cy="10" r="1.1"/><circle class="eye" cx="15" cy="10" r="1.1"/>'}<path d="${FEEL_MOUTH[k]}"/></svg>`;
+const FEEL_REPLY = {
+  easy: "Thanks. Your therapist will see this and may make it a little harder.",
+  ok: "Thanks. Your therapist will see this.",
+  hard: "Thanks. Take a short rest before the next one. Your therapist will see this.",
+  hurt: "Thanks for telling us. Stop this exercise for today and let your therapist know. If the pain is strong or doesn't go away, call your doctor.",
+};
+RC.FEEL_LABEL = FEEL_LABEL;
+// Exercises that speak for themselves (word games, the guided therapy sessions) get no spoken cues.
+const quietCues = (d) => d.section === "language" || d.section === "sessions";
+
 function fx(kind) {
   chime(kind);
   sendPhone({ type: "haptic", pattern: kind === "error" ? [120, 60, 120] : kind === "big" ? [60, 40, 60, 40, 120] : [50] });
@@ -80,7 +94,8 @@ function safetyOf(d, gd) {
   return null; // tap and brain games
 }
 
-function renderSetup() {
+const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+function renderSetup(opts = {}) {
   const d = Game.current.def, c = Game.current.cfg, gd = guideOf(d), sideTxt = patientSide() === "left" ? "left" : "right";
   const phoneReady = Input.phone && !settings.mouse, pose = d.mount ? RC.poses.poseOf(d) : null;
   // Today's amount in words, from the settings below (they re-render this sheet when changed).
@@ -96,7 +111,7 @@ function renderSetup() {
   $("overlay").hidden = false; $("banner").hidden = true;
   $("sheet").innerHTML = `
     <div class="brief-head">
-      <h2>${d.name}</h2>
+      <div class="brief-title"><h2>${d.name}</h2><button class="btn alt readit" id="readIt" type="button" aria-pressed="false">${SPEAKER}Read it to me</button></div>
       <p class="brief-goal">${gd.goal}</p>
       ${amount || level ? `<p class="brief-today"><span class="btag">Today</span>${[amount, level].filter(Boolean).map((s) => `<b>${s}</b>`).join('<span aria-hidden="true">·</span>')}</p>` : ""}
     </div>
@@ -115,6 +130,13 @@ function renderSetup() {
       <button class="btn alt" id="goMouse">${phoneReady ? "Use mouse instead" : "Start in mouse mode"}</button>
     </div>
     ${phoneReady ? "" : `<p class="note">${Link.hosted ? "Tap the phone button at the top right and scan the QR code to connect your phone." : "Mouse mode: move the pointer over the stage (or use the arrow keys). Up means raise or tip the top edge up."}</p>`}`;
+  // Read the sheet aloud on request, and by itself when Voice is on.
+  const speech = () => [d.name + ".", gd.goal, amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
+    gd.ready ? `Get ready. ${gd.ready}` : "", gd.steps.length ? "What to do." : "", ...gd.steps.map((h, i) => `Step ${i + 1}. ${h}`),
+    gd.rep ? `That is one ${gd.unit ? plural(gd.unit, 1) : "repetition"}: ${gd.rep}` : "", gd.tip ? `Tip. ${gd.tip}` : "", safe ? `Safety. ${safe}` : ""]
+    .filter(Boolean).map((x) => RC.voice.plain(x).replace(/([^.!?])$/, "$1.")).join(" ");
+  RC.voice.readButton($("readIt"), speech);
+  if (settings.voice && RC.voice.ok && !opts.quiet) $("readIt").click();
   // Touch and guided exercises use the phone as a tap pad, so there is no tilt to calibrate.
   $("goPhone").onclick = () => { Input.mode = "phone"; if ((d.control === "touch" && !d.cursor) || d.control === "guided") begin(); else startCalibration(); };
   $("goMouse").onclick = () => { Input.mode = "mouse"; renderConn(); begin(); };
@@ -123,18 +145,19 @@ function renderSetup() {
     const b = e.target.closest("button[data-s]"); if (!b) return;
     Game.current.cfg.scene = b.dataset.s;
     settings.per[d.id] = Object.assign({}, settings.per[d.id] || {}, { scene: b.dataset.s }); saveSettings();
-    renderSetup();
+    RC.voice.stop(); renderSetup({ quiet: true });
   });
   $("sheet").querySelectorAll(".setctl .seg").forEach((el) => el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
     Game.current.cfg[el.dataset.key] = Number(b.dataset.v);
     settings.per[d.id] = Object.assign({}, Game.current.cfg); saveSettings();
-    renderSetup();
+    RC.voice.stop(); renderSetup({ quiet: true });
   }));
 }
 
 function startCalibration() {
   Game.state = "calibrate"; pushStatus(true); stageWrap.classList.remove("briefing");
+  RC.voice.stop(); if (settings.voice) RC.voice.say("Rest in your starting position and hold still.");
   let n = 3; const samples = [];
   $("sheet").innerHTML = `<span class="eyebrow">Calibrating</span><h2>Rest in your starting position and hold still</h2>${RC.poses.svg(RC.poses.poseOf(Game.current.def))}<div class="count num" id="cnt">3</div><p class="muted">This sets the zero point, so every target is measured from where your arm is comfortable.</p>`;
   const iv = setInterval(() => {
@@ -156,6 +179,8 @@ function begin() {
   Game.inst = Game.current.def.make(S);
   Game.inst.S = S;
   Game.rec = []; Game.t0 = performance.now(); Game.state = "play"; stageWrap.classList.remove("briefing");
+  RC.voice.stop();
+  RC.voice.resetCues();
   Input.mouse = { p: 0, r: 0 }; Input.mf = { p: 0, r: 0 };
   $("overlay").hidden = true; $("banner").hidden = false;
   startPad();
@@ -231,9 +256,24 @@ function finish() {
   $("sheet").innerHTML = `
     <span class="eyebrow">Session complete · ${entry.input === "mouse" ? "mouse mode" : "phone"}</span>
     <h2>${def.name}: ${entry.reps} repetitions in ${fmtTime(entry.seconds)}</h2>
+    <div class="feel" role="group" aria-labelledby="feelQ">
+      <h3 id="feelQ">How did that feel?</h3>
+      <div class="feel-btns">${Object.keys(FEEL_LABEL).map((k) => `<button type="button" data-feel="${k}" aria-pressed="false">${feelFace(k)}<span>${FEEL_LABEL[k]}</span></button>`).join("")}</div>
+      <p class="feel-msg" id="feelMsg" aria-live="polite" hidden></p>
+    </div>
     <div class="stats">${stats.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("")}</div>
     <p class="note">${entry.assigned ? "This counts toward today's plan." : "Saved as bonus practice."} Smoothness counts speed peaks per repetition, as mRehab does with its jerk score; fewer peaks means a smoother movement.</p>
     <div class="actions"><button class="btn" id="home">Back to today</button><button class="btn alt" id="again">Play again</button></div>`;
+  $("sheet").querySelector(".feel-btns").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-feel]"); if (!b) return;
+    const k = b.dataset.feel;
+    RC.db.updateSession(entry.patientId, entry.at, { feel: k });
+    $("sheet").querySelectorAll(".feel-btns button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const m = $("feelMsg"); m.hidden = false; m.textContent = FEEL_REPLY[k]; m.classList.toggle("hurt", k === "hurt");
+    if (settings.voice) RC.voice.say(FEEL_REPLY[k]);
+    if (RC.patient) RC.patient.render();
+  });
+  if (settings.voice) RC.voice.say(`Well done. ${entry.reps} ${entry.reps === 1 ? "repetition" : "repetitions"} in ${spoken(entry.seconds)}. How did that feel?`);
   $("again").onclick = () => renderSetupAgain();
   $("home").onclick = () => goHome();
   pushStatus(true);
@@ -326,7 +366,7 @@ function draw(a, now) {
   const bn = $("banner");
   if (b && Game.state === "play") {
     bn.hidden = false;
-    if ($("bTitle").textContent !== b.title) $("bTitle").textContent = b.title;
+    if ($("bTitle").textContent !== b.title) { $("bTitle").textContent = b.title; if (!quietCues(Game.current.def)) RC.voice.cue(b.title); }
     if ($("bText").textContent !== (b.text || "")) $("bText").textContent = b.text || "";
     bn.className = "banner " + (b.tone || "");
   }

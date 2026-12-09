@@ -18,12 +18,24 @@ function onTrack(p) {
   return !pr.daysDue || pr.daysDone / pr.daysDue >= 0.8 ? "ok" : "behind";
 }
 
+// Sessions the patient said hurt in the last 14 days, newest first.
+function hurtRecent(p) {
+  const since = P.addDays(todayKey(), -13);
+  return db().sessions(p.id).filter((s) => s.feel === "hurt" && P.sessionDay(s) >= since).reverse();
+}
+function hurtAlert(pt) {
+  const hurt = hurtRecent(pt);
+  if (!hurt.length) return "";
+  const when = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
+  return `<div class="pv-safety pv-hurt" id="pvHurt" role="alert"><p><b>${esc(pt.name)} reported pain ${hurt.length === 1 ? "once" : `${hurt.length} times`} in the last 14 days:</b> ${hurt.slice(0, 5).map((s) => `${esc(s.name)} (${esc(when(s.at))})`).join(", ")}${hurt.length > 5 ? ", …" : ""}. Check in before the next session, and consider a lower level or a different exercise.</p></div>`;
+}
+
 function renderSidebar() {
   const cur = current();
   return `<aside class="pv-side">
     <p class="pv-label">Patients</p>
     <ul id="pvPatients" class="pv-patients">${patients().map((p) => `
-      <li><button class="pt${cur && p.id === cur.id ? " on" : ""}" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><i class="dot ${onTrack(p)}" title="${{ ok: "On track", behind: "Behind", none: "No plan" }[onTrack(p)]}"></i></button></li>`).join("")}
+      <li><button class="pt${cur && p.id === cur.id ? " on" : ""}" data-id="${esc(p.id)}"><span>${esc(p.name)}</span>${hurtRecent(p).length ? '<b class="pt-hurt" title="Reported pain in the last 14 days">Pain</b>' : ""}<i class="dot ${onTrack(p)}" title="${{ ok: "On track", behind: "Behind", none: "No plan" }[onTrack(p)]}"></i></button></li>`).join("")}
     </ul>
     ${UI.adding ? `<form class="pv-new" id="pvNewForm">
         <label for="pvNewName">Name</label><input id="pvNewName" autocomplete="off" required>
@@ -113,12 +125,13 @@ function render() {
         <div class="seg" role="tablist"><button id="pvTabPlan" aria-pressed="${UI.tab === "plan"}">Plan</button><button id="pvTabProgress" aria-pressed="${UI.tab === "progress"}">Progress</button></div></div>
       <div class="pv-flags"><span class="muted">Standing exercises:</span>
         ${RC.EXERCISES.filter((d) => d.safety).map((d) => `<label class="toggle"><input type="checkbox" id="pvEnable-${esc(d.id)}"${enabled[d.id] ? " checked" : ""}> ${esc(d.name)}</label>`).join("")}</div>
+      ${hurtAlert(pt)}
       ${UI.tab === "plan" ? renderPlanTab(pt) : progressView(pt)}` : '<p class="muted">Add a patient to get started.</p>'}
     </div></div>`;
 }
 
 // ---------------------------------------------------------------- progress
-const CSV_COLS = ["at", "id", "name", "movement", "side", "targetDeg", "reps", "goal", "level", "seconds", "input", "pitch", "roll", "peaksPerRep", "activeS", "extra", "patientId", "assigned", "completed", "targetReps", "durationS", "legacy"];
+const CSV_COLS = ["at", "id", "name", "movement", "side", "targetDeg", "reps", "goal", "level", "seconds", "input", "pitch", "roll", "peaksPerRep", "activeS", "extra", "patientId", "assigned", "completed", "targetReps", "durationS", "legacy", "feel"];
 const STATUS_LABEL = { done: "Done", partly: "Partly done", missed: "Missed", rest: "Rest", future: "Coming up", today: "Today", outside: "" };
 function kindOf(s, assigned) { return s.legacy ? "Before plan" : assigned.has(s.at) ? "Assigned" : "Extra"; }
 function resultOf(s) {
@@ -132,7 +145,7 @@ function progressView(pt) {
   const rows = sessions.slice().reverse().slice(0, 60).map((s) => {
     const i = P.dayIndex(pl, P.sessionDay(s));
     return `<tr><td class="num">${i >= 0 ? i + 1 : "–"}</td><td class="num">${esc(fmtDate(s.at))}</td><td><b>${esc(s.name)}</b>${s.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td>
-      <td>${esc(resultOf(s))}</td><td class="num">${Array.isArray(s.pitch) ? `${s.pitch[0]}° to ${s.pitch[1]}°` : "–"}</td><td class="kind">${kindOf(s, pr.assigned)}</td></tr>`;
+      <td>${esc(resultOf(s))}</td><td class="num">${Array.isArray(s.pitch) ? `${s.pitch[0]}° to ${s.pitch[1]}°` : "–"}</td><td class="felt"${s.feel ? ` data-feel="${esc(s.feel)}"` : ""}>${esc(RC.FEEL_LABEL[s.feel] || "–")}</td><td class="kind">${kindOf(s, pr.assigned)}</td></tr>`;
   }).join("");
   const plan = pl ? pl.days.map((d, i) => `<li><b>Day ${i + 1}</b> ${d.rest || !d.items.length ? "Rest" : d.items.map((it) => esc((RC.exercise(it.exerciseId) || { name: it.exerciseId }).name) + (it.reps ? ` ×${it.reps}` : "")).join(", ")}</li>`).join("") : "";
   return `
@@ -147,7 +160,7 @@ function progressView(pt) {
     </div>
     <div class="pv-card">
       <div class="pv-rowhead"><h3>Sessions</h3><div class="actions"><button class="btn alt" id="pvExportCsv">Export CSV</button><button class="btn alt" id="pvPrint">Print report</button></div></div>
-      ${rows ? `<div class="tablewrap"><table id="pvSessions"><thead><tr><th>Day</th><th>Date</th><th>Exercise</th><th>Result</th><th>Range</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">No sessions yet.</p>'}
+      ${rows ? `<div class="tablewrap"><table id="pvSessions"><thead><tr><th>Day</th><th>Date</th><th>Exercise</th><th>Result</th><th>Range</th><th>Felt</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">No sessions yet.</p>'}
     </div>
     ${plan ? `<div class="pv-card print-only"><h3>Plan from ${esc(pl.start)}</h3><ol class="plan-list">${plan}</ol></div>` : ""}`;
 }

@@ -140,3 +140,35 @@ test("shoulder range ignores mouse-mode sessions", () => {
   const sessions = [S("lift", 10, 2, "2026-10-17T09:00:00", { pitch: [0, 30], input: "phone" }), S("lift", 10, 2, "2026-10-17T10:00:00", { pitch: [0, 58], input: "mouse" })];
   assert.deepEqual(plan.progress(p, sessions, "2026-10-17").range, { first: 30, last: 30 });
 });
+
+test("streak counts days in a row with a finished session, skipping rest days and an empty today", () => {
+  const p = planWith("2026-10-01", [[LIFT], [LIFT], "rest", [LIFT], [LIFT], [LIFT]]);
+  const at = (d) => `2026-10-0${d}T15:00:00`;
+  const ss = [S("lift", 10, 2, at(1)), S("lift", 10, 2, at(2)), S("lift", 10, 2, at(4)), S("lift", 10, 2, at(5))];
+  // Oct 3 is a rest day, so 1, 2, 4, 5 are one run; today (Oct 6) has nothing yet and doesn't break it.
+  assert.equal(plan.streak(p, ss, "2026-10-06"), 4);
+  assert.equal(plan.streak(p, ss.concat(S("lift", 10, 2, at(6))), "2026-10-06"), 5);
+  // A missed working day ends the run.
+  assert.equal(plan.streak(p, ss.slice(0, 3), "2026-10-06"), 0);
+  // Stopped-early sessions don't count; no plan means only active days count.
+  assert.equal(plan.streak(null, [S("lift", 10, 2, at(5), { completed: false })], "2026-10-05"), 0);
+  assert.equal(plan.streak(null, [S("lift", 10, 2, at(4)), S("lift", 10, 2, at(5))], "2026-10-05"), 2);
+});
+
+test("bests sums each exercise, its first and best movement range (phone only) and how it felt", () => {
+  const ss = [
+    S("lift", 10, 2, "2026-10-01T10:00:00Z", { name: "Lantern Lift", input: "phone", pitch: [-2, 30], roll: [-5, 5], feel: "ok" }),
+    S("lift", 10, 2, "2026-10-02T10:00:00Z", { name: "Lantern Lift", input: "mouse", pitch: [-40, 60], roll: [0, 0], feel: "hard" }),
+    S("lift", 10, 2, "2026-10-03T10:00:00Z", { name: "Lantern Lift", input: "phone", pitch: [-3, 41], roll: [-4, 4], feel: "ok" }),
+    S("lift", 10, 2, "2026-10-04T10:00:00Z", { name: "Lantern Lift", input: "phone", pitch: [0, 90], completed: false }),
+    S("pairs", null, 1, "2026-10-05T10:00:00Z", { name: "Card Pairs", input: "mouse", feel: "nonsense" }),
+  ];
+  const b = plan.bests(ss);
+  assert.deepEqual(b.map((x) => x.id), ["lift", "pairs"]);
+  assert.equal(b[0].count, 3);
+  assert.equal(b[0].firstRange, 32);
+  assert.equal(b[0].bestRange, 44);
+  assert.deepEqual(b[0].feels, { ok: 2, hard: 1 });
+  assert.equal(b[1].bestRange, null);
+  assert.deepEqual(b[1].feels, {});
+});

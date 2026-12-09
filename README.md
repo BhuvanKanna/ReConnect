@@ -23,7 +23,18 @@ with **Demo: Patient | Provider** at the top. Everything is saved in this browse
   shows days done, extra sessions, a 30-day adherence strip and every session tagged Assigned, Extra or Before plan,
   with **Export CSV** and **Print report**.
 - **Patient:** the Today bar shows today's assigned exercises and starts the next one with the provider's settings.
-  When they're all done it says so, and anything played after that counts as bonus practice.
+  When they're all done it says so, and anything played after that counts as bonus practice. **My progress** shows
+  the patient's own days-in-a-row streak, plan days done, total sessions and minutes, the 30-day plan as a
+  day-by-day calendar, and each exercise played with how often, when last, how it usually felt and the biggest
+  movement (first time and best, phone sessions only).
+- **How did that feel?** After each exercise the patient taps Easy, Just right, Hard or It hurt. The answer is
+  saved with the session and shown in the session log, the provider's Progress table and the CSV. "It hurt" tells
+  the patient to stop that exercise for today; the provider sees a Pain tag on the patient and an alert listing
+  anything reported painful in the last 14 days.
+- **Read aloud:** every setup sheet has a **Read it to me** button that reads the goal, today's amount, the steps,
+  the tip and the safety line. **Voice on** (next to Sound in the exercise header) reads the sheet by itself and
+  speaks short cues while playing (the banner's words, such as "Hold it there"), plus the result. It uses the
+  browser's built-in speech (`js/voice.js`); word games and the guided therapy sessions keep their own speech.
 - The demo starts with two patients: Bhuvan K. is 11 days into a plan and Basant K. is behind on theirs. Add a
   patient in the provider view to build a plan from scratch.
   **Reset demo data** in the provider sidebar puts them back.
@@ -73,7 +84,8 @@ app, and [`docs/exercise-catalog.md`](docs/exercise-catalog.md), list the progra
 
 ## What gets measured
 
-- **Every session:** reps or rounds, time, the settings it was played at, and whether it filled an assigned item.
+- **Every session:** reps or rounds, time, the settings it was played at, whether it filled an assigned item, and
+  how it felt (if the patient answered).
 - **Motion:** pitch and roll range from the calibrated rest position, and speed peaks per repetition (a simplified
   version of mRehab's smoothness score). Exercise-specific results such as best lift, sway, taps per second.
 - **Brain exercises:** accuracy, reaction or decision time, and task-specific results (missed on the left vs right

@@ -19,7 +19,9 @@ privacy, known limits). Read it before larger changes.
 | `phone.html` | Phone controller page opened from the QR code |
 | `css/app.css` | Theme (Fredoka font throughout, matches the logo) |
 | `js/` | Plain scripts sharing a `window.RC` namespace; no modules, no bundler |
-| `js/plan.js`, `js/data.js` | Pure plan rules and storage/demo seed, unit-tested in Node |
+| `js/plan.js`, `js/data.js` | Pure plan rules (including the patient's streak and per-exercise bests) and storage/demo seed, unit-tested in Node |
+| `js/patient.js` | Patient home (Today bar, library, side panel) and the **My progress** page (`#vMine`) |
+| `js/voice.js` | Read aloud (`RC.voice`): the setup sheet's "Read it to me", and with Voice on, spoken banner cues during play. Browser speech only |
 | `js/kit.js` | Shared building blocks: rep counter, tilt cursor, answer cards, keypad, guided session |
 | `js/games/*.js` | One file per library section (arm, wrist, hand, trunk, memory, ...) |
 | `js/guides.js`, `js/moveart.js` | The setup sheet before each exercise (`renderSetup()` in `js/engine.js`). `guides.js`: the words for every exercise, keyed by id (goal, getting ready, 4-5 numbered steps, what one rep is, a tip, the rep's name). Written for older stroke patients and children: short sentences, everyday words, one action per step. `moveart.js`: the two-panel "Move like this" picture (1 Start, 2 Move with an arrow) for each movement exercise, drawn from joint angles. A new exercise needs a guide entry (the smoke test checks) and, if it moves, an art entry |

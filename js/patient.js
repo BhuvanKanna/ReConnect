@@ -143,17 +143,72 @@ function renderProgress(S) {
   const status = (k) => { if (!pl) return "outside"; return P.dayStatus(pl, k, all.filter((s) => P.sessionDay(s) === k), key); };
   const short = (k) => { const [y, m, dd] = k.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString([], { weekday: "narrow" }); };
   const assigned = pl ? P.progress(pl, all, key).assigned : new Set(), recent = all.slice(-3).reverse();
+  const streak = P.streak(pl, all, key);
   $("myProgress").innerHTML = `
     <h3>My progress</h3>
     <div class="mp-today"><b class="num">${todays.length}</b><span>${todays.length === 1 ? "session" : "sessions"} today</span></div>
+    ${streak ? `<p class="mp-streak"><b class="num">${streak}</b> ${streak === 1 ? "day" : "days"} in a row</p>` : ""}
     <div class="mp-week" aria-label="Last 7 days">${days.map((k) => `<span class="mp-day" data-status="${status(k)}" title="${esc(k)}: ${status(k)}"><i></i>${short(k)}</span>`).join("")}</div>
     ${recent.length ? `<ul class="mp-recent">${recent.map((s) => `<li><span>${esc(s.name)}</span><span class="muted">${s.legacy ? "Before plan" : assigned.has(s.at) ? "Assigned" : "Extra"}</span></li>`).join("")}</ul>` : ""}
-    <button class="btn alt" id="toLog">See all sessions</button>`;
+    <div class="actions"><button class="btn" id="toMine">See my progress</button><button class="btn alt" id="toLog">See all sessions</button></div>`;
+}
+
+// The patient's own progress page: streak, totals, the 30-day plan as a calendar, and each exercise
+// with how often it was played and how far the movement has grown.
+const DAY_LABEL = { done: "Done", partly: "Some done", missed: "Missed", rest: "Rest day", future: "Coming up", today: "Today", outside: "" };
+const FEEL_WORD = { easy: "easy", ok: "just right", hard: "hard", hurt: "painful" };
+function renderMine() {
+  const d = db(), pt = patient(), key = P.dateKey(new Date()), pl = d.plan(pt.id);
+  const all = d.sessions(pt.id), done = all.filter((s) => s.completed !== false);
+  const streak = P.streak(pl, all, key), playedToday = done.some((s) => P.sessionDay(s) === key);
+  const pr = pl ? P.progress(pl, all, key) : null;
+  const minutes = Math.round(done.reduce((n, s) => n + (s.seconds || 0), 0) / 60);
+  const activeDays = new Set(done.map(P.sessionDay)).size;
+  const fmt = (k, o) => { const [y, m, dd] = k.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString([], o); };
+  const streakNote = !streak ? "Do one exercise today to start a new run." : playedToday ? "You practised today. Well done!" : "Do one exercise today to keep it going.";
+  const kpi = (id, big, label, note) => `<div class="mine-card kpi" id="${id}"><b class="num">${big}</b><span>${label}</span>${note ? `<small>${note}</small>` : ""}</div>`;
+
+  const cal = pl ? pl.days.map((_, i) => {
+    const k = P.addDays(pl.start, i), st = pr.strip[i];
+    return `<li class="mine-day" data-status="${st}"><span class="md-num">Day ${i + 1}</span><span class="md-date">${esc(fmt(k, { month: "short", day: "numeric" }))}</span><span class="md-st">${st === "done" ? ICON.check : ""}${esc(DAY_LABEL[st] || "")}</span></li>`;
+  }).join("") : "";
+
+  const rows = P.bests(all).map((b) => {
+    const def = RC.exercise(b.id), name = (def && def.name) || b.name || b.id;
+    const grew = b.bestRange != null && b.firstRange != null && b.bestRange - b.firstRange >= 3;
+    const fav = Object.entries(b.feels).sort((x, y) => y[1] - x[1])[0];
+    const pct = b.bestRange != null ? Math.min(100, Math.round((b.bestRange / 90) * 100)) : 0;
+    return `<li class="mine-ex">
+      <div class="mx-name"><b>${esc(name)}</b><span class="muted">Played ${b.count} ${b.count === 1 ? "time" : "times"} · last on ${esc(new Date(b.lastAt).toLocaleDateString([], { month: "short", day: "numeric" }))}${fav ? ` · usually felt ${FEEL_WORD[fav[0]]}` : ""}</span></div>
+      ${b.bestRange != null ? `<div class="mx-range"><span class="mx-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span><b class="num">${b.bestRange}°</b> biggest movement${grew ? `<span class="mx-up">up from ${b.firstRange}°</span>` : ""}</span></div>` : ""}
+    </li>`;
+  }).join("");
+
+  $("vMine").innerHTML = `
+    <div class="mine">
+      <div class="prose"><h1>My progress</h1><p class="muted">Everything you have done in ReConnect. It is saved on this computer, and your therapist sees it too.</p></div>
+      <div class="mine-kpis">
+        ${kpi("mineStreak", streak, streak === 1 ? "day in a row" : "days in a row", streakNote)}
+        ${pr ? kpi("minePlan", `${pr.daysDone} of ${pr.daysDue}`, "plan days done", pr.daysDue ? "" : "Your first plan day is today.") : kpi("minePlan", activeDays, activeDays === 1 ? "day practised" : "days practised", "")}
+        ${kpi("mineSessions", done.length, done.length === 1 ? "exercise finished" : "exercises finished", "")}
+        ${kpi("mineTime", minutes, minutes === 1 ? "minute practising" : "minutes practising", "")}
+      </div>
+      <section class="mine-card">
+        <div class="pv-rowhead"><h2>My 30-day plan</h2>${pl ? `<span class="legend"><i class="lg done"></i>Done <i class="lg partly"></i>Some done <i class="lg missed"></i>Missed <i class="lg rest"></i>Rest</span>` : ""}</div>
+        ${pl ? `<ol class="mine-cal" aria-label="Your plan, day by day">${cal}</ol>` : `<p class="muted">Your therapist hasn't set a plan yet. Anything you play still shows up here.</p>`}
+      </section>
+      <section class="mine-card">
+        <h2>My exercises</h2>
+        ${rows ? `<p class="muted">Biggest movement is how far you moved the phone, measured from your starting position. It only counts sessions played with the phone.</p><ul class="mine-list" id="mineList">${rows}</ul>` : `<p class="muted">Nothing yet. Finish any exercise and it shows up here.</p>`}
+      </section>
+      <div class="actions"><button class="btn" id="mineHome">Back to today</button><button class="btn alt" id="mineLog">See all sessions</button></div>
+    </div>`;
 }
 
 function render() {
   const S = todayState();
   renderBar(S); renderLibrary(S); renderProgress(S);
+  if (!$("vMine").hidden) renderMine();
 }
 
 // One delegated listener for tiles, filters and the log link (the markup is re-rendered often).
@@ -164,7 +219,9 @@ document.addEventListener("click", (e) => {
   if (kt) { kind = kt.dataset.kind; renderLibrary(todayState()); return; }
   if (e.target.closest("#libClear, #libReset")) { query = ""; $("libSearch").value = ""; renderLibrary(todayState()); $("libSearch").focus(); return; }
   if (e.target.closest("#libAll")) { filter = "all"; kind = "all"; renderLibrary(todayState()); return; }
-  if (e.target.closest("#toLog")) { RC.show("vLog"); return; }
+  if (e.target.closest("#toLog, #mineLog")) { RC.show("vLog"); return; }
+  if (e.target.closest("#toMine")) { RC.show("vMine"); return; }
+  if (e.target.closest("#mineHome")) { RC.goHome(); return; }
   const t = e.target.closest("#library .tile[data-id]");
   if (!t || t.getAttribute("aria-disabled") === "true") return;
   const def = RC.exercise(t.dataset.id), S = todayState();
@@ -181,5 +238,5 @@ document.addEventListener("keydown", (e) => {
   if (e.target.id === "libSearch" && e.key === "Escape" && query) { e.preventDefault(); query = ""; e.target.value = ""; renderLibrary(todayState()); }
 });
 
-RC.patient = { render };
+RC.patient = { render, renderMine };
 })();

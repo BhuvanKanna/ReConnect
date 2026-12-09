@@ -170,3 +170,19 @@ test("saved plans and sessions move from a removed exercise to the one that repl
   const moved = D.sessions("p_bhuvan").find((s) => s.name === "Bean Bag Toss");
   assert.equal(moved.id, "bowling");
 });
+
+test("updateSession adds to one patient's saved session", () => {
+  const D = data.createData(memStore(), NOW);
+  D.ensureSeed();
+  D.addSession({ at: "2026-10-17T11:00:00.000Z", id: "sort", patientId: "p_new", completed: true });
+  assert.equal(D.updateSession("p_bhuvan", "2026-10-17T11:00:00.000Z", { feel: "hard" }), false);
+  assert.equal(D.updateSession("p_new", "2026-10-17T11:00:00.000Z", { feel: "hard" }), true);
+  assert.equal(D.sessions("p_new")[0].feel, "hard");
+});
+
+test("the demo seed carries how sessions felt, with one that hurt for Basant", () => {
+  const D = data.createData(memStore(), NOW);
+  D.ensureSeed();
+  assert.ok(D.sessions("p_bhuvan").every((s) => plan.FEELS.includes(s.feel)));
+  assert.equal(D.sessions("p_argye").at(-1).feel, "hurt");
+});
