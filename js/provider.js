@@ -5,10 +5,12 @@ const RC = window.RC;
 const { $, esc } = RC;
 const P = RC.plan;
 const db = () => RC.db;
-const UI = { patientId: null, day: 0, tab: "plan", q: "", adding: false, safety: null };
+const UI = { patientId: null, day: 0, tab: "plan", q: "", adding: false, safety: null, search: "" };
 const LEVELS = { 1: "Easy", 2: "Medium", 3: "Hard" };
 
-function patients() { return db().patients(); }
+// The signed-in provider, and the patients on their list.
+function me() { const s = db().session(); return s && s.role === "provider" ? s.providerId : null; }
+function patients() { return db().patientsOf(me()); }
 function current() { const list = patients(); return list.find((p) => p.id === UI.patientId) || list[0] || null; }
 function todayKey() { return P.dateKey(new Date()); }
 function onTrack(p) {
@@ -33,16 +35,38 @@ function hurtAlert(pt) {
 function renderSidebar() {
   const cur = current();
   return `<aside class="pv-side">
-    <p class="pv-label">Patients</p>
-    <ul id="pvPatients" class="pv-patients">${patients().map((p) => `
-      <li><button class="pt${cur && p.id === cur.id ? " on" : ""}" data-id="${esc(p.id)}"><span>${esc(p.name)}</span>${hurtRecent(p).length ? '<b class="pt-hurt" title="Reported pain in the last 14 days">Pain</b>' : ""}<i class="dot ${onTrack(p)}" title="${{ ok: "On track", behind: "Behind", none: "No plan" }[onTrack(p)]}"></i></button></li>`).join("")}
-    </ul>
+    <p class="pv-label">My patients</p>
+    <div class="pv-search" role="search"><input id="pvSearch" type="search" placeholder="Search patients" aria-label="Search my patients" autocomplete="off" value="${esc(UI.search)}"></div>
+    <ul id="pvPatients" class="pv-patients">${renderPatientList(cur)}</ul>
+    ${renderSignups()}
     ${UI.adding ? `<form class="pv-new" id="pvNewForm">
         <label for="pvNewName">Name</label><input id="pvNewName" autocomplete="off" required>
         <label for="pvNewSide">Affected side</label><select id="pvNewSide"><option value="right">Right</option><option value="left">Left</option></select>
         <div class="actions"><button class="btn" id="pvNewSave" type="submit">Add</button><button class="btn alt" type="button" id="pvNewCancel">Cancel</button></div>
       </form>` : `<button class="pv-add" id="pvAddPatient">+ Add patient</button>`}
   </aside>`;
+}
+
+function renderPatientList(cur) {
+  const all = patients(), q = UI.search.trim().toLowerCase();
+  const list = q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all;
+  if (!all.length) return '<li class="pv-empty">No patients yet. Add one, or approve a new sign-up below.</li>';
+  if (!list.length) return `<li class="pv-empty">No patient matches "${esc(UI.search.trim())}".</li>`;
+  return list.map((p) => `
+      <li><button class="pt${cur && p.id === cur.id ? " on" : ""}" data-id="${esc(p.id)}"><span>${esc(p.name)}</span>${hurtRecent(p).length ? '<b class="pt-hurt" title="Reported pain in the last 14 days">Pain</b>' : ""}<i class="dot ${onTrack(p)}" title="${{ ok: "On track", behind: "Behind", none: "No plan" }[onTrack(p)]}"></i></button></li>`).join("");
+}
+
+// Patients who made their own account and that no provider has added yet.
+function renderSignups() {
+  const list = db().signups();
+  if (!list.length) return "";
+  const when = (iso) => (iso ? new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" }) : "");
+  return `<div class="pv-signups" id="pvSignups">
+    <p class="pv-label">New sign-ups <span class="pv-count">${list.length}</span></p>
+    <ul class="pv-patients">${list.map((p) => `
+      <li class="pv-signup"><div><b>${esc(p.name)}</b><span>${p.side === "left" ? "Left" : "Right"} side${p.createdAt ? ` · joined ${esc(when(p.createdAt))}` : ""}</span></div>
+        <button class="btn pv-approve" data-id="${esc(p.id)}" aria-label="Add ${esc(p.name)} to my patients">Add</button></li>`).join("")}
+    </ul></div>`;
 }
 
 function chipsFor(day) {
@@ -125,7 +149,7 @@ function render() {
       <div class="pv-flags"><span class="muted">Standing exercises:</span>
         ${RC.EXERCISES.filter((d) => d.safety).map((d) => `<label class="toggle"><input type="checkbox" id="pvEnable-${esc(d.id)}"${enabled[d.id] ? " checked" : ""}> ${esc(d.name)}</label>`).join("")}</div>
       ${hurtAlert(pt)}
-      ${UI.tab === "plan" ? renderPlanTab(pt) : progressView(pt)}` : '<p class="muted">Add a patient to get started.</p>'}
+      ${UI.tab === "plan" ? renderPlanTab(pt) : progressView(pt)}` : '<p class="muted">Add a patient to get started, or add one of the new sign-ups from the list on the left.</p>'}
     </div></div>`;
 }
 
@@ -192,6 +216,8 @@ pv.addEventListener("click", (e) => {
   const t = e.target;
   const pt = t.closest(".pt[data-id]");
   if (pt) { UI.patientId = pt.dataset.id; UI.day = 0; UI.safety = null; render(); return; }
+  const approve = t.closest(".pv-approve[data-id]");
+  if (approve) { db().addToProvider(approve.dataset.id, me()); UI.patientId = approve.dataset.id; UI.search = ""; UI.day = 0; UI.safety = null; render(); return; }
   if (t.closest("#pvAddPatient")) { UI.adding = true; render(); $("pvNewName").focus(); return; }
   if (t.closest("#pvNewCancel")) { UI.adding = false; render(); return; }
   if (t.closest("#pvTabPlan")) { UI.tab = "plan"; render(); return; }
@@ -228,6 +254,7 @@ pv.addEventListener("change", (e) => {
   if (row && t.name) { const i = +row.dataset.index; mutatePlan((pl) => { pl.days[UI.day].items[i][t.name] = Number(t.value); }); }
 });
 pv.addEventListener("input", (e) => {
+  if (e.target.id === "pvSearch") { UI.search = e.target.value; $("pvPatients").innerHTML = renderPatientList(current()); return; }
   if (e.target.id !== "pvPickQ") return;
   UI.q = e.target.value; $("pvPick").innerHTML = renderPicker();
 });
@@ -235,7 +262,7 @@ pv.addEventListener("submit", (e) => {
   if (e.target.id !== "pvNewForm") return;
   e.preventDefault();
   const name = $("pvNewName").value.trim(); if (!name) return;
-  const p = db().createPatient({ name, side: $("pvNewSide").value });
+  const p = db().createPatient({ name, side: $("pvNewSide").value, providerId: me() });
   UI.adding = false; UI.patientId = p.id; render();
 });
 

@@ -282,6 +282,16 @@ nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sur
 .pv-add, .pv-reset { border: 0; background: transparent; color: inherit; text-align: left; padding: 11px 12px; min-height: 46px; border-radius: 12px; font-weight: 700; opacity: .85; }
 .pv-add:hover, .pv-reset:hover { background: color-mix(in srgb, var(--surface) 8%, transparent); opacity: 1; }
 .pv-reset { margin-top: 12px; font-weight: 400; font-size: 15px; }
+.pv-search input { width: 100%; min-height: 44px; border-radius: 10px; border: 0; padding: 8px 12px; font: inherit; font-size: 16px; background: color-mix(in srgb, var(--surface) 12%, transparent); color: var(--surface); }
+.pv-search input::placeholder { color: inherit; opacity: .7; }
+.pv-empty { padding: 8px 12px; font-size: 15px; opacity: .8; }
+.pv-signups { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--surface) 15%, transparent); display: flex; flex-direction: column; gap: 6px; }
+.pv-count { display: inline-block; min-width: 22px; padding: 1px 7px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 13px; text-align: center; }
+.pv-signup { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 8%, transparent); }
+.pv-signup div { display: flex; flex-direction: column; min-width: 0; }
+.pv-signup b { color: var(--surface); }
+.pv-signup span { font-size: 14px; opacity: .8; }
+.pv-approve { min-height: 40px; padding: 8px 14px; flex: none; }
 .pv-new { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: color-mix(in srgb, var(--surface) 8%, transparent); border-radius: 12px; font-size: 15px; }
 .pv-new input, .pv-new select { min-height: 44px; border-radius: 10px; border: 0; padding: 8px 10px; background: var(--surface); color: var(--ink); }
 .pv-new .btn { min-height: 44px; padding: 10px 14px; }
@@ -293,6 +303,9 @@ nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sur
   .pv-patients { flex-direction: row; }
   .pt, .pv-add, .pv-reset { white-space: nowrap; width: auto; margin-top: 0; }
   .pv-new { min-width: 260px; }
+  .pv-search input { min-width: 180px; }
+  .pv-signups { flex-direction: row; margin-top: 0; padding-top: 0; border-top: 0; }
+  .pv-signup { min-width: 220px; }
 }
 .pv-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .pv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }

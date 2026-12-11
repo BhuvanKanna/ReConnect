@@ -18,8 +18,10 @@ signed in and a **Sign out** button; there is no switch between the two portals.
 
 - **Patients** tap their name from the list (patients the provider added, or who signed up), or tap **I'm new**
   to create an account with their name and affected side. No password: it's remembered in this browser.
-- **Providers** sign in with an email and password, or create a provider account. Every provider in the browser
-  sees every patient for now.
+- **Providers** sign in with an email and password, or create a provider account. Each provider has their own
+  **My patients** list with a search box. Patients a provider adds go straight onto that list. Patients who sign
+  up themselves appear under **New sign-ups** for every provider until one taps **Add** (patients saved before
+  provider lists existed show there too).
 - There is no server yet: accounts, plans and sessions are saved in **this browser only**, so both portals
   have to be used on the same computer and browser to see each other's data. The provider password is stored as a
   salted PBKDF2 hash (`js/login.js`); it keeps the portals apart on a shared computer but is not real security.

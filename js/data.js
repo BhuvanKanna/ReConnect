@@ -111,13 +111,28 @@
       set(K.providers, providers().concat([p]));
       return p;
     }
-    // Adds a patient account (from the provider's list or the patient's own sign-up).
-    function createPatient({ name, side }) {
+    // Adds a patient account. From a provider's "Add patient" (providerId given) it goes straight onto that
+    // provider's list; from the patient's own sign-up it waits in every provider's "New sign-ups".
+    function createPatient({ name, side, providerId }) {
       name = String(name || "").trim();
       const id = "p_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + now().getTime().toString(36);
-      const p = { id, name, side: side === "left" ? "left" : "right", enabled: { sit2stand: false, balance: false } };
+      const p = { id, name, side: side === "left" ? "left" : "right", enabled: { sit2stand: false, balance: false },
+        providers: providerId ? [providerId] : [], createdAt: now().toISOString() };
       savePatient(p);
       return p;
+    }
+    // Which providers have a patient on their list. Patients saved before lists existed have none.
+    const providersOf = (p) => (p && Array.isArray(p.providers) ? p.providers : []);
+    // A provider's own patients.
+    const patientsOf = (providerId) => patients().filter((p) => providersOf(p).includes(providerId));
+    // Patient accounts no provider has added yet, newest first: the provider portal's "New sign-ups".
+    const signups = () => patients().filter((p) => !providersOf(p).length).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    // Approve a sign-up (or share a patient): put them on this provider's list.
+    function addToProvider(patientId, providerId) {
+      const p = patients().find((x) => x.id === patientId);
+      if (!p || !providerId || providersOf(p).includes(providerId)) return false;
+      savePatient(Object.assign({}, p, { providers: providersOf(p).concat([providerId]) }));
+      return true;
     }
     function savePatient(p) { const list = patients().filter((x) => x.id !== p.id); list.push(p); set(K.patients, list); }
     function plans() { const p = get(K.plans, {}); return p && typeof p === "object" ? p : {}; }
@@ -203,7 +218,7 @@
     function resetDemo(opts) { migrate(); set(K.demoCleared, true); writeSeed(opts); }
 
     return {
-      patients, savePatient, createPatient, plan: planOf, savePlan, sessions, addSession, updateSession, init, resetDemo,
+      patients, savePatient, createPatient, patientsOf, signups, addToProvider, plan: planOf, savePlan, sessions, addSession, updateSession, init, resetDemo,
       providers, findProvider, createProvider, session, signIn, signOut,
       clearSessions: (patientId) => set(K.log, log().filter((s) => s.patientId !== patientId || s.legacy)),
       role: () => { const s = session(); return s ? s.role : null; },

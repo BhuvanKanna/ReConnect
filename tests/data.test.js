@@ -109,6 +109,24 @@ test("patient and provider sign-in persist, and signing out forgets it", () => {
   assert.equal(data.createData(st, NOW).session(), null);
 });
 
+test("self sign-ups wait for a provider; Add puts them on that provider's list only", () => {
+  const D = data.createData(memStore(), NOW);
+  D.init();
+  const a = D.createProvider({ name: "A", email: "a@x.org", passHash: "h", salt: "s" });
+  const b = D.createProvider({ name: "B", email: "b@x.org", passHash: "h", salt: "s" });
+  const self = D.createPatient({ name: "Self S.", side: "right" });
+  const added = D.createPatient({ name: "Added A.", side: "left", providerId: a.id });
+  assert.deepEqual(D.signups().map((p) => p.id), [self.id]);
+  assert.deepEqual(D.patientsOf(a.id).map((p) => p.id), [added.id]);
+  assert.deepEqual(D.patientsOf(b.id), []);
+  assert.equal(D.addToProvider(self.id, b.id), true);
+  assert.equal(D.addToProvider(self.id, b.id), false, "not added twice");
+  assert.deepEqual(D.patientsOf(b.id).map((p) => p.id), [self.id]);
+  assert.deepEqual(D.signups(), []);
+  D.savePatient({ id: "p_old", name: "Old O.", side: "right", enabled: {} }); // saved before provider lists
+  assert.deepEqual(D.signups().map((p) => p.id), ["p_old"]);
+});
+
 test("a sign-in for an account that no longer exists reads as signed out", () => {
   const D = data.createData(memStore({ "mend.session": JSON.stringify({ role: "patient", patientId: "p_gone" }) }), NOW);
   assert.equal(D.session(), null);
