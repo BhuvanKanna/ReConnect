@@ -42,7 +42,6 @@ function renderSidebar() {
         <label for="pvNewSide">Affected side</label><select id="pvNewSide"><option value="right">Right</option><option value="left">Left</option></select>
         <div class="actions"><button class="btn" id="pvNewSave" type="submit">Add</button><button class="btn alt" type="button" id="pvNewCancel">Cancel</button></div>
       </form>` : `<button class="pv-add" id="pvAddPatient">+ Add patient</button>`}
-    <button class="pv-reset" id="resetDemo">Reset demo data</button>
   </aside>`;
 }
 
@@ -195,12 +194,6 @@ pv.addEventListener("click", (e) => {
   if (pt) { UI.patientId = pt.dataset.id; UI.day = 0; UI.safety = null; render(); return; }
   if (t.closest("#pvAddPatient")) { UI.adding = true; render(); $("pvNewName").focus(); return; }
   if (t.closest("#pvNewCancel")) { UI.adding = false; render(); return; }
-  const reset = t.closest("#resetDemo");
-  if (reset) {
-    // Wipes every session and added patient, so it takes a second tap within 3 seconds.
-    if (!UI.resetArmed) { UI.resetArmed = true; reset.textContent = "Tap again to reset everything"; setTimeout(() => { UI.resetArmed = false; const b = $("resetDemo"); if (b) b.textContent = "Reset demo data"; }, 3000); return; }
-    UI.resetArmed = false; db().resetDemo(); UI.patientId = null; render(); RC.renderRole && RC.renderRole(); return;
-  }
   if (t.closest("#pvTabPlan")) { UI.tab = "plan"; render(); return; }
   if (t.closest("#pvTabProgress")) { UI.tab = "progress"; render(); return; }
   if (t.closest("#pvExportCsv")) { exportCsv(current()); return; }
@@ -242,9 +235,8 @@ pv.addEventListener("submit", (e) => {
   if (e.target.id !== "pvNewForm") return;
   e.preventDefault();
   const name = $("pvNewName").value.trim(); if (!name) return;
-  const id = "p_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + Date.now().toString(36);
-  db().savePatient({ id, name, side: $("pvNewSide").value, enabled: { sit2stand: false, balance: false } });
-  UI.adding = false; UI.patientId = id; render(); RC.renderRole && RC.renderRole();
+  const p = db().createPatient({ name, side: $("pvNewSide").value });
+  UI.adding = false; UI.patientId = p.id; render();
 });
 
 RC.provider = { render, ui: UI };

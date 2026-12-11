@@ -11,10 +11,21 @@ what was done, and what was extra.
 
 Built as a prototype for the Sling Health neuroscience team at UT Austin. Not a medical device.
 
-## Demo mode
+## Sign in: patient and provider portals
 
-This version is one website that contains both sides, so you can try the whole loop on one computer. Switch
-with **Demo: Patient | Provider** at the top. Everything is saved in this browser only.
+The site opens on a sign-in screen: choose **I'm a patient** or **I'm a provider**. The header then shows who is
+signed in and a **Sign out** button; there is no switch between the two portals.
+
+- **Patients** tap their name from the list (patients the provider added, or who signed up), or tap **I'm new**
+  to create an account with their name and affected side. No password: it's remembered in this browser.
+- **Providers** sign in with an email and password, or create a provider account. Every provider in the browser
+  sees every patient for now.
+- There is no server yet: accounts, plans and sessions are saved in **this browser only**, so both portals
+  have to be used on the same computer and browser to see each other's data. The provider password is stored as a
+  salted PBKDF2 hash (`js/login.js`); it keeps the portals apart on a shared computer but is not real security.
+- The app starts empty. The old demo patients (Bhuvan K. and Basant K.) and the provider's **Reset demo data**
+  button were removed in Dec 2026; browsers that still had the demo data drop it once on their next visit
+  (patients people added themselves stay). The sample data remains in `js/data.js` (`resetDemo()`) for the tests.
 
 - **Provider:** pick a patient (or add one), set a start date, and build the 30-day plan: choose a day, add
   exercises with their level and reps or time, mark rest days, and **Copy week 1 to all weeks**. Standing
@@ -35,9 +46,6 @@ with **Demo: Patient | Provider** at the top. Everything is saved in this browse
   the tip and the safety line. **Voice on** (next to Sound in the exercise header) reads the sheet by itself and
   speaks short cues while playing (the banner's words, such as "Hold it there"), plus the result. It uses the
   browser's built-in speech (`js/voice.js`); word games and the guided therapy sessions keep their own speech.
-- The demo starts with two patients: Bhuvan K. is 11 days into a plan and Basant K. is behind on theirs. Add a
-  patient in the provider view to build a plan from scratch.
-  **Reset demo data** in the provider sidebar puts them back.
 
 Real provider and patient accounts, a server and remote reports are the next step; the data model (patients,
 plans, sessions tagged with `patientId` and `assigned`) is built so that move doesn't mean starting over.
@@ -96,7 +104,7 @@ app, and [`docs/exercise-catalog.md`](docs/exercise-catalog.md), list the progra
 The whole app is static files, which is why it can run on GitHub Pages.
 
 - `index.html` is the shell; `css/app.css` the theme; `js/` the app, loaded as plain scripts sharing a `window.RC`
-  namespace. `js/plan.js` (plan rules) and `js/data.js` (storage and demo seed) are pure and unit-tested in Node.
+  namespace. `js/plan.js` (plan rules) and `js/data.js` (accounts, sign-in, storage, and the sample data used by the tests) are pure and unit-tested in Node.
   Each library section is one file in `js/games/`; shared building blocks (rep counter, tilt cursor, answer cards,
   keypad, guided session) are in `js/kit.js`.
 - All 76 phone-motion exercises are 3D scenes, built on three.js loaded on demand by `js/scene3d.js`. Each falls back to a flat

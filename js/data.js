@@ -1,4 +1,5 @@
-// Storage for patients, plans and sessions, plus the demo seed. Pure over an injected store,
+// Storage for accounts (providers, patients), plans, sessions and who is signed in, plus a sample data set
+// used only by the tests (the app starts empty). Pure over an injected store,
 // so it runs in the browser (RC.data) and under the Node unit tests.
 (function (root, factory) {
   const plan = typeof module === "object" && module.exports ? require("./plan.js") : root.RC.plan;
@@ -7,7 +8,9 @@
   else (root.RC = root.RC || {}).data = api;
 })(typeof self !== "undefined" ? self : this, function (plan) {
   "use strict";
-  const K = { patients: "mend.patients", plans: "mend.plans", log: "mend.log", demo: "mend.demo" };
+  const K = { patients: "mend.patients", plans: "mend.plans", log: "mend.log", demo: "mend.demo", session: "mend.session", providers: "mend.providers", demoCleared: "mend.demoCleared" };
+  // The demo patients the app used to seed; removed once from browsers that still have them (Dec 2026).
+  const DEMO_IDS = ["p_bhuvan", "p_argye"];
   const MAX_SESSIONS = 2000;
   const NAMES = { lift: "Lantern Lift", pour: "Pour the Tea", lock: "Combination Lock", maze: "Tilt Maze", sort: "Sort It", simon: "Memory Moves",
     pairs: "Card Pairs", wiper: "Wrist Wiper", trail: "Trail Connect", cancel: "Cancel It", reach: "Reach Targets" };
@@ -86,8 +89,36 @@
     const log = () => { const l = get(K.log, []); return Array.isArray(l) ? l : []; };
     const validPatients = (p) => Array.isArray(p) && p.length > 0 && p.every((x) => x && x.id && x.name);
     const demo = () => Object.assign({ role: "patient", patientId: null }, get(K.demo, {}));
+    // Who is signed in: { role: "patient", patientId } or { role: "provider", providerId }, or null.
+    function session() {
+      const s = get(K.session, null);
+      if (!s || (s.role !== "patient" && s.role !== "provider")) return null;
+      if (s.role === "patient" && !patients().some((p) => p.id === s.patientId)) return null;
+      if (s.role === "provider" && !providers().some((p) => p.id === s.providerId)) return null;
+      return s;
+    }
+    const signIn = (s) => set(K.session, s);
+    const signOut = () => set(K.session, null);
 
     function patients() { const p = get(K.patients, null); return validPatients(p) ? p : []; }
+    function providers() { const p = get(K.providers, []); return Array.isArray(p) ? p.filter((x) => x && x.id && x.email) : []; }
+    const findProvider = (email) => providers().find((p) => p.email === String(email || "").trim().toLowerCase()) || null;
+    // Adds a provider account; returns it, or null if that email is taken.
+    function createProvider({ name, email, passHash, salt }) {
+      email = String(email || "").trim().toLowerCase();
+      if (!email || findProvider(email)) return null;
+      const p = { id: "pr_" + now().getTime().toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: String(name || "").trim(), email, passHash, salt };
+      set(K.providers, providers().concat([p]));
+      return p;
+    }
+    // Adds a patient account (from the provider's list or the patient's own sign-up).
+    function createPatient({ name, side }) {
+      name = String(name || "").trim();
+      const id = "p_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_" + now().getTime().toString(36);
+      const p = { id, name, side: side === "left" ? "left" : "right", enabled: { sit2stand: false, balance: false } };
+      savePatient(p);
+      return p;
+    }
     function savePatient(p) { const list = patients().filter((x) => x.id !== p.id); list.push(p); set(K.patients, list); }
     function plans() { const p = get(K.plans, {}); return p && typeof p === "object" ? p : {}; }
     function planOf(patientId) { return plans()[patientId] || null; }
@@ -153,16 +184,33 @@
       set(K.plans, s.plans);
       set(K.log, log().filter((x) => x.legacy).concat(s.sessions).sort(byAt));
     }
-    function ensureSeed() { migrate(); if (!validPatients(get(K.patients, null))) writeSeed(); }
-    function resetDemo(opts) { migrate(); writeSeed(opts); }
+    // The app used to seed two demo patients (Bhuvan K., Basant K.) and a Patient | Provider switch.
+    // It now starts empty: remove that demo data once, keeping any patients people added themselves.
+    function clearDemo() {
+      if (get(K.demoCleared, false)) return;
+      const had = get(K.patients, null);
+      if (Array.isArray(had)) set(K.patients, had.filter((p) => !(p && DEMO_IDS.includes(p.id))));
+      const pl = plans(); let changed = false;
+      for (const id of DEMO_IDS) if (pl[id]) { delete pl[id]; changed = true; }
+      if (changed) set(K.plans, pl);
+      const l = log();
+      if (l.some((s) => s && DEMO_IDS.includes(s.patientId))) set(K.log, l.filter((s) => !(s && DEMO_IDS.includes(s.patientId))));
+      set(K.demo, null);
+      set(K.demoCleared, true);
+    }
+    function init() { migrate(); clearDemo(); }
+    // Sample patients, plans and sessions: for the tests only, never shown by the app on its own.
+    function resetDemo(opts) { migrate(); set(K.demoCleared, true); writeSeed(opts); }
 
     return {
-      patients, savePatient, plan: planOf, savePlan, sessions, addSession, updateSession, ensureSeed, resetDemo,
+      patients, savePatient, createPatient, plan: planOf, savePlan, sessions, addSession, updateSession, init, resetDemo,
+      providers, findProvider, createProvider, session, signIn, signOut,
       clearSessions: (patientId) => set(K.log, log().filter((s) => s.patientId !== patientId || s.legacy)),
-      role: () => (demo().role === "provider" ? "provider" : "patient"),
-      setRole: (r) => set(K.demo, Object.assign(demo(), { role: r })),
-      activePatientId: () => { const id = demo().patientId, list = patients(); return list.some((p) => p.id === id) ? id : (list[0] || {}).id; },
-      setActivePatient: (id) => set(K.demo, Object.assign(demo(), { patientId: id })),
+      role: () => { const s = session(); return s ? s.role : null; },
+      // The patient whose exercises are shown: the signed-in patient.
+      activePatientId: () => { const s = session(); return s && s.role === "patient" ? s.patientId : null; },
+      // Sign in as a patient (used by the patient sign-in screen and the tests).
+      setActivePatient: (id) => signIn({ role: "patient", patientId: id }),
     };
   }
 

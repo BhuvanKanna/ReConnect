@@ -76,8 +76,33 @@ with sync_playwright() as p:
     con = desk.new_page()
     con.on("pageerror", lambda e: errors.append("computer: " + str(e)))
     con.goto(base)
-    # the demo patients both have plans; add one without a plan for free play and plan building
-    con.evaluate("window.__mend.data.resetDemo(); window.__mend.data.savePatient({ id: 'p_new', name: 'New P.', side: 'right', enabled: {} }); window.__mend.data.setRole('patient'); window.__mend.data.setActivePatient('p_new')")  # no plan: free play keeps its own settings
+    # ---- sign-in screen: a new browser starts empty and signed out
+    check(con.is_visible("#vLogin") and not con.is_visible("#navPatient") and not con.is_visible("#conn"), "a new browser opens on the sign-in screen")
+    check(con.evaluate("window.__mend.data.patients().length") == 0, "the app starts with no patients")
+    con.click("#loginAsPatient")
+    check("No patients yet" in con.inner_text("#login"), "patient sign-in with no accounts says so")
+    con.click("[data-step='patientNew']"); con.fill("#lpName", "Pat Q."); con.select_option("#lpSide", "left"); con.click("#loginPatientNew button[type=submit]")
+    check(con.is_visible("#vPatient") and con.inner_text("#whoName") == "Pat Q.", "a patient can create an account and lands on Today")
+    con.click("#signOut")
+    check(con.is_visible("#vLogin"), "Sign out returns to the sign-in screen")
+    con.click("#loginAsPatient"); con.locator(".login-name", has_text="Pat Q.").click()
+    check(con.is_visible("#vPatient"), "a patient signs back in by tapping their name")
+    con.click("#signOut"); con.click("#loginAsProvider"); con.click("[data-step='providerNew']")
+    con.fill("#lnName", "Dr. Test"); con.fill("#lnEmail", "test@example.org"); con.fill("#lnPass", "correct horse"); con.click("#loginProviderNew button[type=submit]")
+    con.wait_for_selector("#vProvider:not([hidden])")
+    check(con.inner_text("#whoName") == "Dr. Test" and con.locator("#pvPatients .pt").count() == 1, "a provider can create an account and sees the patients")
+    check(not con.is_visible("#navPatient"), "the provider portal has no patient tabs")
+    con.click("#signOut"); con.click("#loginAsProvider")
+    con.fill("#lvEmail", "test@example.org"); con.fill("#lvPass", "wrong password"); con.click("#loginProvider button[type=submit]")
+    con.wait_for_selector("#loginErr:not([hidden])")
+    check(con.is_visible("#vLogin"), "a wrong password does not sign in")
+    con.fill("#lvPass", "correct horse"); con.click("#loginProvider button[type=submit]")
+    con.wait_for_selector("#vProvider:not([hidden])")
+    check(True, "the provider signs back in with the right password")
+    con.reload()
+    check(con.is_visible("#vProvider"), "sign-in survives a reload")
+    # sample patients for the rest of the test: both have plans; add one without a plan for free play and plan building
+    con.evaluate("window.__mend.data.resetDemo(); window.__mend.data.savePatient({ id: 'p_new', name: 'New P.', side: 'right', enabled: {} }); window.__mend.data.setActivePatient('p_new')")  # no plan: free play keeps its own settings
     con.reload()
 
     def set_reps(n):
@@ -268,7 +293,7 @@ with sync_playwright() as p:
         if not ONLY:
             # ---- patient Today flow
             items = [{"exerciseId": g, "reps": 6, "level": 2, "durationS": None} for g in ("lift", "pour", "sort")]
-            con.evaluate(f"window.__mend.data.resetDemo({{ todayItems: {json.dumps(items)} }}); window.__mend.data.savePatient({{ id: 'p_new', name: 'New P.', side: 'right', enabled: {{}} }}); window.__mend.data.setActivePatient('p_bhuvan'); RC.patient.render()")
+            con.evaluate(f"window.__mend.data.resetDemo({{ todayItems: {json.dumps(items)} }}); window.__mend.data.savePatient({{ id: 'p_new', name: 'New P.', side: 'right', enabled: {{}} }}); window.__mend.data.setActivePatient('p_bhuvan'); RC.goHome()")
             check(con.get_attribute("#todayBar", "data-state") == "progress", "Today bar shows goals in progress")
             steps = {"lift": lift_step, "pour": pour_step, "sort": sort_step}
             for n, gid in enumerate(("lift", "pour", "sort")):
@@ -299,7 +324,7 @@ with sync_playwright() as p:
             check(con.evaluate("window.__mend.data.sessions('p_bhuvan').at(-1).assigned") is False, "extra session after goals is recorded as extra")
 
             # ---- no plan, locked tiles
-            con.select_option("#patientSel", "p_new")
+            con.evaluate("window.__mend.data.setActivePatient('p_new'); RC.goHome()")
             check(con.get_attribute("#todayBar", "data-state") == "none" and "No plan for today" in con.inner_text("#todayBar"), "patient without a plan sees 'No plan for today'")
             con.click(".tile[data-id='sort']")
             check(con.is_visible("#vPlay"), "library still opens exercises without a plan")
@@ -311,11 +336,9 @@ with sync_playwright() as p:
             check(not con.is_visible("#vPlay"), "locked tile does not open")
 
             # ---- provider: patients and plan builder
-            con.click("#roleProvider")
+            con.evaluate("(() => { const d = window.__mend.data; d.signIn({ role: 'provider', providerId: d.providers()[0].id }); RC.goHome(); })()")
             n_pts = con.locator("#pvPatients .pt").count()
-            n_sessions = con.evaluate("window.__mend.data.sessions().length")
-            con.click("#resetDemo")
-            check(con.evaluate("window.__mend.data.sessions().length") == n_sessions and "again" in con.inner_text("#resetDemo"), "Reset demo data asks for a second tap before wiping anything")
+            check(con.locator("#resetDemo").count() == 0, "the provider portal has no demo reset")
             con.click("#pvAddPatient"); con.fill("#pvNewName", "Tom B."); con.click("#pvNewSave")
             check(con.locator("#pvPatients .pt").count() == n_pts + 1, "provider can add a patient")
             con.click("#pvPatients .pt[data-id='p_new']")
@@ -360,8 +383,7 @@ with sync_playwright() as p:
             con.click("#pvPatients .pt[data-id='p_argye']")
             check(con.is_visible("#pvHurt") and "reported pain" in con.inner_text("#pvHurt"), "the pain report is shown at the top of the patient")
             con.click("#pvTabPlan")
-            con.click("#rolePatient")
-            con.select_option("#patientSel", "p_new")
+            con.evaluate("window.__mend.data.setActivePatient('p_new'); RC.goHome()")
             check(con.locator("#todaySteps li").count() == 2, "patient sees the provider's plan in the Today bar")
             con.evaluate("(() => { const d = window.__mend.data, pl = d.plan('p_new'); pl.days[0].items.unshift({ exerciseId: '__locked', reps: null, level: 1, durationS: null }); d.savePlan(pl); RC.patient.render(); })()")
             check("Locked test" not in con.inner_text("#todayStart"), "Today bar skips a standing exercise the provider has switched off")
@@ -478,7 +500,7 @@ with sync_playwright() as p:
     # ---- About page: every program listed, rows mapped to the exercises that now exist
     if con.is_visible("#btnBack"):
         con.click("#btnBack")
-    con.click("#rolePatient"); con.click("#tabAbout")
+    con.evaluate("window.__mend.data.setActivePatient('p_new'); RC.goHome()"); con.click("#tabAbout")
     n_sys = con.locator("#evgrid .sys").count()
     tags = set(con.locator("#evgrid td.inmend .tag").all_inner_texts())
     names = set(con.evaluate("RC.EXERCISES.map(d => d.name)"))
@@ -494,7 +516,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append("night: " + str(e)))
     pg.clock.install(time=datetime.datetime(2026, 10, 20, 23, 59, 30))
     pg.goto(base)
-    pg.evaluate("window.__mend.data.resetDemo(); window.__mend.data.setActivePatient('p_bhuvan'); RC.patient.render()")
+    pg.evaluate("window.__mend.data.resetDemo(); window.__mend.data.setActivePatient('p_bhuvan'); RC.goHome()")
     before = pg.inner_text("#todayDay")
     pg.clock.run_for(61000)
     pg.wait_for_timeout(100)

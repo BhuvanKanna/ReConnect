@@ -1,0 +1,112 @@
+// Sign-in screen (#vLogin): choose Patient or Provider, then sign in or create an account.
+// Patients pick their name from the list (no password); providers use an email and password.
+// There is no server yet: accounts live in this browser only, so the password keeps the two
+// portals apart on a shared computer but is not real security.
+(() => {
+"use strict";
+const RC = window.RC;
+const { $, esc } = RC;
+const db = () => RC.db;
+const UI = { step: "choose", error: "" };
+
+// Salted password hash: PBKDF2 where the browser offers it (https and localhost), else a plain
+// string hash so the page still works when opened from a file.
+async function hashPass(pass, salt) {
+  const c = window.crypto && window.crypto.subtle;
+  if (c) {
+    const key = await c.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+    const bits = await c.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+    return "pbkdf2:" + Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  let h = 2166136261; for (const ch of salt + ":" + pass) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return "fnv:" + (h >>> 0).toString(16);
+}
+const newSalt = () => Array.from((window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint8Array(12)) : Array.from({ length: 12 }, () => Math.random() * 256 | 0), (b) => b.toString(16).padStart(2, "0")).join("");
+
+const back = '<button class="login-back" type="button" data-step="choose">‹ Back</button>';
+const err = () => `<p class="login-err" id="loginErr" role="alert"${UI.error ? "" : " hidden"}>${esc(UI.error)}</p>`;
+
+function view() {
+  if (UI.step === "patient") {
+    const list = db().patients();
+    return `${back}<h1>Who's practising today?</h1>
+      ${list.length ? `<p class="muted">Tap your name.</p><ul class="login-names" id="loginNames">${list.map((p) => `<li><button class="login-name" data-id="${esc(p.id)}">${esc(p.name)}</button></li>`).join("")}</ul>`
+        : '<p class="muted">No patients yet. Create your account below, or ask your therapist to add you.</p>'}
+      <button class="btn alt login-wide" type="button" data-step="patientNew">I'm new: create my account</button>`;
+  }
+  if (UI.step === "patientNew") {
+    return `<button class="login-back" type="button" data-step="patient">‹ Back</button><h1>Create your account</h1>
+      <form class="login-form" id="loginPatientNew">
+        <label for="lpName">Your name</label><input id="lpName" autocomplete="name" required>
+        <label for="lpSide">Which side did the stroke affect?</label>
+        <select id="lpSide"><option value="right">Right side</option><option value="left">Left side</option></select>
+        ${err()}<button class="btn login-wide" type="submit">Create account</button>
+      </form>`;
+  }
+  if (UI.step === "provider") {
+    return `${back}<h1>Provider sign in</h1>
+      <form class="login-form" id="loginProvider">
+        <label for="lvEmail">Email</label><input id="lvEmail" type="email" autocomplete="username" required>
+        <label for="lvPass">Password</label><input id="lvPass" type="password" autocomplete="current-password" required>
+        ${err()}<button class="btn login-wide" type="submit">Sign in</button>
+      </form>
+      <p class="login-alt">New to ReConnect? <button class="linkbtn" type="button" data-step="providerNew">Create a provider account</button></p>`;
+  }
+  if (UI.step === "providerNew") {
+    return `<button class="login-back" type="button" data-step="provider">‹ Back</button><h1>Create a provider account</h1>
+      <form class="login-form" id="loginProviderNew">
+        <label for="lnName">Name</label><input id="lnName" autocomplete="name" required>
+        <label for="lnEmail">Email</label><input id="lnEmail" type="email" autocomplete="username" required>
+        <label for="lnPass">Password (at least 8 characters)</label><input id="lnPass" type="password" autocomplete="new-password" minlength="8" required>
+        ${err()}<button class="btn login-wide" type="submit">Create account</button>
+      </form>
+      <p class="login-alt">Already have an account? <button class="linkbtn" type="button" data-step="provider">Sign in</button></p>`;
+  }
+  return `<h1>Welcome to ReConnect</h1><p class="muted">Home stroke rehab with your phone as the controller. Who are you?</p>
+    <div class="login-roles">
+      <button class="login-role" id="loginAsPatient" data-step="patient"><b>I'm a patient</b><span>Do today's exercises</span></button>
+      <button class="login-role" id="loginAsProvider" data-step="provider"><b>I'm a provider</b><span>Build plans and check progress</span></button>
+    </div>
+    <p class="note">Accounts are saved in this browser only for now. ReConnect is a research prototype, not a medical device.</p>`;
+}
+
+function render() {
+  $("login").innerHTML = `<div class="login-card">${view()}</div>`;
+  const first = $("login").querySelector("input, .login-name, .login-role");
+  if (first && UI.step !== "choose") first.focus();
+}
+function go(step) { UI.step = step; UI.error = ""; render(); }
+function fail(msg) { UI.error = msg; const e = $("loginErr"); if (e) { e.textContent = msg; e.hidden = false; } }
+function enter(sess) { db().signIn(sess); UI.step = "choose"; UI.error = ""; RC.goHome(); }
+
+$("login").addEventListener("click", (e) => {
+  const step = e.target.closest("[data-step]");
+  if (step) { go(step.dataset.step); return; }
+  const name = e.target.closest(".login-name[data-id]");
+  if (name) enter({ role: "patient", patientId: name.dataset.id });
+});
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = e.target.id;
+  if (id === "loginPatientNew") {
+    const name = $("lpName").value.trim();
+    if (!name) return fail("Please type your name.");
+    const p = db().createPatient({ name, side: $("lpSide").value });
+    enter({ role: "patient", patientId: p.id });
+  } else if (id === "loginProvider") {
+    const p = db().findProvider($("lvEmail").value);
+    if (!p || (await hashPass($("lvPass").value, p.salt)) !== p.passHash) return fail("That email and password don't match an account in this browser.");
+    enter({ role: "provider", providerId: p.id });
+  } else if (id === "loginProviderNew") {
+    const name = $("lnName").value.trim(), email = $("lnEmail").value.trim(), pass = $("lnPass").value;
+    if (!name || !email) return fail("Please fill in your name and email.");
+    if (pass.length < 8) return fail("Use a password of at least 8 characters.");
+    if (db().findProvider(email)) return fail("There is already an account with that email. Sign in instead.");
+    const salt = newSalt();
+    const p = db().createProvider({ name, email, salt, passHash: await hashPass(pass, salt) });
+    enter({ role: "provider", providerId: p.id });
+  }
+});
+
+RC.login = { render, reset: () => { UI.step = "choose"; UI.error = ""; }, ui: UI };
+})();

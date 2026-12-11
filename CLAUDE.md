@@ -15,11 +15,12 @@ privacy, known limits). Read it before larger changes.
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | Computer app shell: library, Today bar, provider/patient demo, pairing panel |
+| `index.html` | Computer app shell: sign-in screen, patient portal (library, Today bar), provider portal, pairing panel |
 | `phone.html` | Phone controller page opened from the QR code |
 | `css/app.css` | Theme (Fredoka font throughout, matches the logo) |
 | `js/` | Plain scripts sharing a `window.RC` namespace; no modules, no bundler |
-| `js/plan.js`, `js/data.js` | Pure plan rules (including the patient's streak and per-exercise bests) and storage/demo seed, unit-tested in Node |
+| `js/plan.js`, `js/data.js` | Pure plan rules (including the patient's streak and per-exercise bests) and storage (accounts, sign-in session, plans, sessions; sample data for the tests only), unit-tested in Node |
+| `js/login.js` | Sign-in screen: choose Patient or Provider; patients pick their name or sign up, providers use email and password (local accounts, no server yet) |
 | `js/patient.js` | Patient home (Today bar, library, side panel) and the **My progress** page (`#vMine`) |
 | `js/voice.js` | Read aloud (`RC.voice`): the setup sheet's "Read it to me", and with Voice on, spoken banner cues during play. Browser speech only |
 | `js/kit.js` | Shared building blocks: rep counter, tilt cursor, answer cards, keypad, guided session |

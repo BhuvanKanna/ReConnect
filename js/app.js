@@ -5,9 +5,9 @@ const { $, clamp, lerp, TAU, reduceMotion, store, settings, saveSettings, T, alp
 const { Input, Link, startPeer, renderConn, pushStatus, openActivity, renderEvidence } = RC;
 const ACTIVITIES = RC.EXERCISES;
 const db = (RC.db = RC.data.createData(store, () => new Date()));
-db.ensureSeed();
+db.init();
 // ---------------------------------------------------------------- views
-const VIEWS = ["vPatient", "vProvider", "vPlay", "vAbout", "vLog", "vMine"];
+const VIEWS = ["vLogin", "vPatient", "vProvider", "vPlay", "vAbout", "vLog", "vMine"];
 function show(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
   document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === id || (id === "vPlay" && b.dataset.view === "vPatient"))));
@@ -19,9 +19,11 @@ function show(id) {
 function goHome() {
   RC.endPad();
   if (Game.release) Game.release(); Game.state = "idle"; Game.current = null; Game.inst = null;
-  const provider = db.role() === "provider";
-  if (provider) RC.provider.render(); else RC.patient.render();
-  show(provider ? "vProvider" : "vPatient"); pushStatus(true);
+  renderRole();
+  const role = db.role();
+  if (!role) { RC.login.render(); show("vLogin"); pushStatus(true); return; }
+  if (role === "provider") RC.provider.render(); else RC.patient.render();
+  show(role === "provider" ? "vProvider" : "vPatient"); pushStatus(true);
 }
 document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.view === "vPatient") goHome(); else { if (Game.release) Game.release(); Game.state = "idle"; Game.current = null; Game.inst = null; show(b.dataset.view); pushStatus(true); } }));
 $("btnBack").addEventListener("click", goHome);
@@ -86,26 +88,24 @@ if (Link.hosted) startPeer();
 renderConn();
 window.addEventListener("resize", () => drawGlyphs());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTheme(); drawGlyphs(); });
-// ---------------------------------------------------------------- demo role switch, patient picker, pairing drawer
+// ---------------------------------------------------------------- header: who is signed in, pairing drawer
 function renderRole() {
-  const role = db.role();
-  $("rolePatient").setAttribute("aria-pressed", String(role === "patient"));
-  $("roleProvider").setAttribute("aria-pressed", String(role === "provider"));
+  const sess = db.session(), role = sess ? sess.role : null;
   $("navPatient").hidden = role !== "patient";
-  $("patientSel").hidden = role !== "patient";
-  const active = db.activePatientId();
-  $("patientSel").innerHTML = db.patients().map((p) => `<option value="${esc(p.id)}"${p.id === active ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+  $("who").hidden = !role;
+  $("conn").hidden = !role;
+  if (!role) { setDrawer(false); return; }
+  const who = role === "patient" ? db.patients().find((p) => p.id === sess.patientId) : db.providers().find((p) => p.id === sess.providerId);
+  $("whoRole").textContent = role === "patient" ? "Patient" : "Provider";
+  $("whoName").textContent = who ? who.name || who.email : "";
 }
 RC.renderRole = renderRole;
-function setRole(role) { db.setRole(role); renderRole(); goHome(); }
-$("roleSwitch").addEventListener("click", (e) => { const b = e.target.closest("button[data-role]"); if (b) setRole(b.dataset.role); });
-$("patientSel").addEventListener("change", (e) => { db.setActivePatient(e.target.value); renderRole(); goHome(); });
+$("signOut").addEventListener("click", () => { db.signOut(); RC.login.reset(); goHome(); });
 function setDrawer(open) { $("pairDrawer").hidden = !open; $("conn").setAttribute("aria-expanded", String(open)); }
 $("conn").addEventListener("click", (e) => { e.stopPropagation(); setDrawer($("pairDrawer").hidden); });
 $("pairClose").addEventListener("click", () => setDrawer(false));
 document.addEventListener("click", (e) => { if (!$("pairDrawer").hidden && !e.target.closest("#pairDrawer")) setDrawer(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
-renderRole();
 goHome();
 
 // Roll the Today bar over to a new day without a reload (app left open past midnight).
