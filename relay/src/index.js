@@ -2,6 +2,7 @@
 // relay passes messages between them, so pairing works on any network that can load a
 // website (no direct peer-to-peer link needed). One Room (Durable Object) per pairing code.
 import { DurableObject } from "cloudflare:workers";
+import { handleApi } from "./api.js";
 
 const MAX_MSG = 2048; // motion samples are ~80 bytes
 
@@ -99,6 +100,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response("ReConnect relay is running.\n");
+    if (url.pathname.startsWith("/api/")) return handleApi(request, env, url.pathname);
     if (url.pathname !== "/ws") return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     // Optional: only accept pages served from your own site (comma-separated origins).

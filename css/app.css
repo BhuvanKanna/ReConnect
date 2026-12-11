@@ -105,6 +105,9 @@ nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sur
 .who-text { display: flex; flex-direction: column; line-height: 1.15; }
 .who-role { font-size: 13px; font-weight: 700; color: var(--brain); }
 .who b { font-size: 16px; }
+.who-sync { font-size: 13px; color: var(--accent-ink); font-weight: 600; }
+.login-hint { font-size: 14px; color: var(--muted); margin-top: -4px; }
+.login-form button[disabled] { opacity: .7; cursor: progress; }
 .who .btn { min-height: 40px; padding: 7px 12px; font-size: 16px; }
 /* Sign-in screen */
 .login { display: flex; justify-content: center; padding: 24px 0 48px; }
@@ -291,6 +294,12 @@ nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sur
 .pv-signup div { display: flex; flex-direction: column; min-width: 0; }
 .pv-signup b { color: var(--surface); }
 .pv-signup span { font-size: 14px; opacity: .8; }
+.pv-msg { margin: 4px 0; font-size: 14px; font-weight: 600; color: var(--accent); }
+.pv-new .pv-msg { color: inherit; }
+.pv-pw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.pv-pw label { width: 100%; font-weight: 600; }
+.pv-pw input { min-height: 44px; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; font: inherit; background: var(--bg); color: var(--ink); }
+.pv-pw .pv-msg { color: var(--accent-ink); }
 .pv-approve { min-height: 40px; padding: 8px 14px; flex: none; }
 .pv-new { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: color-mix(in srgb, var(--surface) 8%, transparent); border-radius: 12px; font-size: 15px; }
 .pv-new input, .pv-new select { min-height: 44px; border-radius: 10px; border: 0; padding: 8px 10px; background: var(--surface); color: var(--ink); }

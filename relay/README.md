@@ -30,6 +30,42 @@ Optional: to stop other sites from using your free allowance, set `ALLOWED_ORIGI
 `wrangler.jsonc` to your site's origin (for example `"https://yourname.github.io"`) and deploy again.
 `.dev.vars` turns that check off for `wrangler dev`, so local tests from localhost still work.
 
+## Accounts database (sign in on any device)
+
+The same Worker also serves the accounts API (`src/api.js`, under `/api/`): provider accounts (email +
+password), patient accounts (username + password), each provider's patient list and new sign-ups, plans
+and sessions, stored in a Cloudflare D1 database (free plan). Set it up once, from this folder:
+
+```bash
+npm install
+npx wrangler login                                   # the Cloudflare account that owns the relay
+npx wrangler d1 create reconnect                     # prints a database_id
+#   paste that database_id into wrangler.jsonc (d1_databases), replacing the zeros
+npx wrangler d1 migrations apply reconnect --remote  # creates the tables
+npx wrangler deploy
+```
+
+Then turn it on for the site in `../js/config.js`:
+
+```js
+window.MEND_API_URL = window.MEND_API_URL ?? window.MEND_RELAY_URL;
+```
+
+and push. Until then the site runs in local mode (accounts in each browser only). Note that
+`wrangler deploy` needs the real `database_id`, so the relay can't be redeployed until the database exists.
+
+- Passwords: the browser stretches the password (PBKDF2, 100,000 rounds, salted with role and login
+  name) and the server hashes that again with a per-account salt, because the free plan allows about
+  10 ms of CPU per request. Sign-in tokens are random; only their SHA-256 is stored; they last 60 days.
+- A provider sees only the patients on their list, plus sign-ups no provider has added yet (name, side
+  and join date only). A provider who sets a new password for a patient signs that patient out everywhere.
+- Schema changes go in a new file in `migrations/` (`0002_....sql`), applied with
+  `npx wrangler d1 migrations apply reconnect --remote` (and `--local` for testing).
+- Test locally: `npx wrangler d1 migrations apply reconnect --local`, `npx wrangler dev --port 8787`, then
+  `python ../tests/cloud_test.py`.
+- This is a student prototype: Cloudflare D1 is not a HIPAA-covered service. Use test accounts, not real
+  patient health information.
+
 ## Free plan limits
 
 The free plan resets daily. One hour of play uses roughly 4,500 requests and 450 GB-s of Durable

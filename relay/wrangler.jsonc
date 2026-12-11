@@ -7,6 +7,9 @@
   },
   // SQLite-backed Durable Objects are available on the Workers free plan.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Accounts, plans and sessions (see migrations/). Create once with `npx wrangler d1 create reconnect`
+  // and paste the database_id it prints here (see README.md, "Accounts database").
+  "d1_databases": [{ "binding": "DB", "database_name": "reconnect", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
   "vars": {
     // e.g. "https://yourname.github.io" to stop other sites using your free quota. Empty = allow all.
     "ALLOWED_ORIGINS": "https://bhuvankanna.github.io"

@@ -5,7 +5,9 @@ const RC = window.RC;
 const { $, esc } = RC;
 const P = RC.plan;
 const db = () => RC.db;
-const UI = { patientId: null, day: 0, tab: "plan", q: "", adding: false, safety: null, search: "" };
+const UI = { patientId: null, day: 0, tab: "plan", q: "", adding: false, safety: null, search: "", pw: false, msg: "", busy: false };
+// Cloud mode: patients get a username and password, and adding or approving them goes through the server.
+const cloud = () => RC.cloud && RC.cloud.on;
 const LEVELS = { 1: "Easy", 2: "Medium", 3: "Hard" };
 
 // The signed-in provider, and the patients on their list.
@@ -38,10 +40,14 @@ function renderSidebar() {
     <p class="pv-label">My patients</p>
     <div class="pv-search" role="search"><input id="pvSearch" type="search" placeholder="Search patients" aria-label="Search my patients" autocomplete="off" value="${esc(UI.search)}"></div>
     <ul id="pvPatients" class="pv-patients">${renderPatientList(cur)}</ul>
+    ${UI.msg && !UI.adding ? `<p class="pv-msg" role="alert">${esc(UI.msg)}</p>` : ""}
     ${renderSignups()}
     ${UI.adding ? `<form class="pv-new" id="pvNewForm">
         <label for="pvNewName">Name</label><input id="pvNewName" autocomplete="off" required>
         <label for="pvNewSide">Affected side</label><select id="pvNewSide"><option value="right">Right</option><option value="left">Left</option></select>
+        ${cloud() ? `<label for="pvNewUser">Username to sign in with</label><input id="pvNewUser" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <label for="pvNewPass">Password (at least 6 characters)</label><input id="pvNewPass" type="text" autocomplete="off" minlength="6" required>
+        <p class="pv-msg" id="pvNewMsg" role="alert"${UI.msg ? "" : " hidden"}>${esc(UI.msg)}</p>` : ""}
         <div class="actions"><button class="btn" id="pvNewSave" type="submit">Add</button><button class="btn alt" type="button" id="pvNewCancel">Cancel</button></div>
       </form>` : `<button class="pv-add" id="pvAddPatient">+ Add patient</button>`}
   </aside>`;
@@ -144,7 +150,10 @@ function render() {
   $("vProvider").innerHTML = `<div class="pv">
     ${renderSidebar()}
     <div class="pv-main">${pt ? `
-      <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted">${esc(pt.side === "left" ? "Left" : "Right")} side affected</p></div>
+      <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted">${esc(pt.side === "left" ? "Left" : "Right")} side affected${cloud() && pt.username ? ` · username <b class="pv-user">${esc(pt.username)}</b> · <button class="linkbtn" id="pvPwOpen" type="button">Set a new password</button>` : ""}</p>
+        ${cloud() && UI.pw ? `<form class="pv-pw" id="pvPwForm"><label for="pvPw">New password for ${esc(pt.name)}</label><input id="pvPw" type="text" autocomplete="off" minlength="6" required>
+          <button class="btn" type="submit">Save</button><button class="btn alt" type="button" id="pvPwCancel">Cancel</button>
+          <span class="pv-msg" id="pvPwMsg" role="status"></span></form>` : ""}</div>
         <div class="seg" role="tablist"><button id="pvTabPlan" aria-pressed="${UI.tab === "plan"}">Plan</button><button id="pvTabProgress" aria-pressed="${UI.tab === "progress"}">Progress</button></div></div>
       <div class="pv-flags"><span class="muted">Standing exercises:</span>
         ${RC.EXERCISES.filter((d) => d.safety).map((d) => `<label class="toggle"><input type="checkbox" id="pvEnable-${esc(d.id)}"${enabled[d.id] ? " checked" : ""}> ${esc(d.name)}</label>`).join("")}</div>
@@ -215,11 +224,19 @@ const pv = $("vProvider");
 pv.addEventListener("click", (e) => {
   const t = e.target;
   const pt = t.closest(".pt[data-id]");
-  if (pt) { UI.patientId = pt.dataset.id; UI.day = 0; UI.safety = null; render(); return; }
+  if (pt) { UI.patientId = pt.dataset.id; UI.day = 0; UI.safety = null; UI.pw = false; UI.msg = ""; render(); return; }
   const approve = t.closest(".pv-approve[data-id]");
-  if (approve) { db().addToProvider(approve.dataset.id, me()); UI.patientId = approve.dataset.id; UI.search = ""; UI.day = 0; UI.safety = null; render(); return; }
-  if (t.closest("#pvAddPatient")) { UI.adding = true; render(); $("pvNewName").focus(); return; }
-  if (t.closest("#pvNewCancel")) { UI.adding = false; render(); return; }
+  if (approve) {
+    const id = approve.dataset.id, open = () => { UI.patientId = id; UI.search = ""; UI.day = 0; UI.safety = null; UI.msg = ""; render(); };
+    if (!cloud()) { db().addToProvider(id, me()); open(); return; }
+    approve.disabled = true;
+    RC.cloud.approve(id).then(open, (err) => { UI.msg = err.message; RC.cloud.pull().finally(render); });
+    return;
+  }
+  if (t.closest("#pvAddPatient")) { UI.adding = true; UI.msg = ""; render(); $("pvNewName").focus(); return; }
+  if (t.closest("#pvNewCancel")) { UI.adding = false; UI.msg = ""; render(); return; }
+  if (t.closest("#pvPwOpen")) { UI.pw = true; render(); $("pvPw").focus(); return; }
+  if (t.closest("#pvPwCancel")) { UI.pw = false; render(); return; }
   if (t.closest("#pvTabPlan")) { UI.tab = "plan"; render(); return; }
   if (t.closest("#pvTabProgress")) { UI.tab = "progress"; render(); return; }
   if (t.closest("#pvExportCsv")) { exportCsv(current()); return; }
@@ -258,12 +275,32 @@ pv.addEventListener("input", (e) => {
   if (e.target.id !== "pvPickQ") return;
   UI.q = e.target.value; $("pvPick").innerHTML = renderPicker();
 });
-pv.addEventListener("submit", (e) => {
+pv.addEventListener("submit", async (e) => {
+  if (e.target.id === "pvPwForm") {
+    e.preventDefault();
+    const pw = $("pvPw").value, msg = $("pvPwMsg");
+    if (pw.length < 6) { msg.textContent = "Use at least 6 characters."; return; }
+    msg.textContent = "Saving…";
+    try { await RC.cloud.setPassword(current(), pw); UI.pw = false; render(); UI.msg = ""; }
+    catch (err) { msg.textContent = err.message; }
+    return;
+  }
   if (e.target.id !== "pvNewForm") return;
   e.preventDefault();
   const name = $("pvNewName").value.trim(); if (!name) return;
-  const p = db().createPatient({ name, side: $("pvNewSide").value, providerId: me() });
-  UI.adding = false; UI.patientId = p.id; render();
+  if (!cloud()) {
+    const p = db().createPatient({ name, side: $("pvNewSide").value, providerId: me() });
+    UI.adding = false; UI.patientId = p.id; render(); return;
+  }
+  const username = $("pvNewUser").value.trim().toLowerCase(), password = $("pvNewPass").value;
+  const say = (m) => { UI.msg = m; const el = $("pvNewMsg"); el.textContent = m; el.hidden = !m; };
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) return say("Usernames are 3 to 30 letters or numbers (dots, dashes and underscores are fine too).");
+  if (password.length < 6) return say("Use a password of at least 6 characters.");
+  if (UI.busy) return;
+  UI.busy = true; $("pvNewSave").disabled = true; say("");
+  try { const id = await RC.cloud.addPatient({ name, side: $("pvNewSide").value, username, password }); UI.adding = false; UI.patientId = id; UI.msg = ""; render(); }
+  catch (err) { say(err.message); if ($("pvNewSave")) $("pvNewSave").disabled = false; }
+  finally { UI.busy = false; }
 });
 
 RC.provider = { render, ui: UI };

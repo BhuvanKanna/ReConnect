@@ -20,14 +20,15 @@ privacy, known limits). Read it before larger changes.
 | `css/app.css` | Theme (Fredoka font throughout, matches the logo) |
 | `js/` | Plain scripts sharing a `window.RC` namespace; no modules, no bundler |
 | `js/plan.js`, `js/data.js` | Pure plan rules (including the patient's streak and per-exercise bests) and storage (accounts, sign-in session, plans, sessions; sample data for the tests only), unit-tested in Node |
-| `js/login.js` | Sign-in screen: choose Patient or Provider; patients pick their name or sign up, providers use email and password (local accounts, no server yet) |
+| `js/login.js` | Sign-in screen: choose Patient or Provider. With the accounts server: patients use username + password, providers email + password. Local mode (no server): patients pick their name |
+| `js/cloud.js` | Accounts server client (`RC.cloud`), on when `MEND_API_URL` is set in `js/config.js`: sign-in, pulls the account's data into the local cache, and sends every save through an outbox that retries while offline |
 | `js/patient.js` | Patient home (Today bar, library, side panel) and the **My progress** page (`#vMine`) |
 | `js/voice.js` | Read aloud (`RC.voice`): the setup sheet's "Read it to me", and with Voice on, spoken banner cues during play. Browser speech only |
 | `js/kit.js` | Shared building blocks: rep counter, tilt cursor, answer cards, keypad, guided session |
 | `js/games/*.js` | One file per library section (arm, wrist, hand, trunk, memory, ...) |
 | `js/guides.js`, `js/moveart.js` | The setup sheet before each exercise (`renderSetup()` in `js/engine.js`). `guides.js`: the words for every exercise, keyed by id (goal, getting ready, 4-5 numbered steps, what one rep is, a tip, the rep's name). Written for older stroke patients and children: short sentences, everyday words, one action per step. `moveart.js`: the two-panel "Move like this" picture (1 Start, 2 Move with an arrow) for each movement exercise, drawn from joint angles. A new exercise needs a guide entry (the smoke test checks) and, if it moves, an art entry |
 | `js/link.js`, `js/relay.js`, `js/config.js` | Pairing: PeerJS (WebRTC) plus optional Cloudflare relay |
-| `relay/` | Cloudflare Worker relay (see `relay/README.md`) |
+| `relay/` | Cloudflare Worker: phone relay (`src/index.js`) and accounts API (`src/api.js`, D1 database, schema in `relay/migrations/`). See `relay/README.md` |
 | `js/scene3d.js`, `js/lift3d.js`, `js/pour3d.js`, `js/tilt3d.js`, `js/drive3d.js` | 3D scenes for Lantern Lift, Pour the Tea, Ear to Shoulder and Steering Wheel: shared three.js loader and renderer, then one scene per exercise. Each game keeps a 2D fallback in its `js/games/*.js` file and frees its scene through `G.dispose()` |
 | `js/play3d.js`, `js/play3d-scenes.js` … `js/play3d-scenes5.js` | 3D scenes for the other 71 motion exercises (every phone-motion exercise is 3D). The game keeps scoring and gives a `view()` (each engine in `js/moves.js` and `RC.kit.Reach` have one, as do the games with their own code in `arm.js`, `wrist.js`, `trunk.js`, `memory.js` and `reasoning.js`); `RC.Play3D.wrap(game, id)` swaps the drawing for the scene registered under `id` plus a gauge chosen by `view().type`. Scene files share helpers through `RC.Play3D.lib` (set in `play3d-scenes2.js`, extended in `play3d-scenes3.js` and `play3d-scenes4.js`, so keep that load order). A scene can set `flip` to run its gauge the other way or `gauge: "none"` to hide it. Games whose layout depends on the stage size expose `onStage(W, H)`. Falls back to the flat drawing only until three.js has loaded or where there is no WebGL: `js/scene3d.js` never switches 3D off for good (a slow computer only lowers sharpness, a scene that errors is rebuilt through `RC.Scene3D.guard`, a lost WebGL context gets a new renderer, and failed loads are retried). `tests/scene3d_test.py` checks this |
 | `js/twist3d.js`, `js/twist-animals.js`, `js/twist-scenes.js` | Trunk Twist's look-around worlds: the shape kit and world (also used by `tilt3d.js`, `drive3d.js` and the `play3d-scenes` files), the animals to find, and the nine scenes the patient picks from |
@@ -44,7 +45,8 @@ python -m http.server 8000             # open http://localhost:8000
 node --test "tests/*.test.js"          # plan, storage, rep-counter unit tests
 python tests/engines_test.py           # plays every motion exercise at all three levels
 python tests/scene3d_test.py           # 3D stays on through slow frames, scene errors and a lost WebGL context
-python tests/smoke_test.py             # end to end (needs: pip install playwright && python -m playwright install chromium)
+python tests/smoke_test.py             # end to end, local mode (needs: pip install playwright && python -m playwright install chromium)
+python tests/cloud_test.py             # accounts on several devices (needs `npx wrangler dev --port 8787` in relay/, see relay/README.md)
 ```
 
 Phone motion sensors need https, so test real phone control on the live site.

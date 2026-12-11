@@ -214,11 +214,19 @@
       set(K.demoCleared, true);
     }
     function init() { migrate(); clearDemo(); }
+    // Replace what this browser holds with what the accounts server sent (cloud mode). Sign-out passes
+    // empty lists so the next person on a shared computer sees nothing.
+    function load({ patients: pts, plans: pls, sessions: ss, providers: prs }) {
+      set(K.patients, Array.isArray(pts) ? pts : []);
+      set(K.plans, pls && typeof pls === "object" ? pls : {});
+      set(K.log, Array.isArray(ss) ? ss.slice().sort(byAt) : []);
+      set(K.providers, Array.isArray(prs) ? prs : []);
+    }
     // Sample patients, plans and sessions: for the tests only, never shown by the app on its own.
     function resetDemo(opts) { migrate(); set(K.demoCleared, true); writeSeed(opts); }
 
     return {
-      patients, savePatient, createPatient, patientsOf, signups, addToProvider, plan: planOf, savePlan, sessions, addSession, updateSession, init, resetDemo,
+      patients, savePatient, createPatient, patientsOf, signups, addToProvider, plan: planOf, savePlan, sessions, addSession, updateSession, init, load, resetDemo,
       providers, findProvider, createProvider, session, signIn, signOut,
       clearSessions: (patientId) => set(K.log, log().filter((s) => s.patientId !== patientId || s.legacy)),
       role: () => { const s = session(); return s ? s.role : null; },

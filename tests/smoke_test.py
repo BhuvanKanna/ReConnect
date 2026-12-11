@@ -56,10 +56,11 @@ else:
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://localhost:{srv.server_address[1]}/"
 
-init = ""
+# Local mode (accounts in this browser): the accounts server is tested by tests/cloud_test.py.
+init = 'window.MEND_API_URL = "";'
 if args.broker:
     host, port = args.broker.split(":")
-    init = "window.MEND_PEER_OPTS = " + json.dumps({"host": host, "port": int(port), "path": "/", "secure": False}) + ";"
+    init += "window.MEND_PEER_OPTS = " + json.dumps({"host": host, "port": int(port), "path": "/", "secure": False}) + ";"
 if args.relay:
     init += "window.MEND_RELAY_URL = " + json.dumps(args.relay) + ";"
 
@@ -69,8 +70,7 @@ errors = []
 with sync_playwright() as p:
     b = p.chromium.launch()
     desk = b.new_context(viewport={"width": 1366, "height": 900})
-    if init:
-        desk.add_init_script(init)
+    desk.add_init_script(init)
     if args.relay_only:
         desk.route("**/vendor/peerjs.min.js", lambda r: r.abort())
     con = desk.new_page()
@@ -523,6 +523,7 @@ with sync_playwright() as p:
 
     # ---- midnight rollover (Review Focus 1)
     night = b.new_context(viewport={"width": 1366, "height": 900})
+    night.add_init_script(init)
     pg = night.new_page()
     pg.on("pageerror", lambda e: errors.append("night: " + str(e)))
     pg.clock.install(time=datetime.datetime(2026, 10, 20, 23, 59, 30))

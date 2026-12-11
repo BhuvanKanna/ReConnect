@@ -16,13 +16,35 @@ Built as a prototype for the Sling Health neuroscience team at UT Austin. Not a 
 The site opens on a sign-in screen: choose **I'm a patient** or **I'm a provider**. The header then shows who is
 signed in and a **Sign out** button; there is no switch between the two portals.
 
+### Accounts on any device (accounts server)
+
+When `MEND_API_URL` is set in `js/config.js`, accounts and data live on the accounts server (the relay
+Worker plus a Cloudflare D1 database; setup in `relay/README.md`), so you can sign in on any computer and
+see the same plans and sessions.
+
+- **Patients** sign in with a **username and password**. They can create their own account (name,
+  username, password, affected side), or the provider can create one for them. If a patient forgets their
+  password, the provider sets a new one from the patient's page (**Set a new password**).
+- **Providers** sign in with an **email and password**. Patients who sign up themselves wait under **New
+  sign-ups** until a provider taps **Add**; after that only that provider sees them.
+- The browser keeps a copy of the signed-in account's data, so the app stays fast. Every change is saved
+  locally at once and sent to the server; if the connection drops, the header says so and the changes are
+  sent when it's back. Other devices pick up changes when the window is focused and every minute.
+- **Sign out** removes the account's data from that browser.
+- `js/cloud.js` is the client; `relay/src/api.js` the server; `tests/cloud_test.py` tests it with several
+  browsers acting as separate devices.
+
+### Local mode (no accounts server)
+
+With `MEND_API_URL` empty, everything stays in one browser:
+
 - **Patients** tap their name from the list (patients the provider added, or who signed up), or tap **I'm new**
   to create an account with their name and affected side. No password: it's remembered in this browser.
 - **Providers** sign in with an email and password, or create a provider account. Each provider has their own
   **My patients** list with a search box. Patients a provider adds go straight onto that list. Patients who sign
   up themselves appear under **New sign-ups** for every provider until one taps **Add** (patients saved before
   provider lists existed show there too).
-- There is no server yet: accounts, plans and sessions are saved in **this browser only**, so both portals
+- Accounts, plans and sessions are saved in **this browser only**, so both portals
   have to be used on the same computer and browser to see each other's data. The provider password is stored as a
   salted PBKDF2 hash (`js/login.js`); it keeps the portals apart on a shared computer but is not real security.
 - The app starts empty. The old demo patients (Bhuvan K. and Basant K.) and the provider's **Reset demo data**

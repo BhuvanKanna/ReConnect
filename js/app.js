@@ -6,6 +6,7 @@ const { Input, Link, startPeer, renderConn, pushStatus, openActivity, renderEvid
 const ACTIVITIES = RC.EXERCISES;
 const db = (RC.db = RC.data.createData(store, () => new Date()));
 db.init();
+RC.cloud.boot(db);
 // ---------------------------------------------------------------- views
 const VIEWS = ["vLogin", "vPatient", "vProvider", "vPlay", "vAbout", "vLog", "vMine"];
 function show(id) {
@@ -100,7 +101,10 @@ function renderRole() {
   $("whoName").textContent = who ? who.name || who.email : "";
 }
 RC.renderRole = renderRole;
-$("signOut").addEventListener("click", () => { db.signOut(); RC.login.reset(); goHome(); });
+$("signOut").addEventListener("click", async () => {
+  if (RC.cloud.on) { $("signOut").disabled = true; await RC.cloud.signOut(); $("signOut").disabled = false; } else db.signOut();
+  RC.login.reset(); goHome();
+});
 function setDrawer(open) { $("pairDrawer").hidden = !open; $("conn").setAttribute("aria-expanded", String(open)); }
 $("conn").addEventListener("click", (e) => { e.stopPropagation(); setDrawer($("pairDrawer").hidden); });
 $("pairClose").addEventListener("click", () => setDrawer(false));

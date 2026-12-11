@@ -1,13 +1,15 @@
 // Sign-in screen (#vLogin): choose Patient or Provider, then sign in or create an account.
-// Patients pick their name from the list (no password); providers use an email and password.
-// There is no server yet: accounts live in this browser only, so the password keeps the two
-// portals apart on a shared computer but is not real security.
+// Cloud mode (RC.cloud.on, the accounts server is set in js/config.js): patients use a username and
+// password, providers an email and password, and the account works on any device.
+// Local mode (no server): patients pick their name from the list (no password) and providers use an
+// email and password kept in this browser only, so it keeps the portals apart but is not real security.
 (() => {
 "use strict";
 const RC = window.RC;
 const { $, esc } = RC;
 const db = () => RC.db;
-const UI = { step: "choose", error: "" };
+const UI = { step: "choose", error: "", busy: false };
+const cloud = () => RC.cloud && RC.cloud.on;
 
 // Salted password hash: PBKDF2 where the browser offers it (https and localhost), else a plain
 // string hash so the page still works when opened from a file.
@@ -27,6 +29,29 @@ const back = '<button class="login-back" type="button" data-step="choose">‹ Ba
 const err = () => `<p class="login-err" id="loginErr" role="alert"${UI.error ? "" : " hidden"}>${esc(UI.error)}</p>`;
 
 function view() {
+  if (cloud() && UI.step === "patient") {
+    return `${back}<h1>Patient sign in</h1>
+      <form class="login-form" id="loginPatient">
+        <label for="lpUser">Username</label><input id="lpUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="lpPass">Password</label><input id="lpPass" type="password" autocomplete="current-password" required>
+        ${err()}<button class="btn login-wide" type="submit">Sign in</button>
+      </form>
+      <p class="login-alt">New here? <button class="linkbtn" type="button" data-step="patientNew">Create your account</button></p>
+      <p class="note">Forgot your password? Ask your therapist to set a new one.</p>`;
+  }
+  if (cloud() && UI.step === "patientNew") {
+    return `<button class="login-back" type="button" data-step="patient">‹ Back</button><h1>Create your account</h1>
+      <form class="login-form" id="loginPatientNew">
+        <label for="lpName">Your name</label><input id="lpName" autocomplete="name" required>
+        <label for="lpUser">Pick a username</label><input id="lpUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <span class="login-hint">3 or more letters or numbers, like maria.g</span>
+        <label for="lpPass">Pick a password (at least 6 characters)</label><input id="lpPass" type="password" autocomplete="new-password" minlength="6" required>
+        <label for="lpSide">Which side did the stroke affect?</label>
+        <select id="lpSide"><option value="right">Right side</option><option value="left">Left side</option></select>
+        ${err()}<button class="btn login-wide" type="submit">Create account</button>
+      </form>
+      <p class="note">Write your username and password down somewhere safe. You'll use them to sign in on any computer.</p>`;
+  }
   if (UI.step === "patient") {
     const list = db().patients();
     return `${back}<h1>Who's practising today?</h1>
@@ -62,12 +87,12 @@ function view() {
       </form>
       <p class="login-alt">Already have an account? <button class="linkbtn" type="button" data-step="provider">Sign in</button></p>`;
   }
-  return `<h1>Welcome to ReConnect</h1><p class="muted">Home stroke rehab with your phone as the controller. Who are you?</p>
+  return `<h1>Welcome to ReConnect</h1><p class="muted">Home stroke rehab with your phone as the controller. Who are you?</p>${err()}
     <div class="login-roles">
       <button class="login-role" id="loginAsPatient" data-step="patient"><b>I'm a patient</b><span>Do today's exercises</span></button>
       <button class="login-role" id="loginAsProvider" data-step="provider"><b>I'm a provider</b><span>Build plans and check progress</span></button>
     </div>
-    <p class="note">Accounts are saved in this browser only for now. ReConnect is a research prototype, not a medical device.</p>`;
+    <p class="note">${cloud() ? "Sign in on any computer to pick up where you left off." : "Accounts are saved in this browser only."} ReConnect is a research prototype, not a medical device.</p>`;
 }
 
 function render() {
@@ -77,7 +102,17 @@ function render() {
 }
 function go(step) { UI.step = step; UI.error = ""; render(); }
 function fail(msg) { UI.error = msg; const e = $("loginErr"); if (e) { e.textContent = msg; e.hidden = false; } }
-function enter(sess) { db().signIn(sess); UI.step = "choose"; UI.error = ""; RC.goHome(); }
+function enter(sess) { if (sess) db().signIn(sess); UI.step = "choose"; UI.error = ""; RC.goHome(); }
+// Cloud mode: run a server call with the submit button disabled, then open the portal or show the error.
+async function remote(form, fn) {
+  if (UI.busy) return;
+  const btn = form.querySelector("button[type=submit]"), label = btn.textContent;
+  UI.busy = true; btn.disabled = true; btn.textContent = "One moment…";
+  try { await fn(); enter(null); }
+  catch (e) { fail(e.message || "Something went wrong. Please try again."); }
+  finally { UI.busy = false; if (btn.isConnected) { btn.disabled = false; btn.textContent = label; } }
+}
+const USERNAME = /^[a-z0-9._-]{3,30}$/;
 
 $("login").addEventListener("click", (e) => {
   const step = e.target.closest("[data-step]");
@@ -88,6 +123,25 @@ $("login").addEventListener("click", (e) => {
 $("login").addEventListener("submit", async (e) => {
   e.preventDefault();
   const id = e.target.id;
+  if (cloud()) {
+    const C = RC.cloud, form = e.target;
+    if (id === "loginPatient") return remote(form, () => C.signIn("patient", $("lpUser").value, $("lpPass").value));
+    if (id === "loginProvider") return remote(form, () => C.signIn("provider", $("lvEmail").value, $("lvPass").value));
+    if (id === "loginPatientNew") {
+      const name = $("lpName").value.trim(), username = $("lpUser").value.trim().toLowerCase(), password = $("lpPass").value;
+      if (!name) return fail("Please type your name.");
+      if (!USERNAME.test(username)) return fail("Usernames are 3 to 30 letters or numbers (dots, dashes and underscores are fine too).");
+      if (password.length < 6) return fail("Use a password of at least 6 characters.");
+      return remote(form, () => C.signUp("patient", { name, username, password, side: $("lpSide").value }));
+    }
+    if (id === "loginProviderNew") {
+      const name = $("lnName").value.trim(), email = $("lnEmail").value.trim(), password = $("lnPass").value;
+      if (!name || !email) return fail("Please fill in your name and email.");
+      if (password.length < 8) return fail("Use a password of at least 8 characters.");
+      return remote(form, () => C.signUp("provider", { name, email, password }));
+    }
+    return;
+  }
   if (id === "loginPatientNew") {
     const name = $("lpName").value.trim();
     if (!name) return fail("Please type your name.");
@@ -108,5 +162,5 @@ $("login").addEventListener("submit", async (e) => {
   }
 });
 
-RC.login = { render, reset: () => { UI.step = "choose"; UI.error = ""; }, ui: UI };
+RC.login = { render, reset: (msg) => { UI.step = msg ? UI.step : "choose"; UI.error = msg || ""; }, ui: UI };
 })();
