@@ -66,8 +66,6 @@ function view() {
         <label for="lpUser">Pick a username</label><input id="lpUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <span class="login-hint">3 or more letters or numbers, like maria.g</span>
         <label for="lpPass">Pick a password (at least 8 characters)</label><input id="lpPass" type="password" autocomplete="new-password" minlength="8" required>
-        <label for="lpSide">Which side did the stroke affect?</label>
-        <select id="lpSide"><option value="right">Right side</option><option value="left">Left side</option></select>
         ${codeField()}
         ${err()}<button class="btn login-wide" type="submit">Create account</button>
       </form>
@@ -84,8 +82,6 @@ function view() {
     return `<button class="login-back" type="button" data-step="patient">‹ Back</button><h1>Create your account</h1>
       <form class="login-form" id="loginPatientNew">
         <label for="lpName">Your name</label><input id="lpName" autocomplete="name" required>
-        <label for="lpSide">Which side did the stroke affect?</label>
-        <select id="lpSide"><option value="right">Right side</option><option value="left">Left side</option></select>
         ${err()}<button class="btn login-wide" type="submit">Create account</button>
       </form>`;
   }
@@ -156,7 +152,7 @@ $("login").addEventListener("submit", async (e) => {
       if (!USERNAME.test(username)) return fail("Usernames are 3 to 30 letters or numbers (dots, dashes and underscores are fine too).");
       if (password.length < 8) return fail("Use a password of at least 8 characters.");
       if (!codeOk()) return fail("Type the 8-character facility code from your clinic or therapist.");
-      return remote(form, () => C.signUp("patient", { name, username, password, side: $("lpSide").value, code: normCode($("lfCode").value) }));
+      return remote(form, () => C.signUp("patient", { name, username, password, code: normCode($("lfCode").value) }));
     }
     if (id === "loginProviderNew") {
       const name = $("lnName").value.trim(), email = $("lnEmail").value.trim(), password = $("lnPass").value;
@@ -170,7 +166,7 @@ $("login").addEventListener("submit", async (e) => {
   if (id === "loginPatientNew") {
     const name = $("lpName").value.trim();
     if (!name) return fail("Please type your name.");
-    const p = db().createPatient({ name, side: $("lpSide").value });
+    const p = db().createPatient({ name });
     enter({ role: "patient", patientId: p.id });
   } else if (id === "loginProvider") {
     const p = db().findProvider($("lvEmail").value);

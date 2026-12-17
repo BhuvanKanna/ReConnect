@@ -84,7 +84,7 @@ with sync_playwright() as p:
     pb.click("#loginAsPatient")
     check(pb.locator("#lpUser").count() == 1 and pb.locator(".login-name").count() == 0, "patients sign in with a username, no name list")
     pb.click("[data-step='patientNew']")
-    pb.fill("#lpName", "Cloud Patient"); pb.fill("#lpUser", USER); pb.fill("#lpPass", UPW); pb.select_option("#lpSide", "left")
+    pb.fill("#lpName", "Cloud Patient"); pb.fill("#lpUser", USER); pb.fill("#lpPass", UPW)
     pb.fill("#lfCode", "WRNG-C0DE"); pb.wait_for_selector("#lfName.bad")
     check("isn't right" in pb.inner_text("#lfName"), "a wrong facility code is flagged before sign-up")
     pb.fill("#lfCode", CODE_A); pb.wait_for_selector("#lfName.ok")

@@ -81,7 +81,7 @@ with sync_playwright() as p:
     check(con.evaluate("window.__mend.data.patients().length") == 0, "the app starts with no patients")
     con.click("#loginAsPatient")
     check("No patients yet" in con.inner_text("#login"), "patient sign-in with no accounts says so")
-    con.click("[data-step='patientNew']"); con.fill("#lpName", "Pat Q."); con.select_option("#lpSide", "left"); con.click("#loginPatientNew button[type=submit]")
+    con.click("[data-step='patientNew']"); con.fill("#lpName", "Pat Q."); con.click("#loginPatientNew button[type=submit]")
     check(con.is_visible("#vPatient") and con.inner_text("#whoName") == "Pat Q.", "a patient can create an account and lands on Today")
     con.click("#signOut")
     check(con.is_visible("#vLogin"), "Sign out returns to the sign-in screen")
