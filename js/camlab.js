@@ -146,7 +146,7 @@ function pair() {
   const code = store.get("mend.lab6") || String(Math.floor(100000 + Math.random() * 900000));
   store.set("mend.lab6", code);
   $("pCode").textContent = code;
-  const url = new URL("phone.html", location.href).href.split("#")[0] + "?c=" + code;
+  const url = new URL("phone.html", location.href).href.split("#")[0] + "?c=" + code + "&role=camera";
   $("pUrl").textContent = url;
   if (window.qrcode) { const qr = window.qrcode(0, "M"); qr.addData(url); qr.make(); $("qrBox").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
   const RELAY = window.MEND_RELAY_URL || "";

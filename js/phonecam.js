@@ -21,6 +21,7 @@ function onFrame(f) {
 Cam.onFrame(onFrame);
 
 async function begin() {
+  $("btnCamStart").hidden = true;
   on = true; window.__rcShow("vCam"); $("camMsg").textContent = "Starting camera and loading the pose model…";
   try {
     await Cam.start({ video: $("camVid"), canvas: $("camOv"), model: "lite", mirror: false, labels: false, smooth: true, facing });
@@ -33,9 +34,13 @@ async function end() {
   on = false; await Cam.stop();
   try { lock && lock.release(); } catch (_) {} lock = null;
   window.__rcSend && window.__rcSend({ type: "cam", on: false });
-  window.__rcShow("vLive");
+  $("btnCamStart").hidden = false; $("camMsg").textContent = "Camera stopped. Tap Start camera to resume, or go back to the controller.";
+  if (!/[?&]role=camera/.test(location.search)) window.__rcShow("vLive");
 }
 $("btnCam").addEventListener("click", begin);
+$("btnCamStart").addEventListener("click", begin);
+// Opened from a "camera" QR code: wait for one tap so the browser can ask for camera permission.
+window.__rcCamReady = () => { $("btnCamStart").hidden = false; $("camMsg").textContent = "Tap Start camera, then allow camera access."; };
 $("btnCamStop").addEventListener("click", end);
 $("btnCamFlip").addEventListener("click", () => { facing = facing === "environment" ? "user" : "environment"; if (on) begin(); });
 document.addEventListener("visibilitychange", () => { if (on && document.visibilityState === "visible" && !lock && navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => (lock = l)).catch(() => {}); });
