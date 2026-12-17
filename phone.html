@@ -137,15 +137,34 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
       <button id="btnRecenter" class="ghost">Set this as center</button>
       <button id="btnLeave" class="ghost">Disconnect</button>
     </div>
+    <div class="row"><button id="btnCam" class="ghost">Use phone as a camera (2nd angle)</button></div>
     <p id="noData" class="err" hidden>No motion data is arriving. Check that motion access is allowed for this site, then reload.</p>
+  </section>
+
+  <!-- Camera mode: the phone watches the person and sends only body joint positions -->
+  <section id="vCam" hidden>
+    <div class="card">
+      <h1>Camera mode</h1>
+      <p id="camHelp">Prop the phone up about 2 to 3 metres away, sideways on to the first camera, at hip height, with the whole body in view. Only joint positions are sent. No video leaves this phone.</p>
+      <div style="position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4">
+        <video id="camVid" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video>
+        <canvas id="camOv" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas>
+      </div>
+      <p id="camMsg" class="small">Connecting to your computer…</p>
+      <div class="row"><button id="btnCamStart" class="primary" hidden>Start camera</button><button id="btnCamFlip" class="ghost">Switch camera</button><button id="btnCamStop" class="primary">Stop camera</button></div>
+    </div>
   </section>
 </div>
 
+<script src="js/bodypose.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/phonecam.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const show = (id) => ["vCode", "vMotion", "vLive"].forEach((v) => ($(v).hidden = v !== id));
+  const show = (id) => ["vCode", "vMotion", "vLive", "vCam"].forEach((v) => ($(v).hidden = v !== id));
 
+  const role = new URLSearchParams(location.search).get("role") === "camera" ? "camera" : "";
   let code = (new URLSearchParams(location.search).get("c") || location.hash.replace("#", "") || "").replace(/\D/g, "").slice(0, 6);
   let peer = null, conn = null, paired = false, joinTimer = null, motionOn = false, lastSample = 0, wakeLock = null, reconnectTimer = null;
   const ori = { b: 0, g: 0, a: 0, mag: 0, t: 0 };
@@ -181,6 +200,7 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
   // peer-to-peer over WebRTC (PeerJS falls back to a TURN relay when networks block direct links).
   const PEER_PREFIX = "mend-rehab-";
   const send = (obj) => { if (conn && conn.open) { try { conn.send(obj); } catch (_) {} } };
+  window.__rcSend = send; window.__rcShow = (id) => show(id);
 
   const PAD_LABELS = { keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0", "OK"], fingers: ["1", "2", "3", "4"], done: ["Done"] };
   function renderPad(layout, labels) {
@@ -254,8 +274,9 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
       clearTimeout(joinTimer);
       paired = true;
       setPill("on", "Paired · " + code);
-      history.replaceState(null, "", location.pathname + "?c=" + code);
-      if (!motionOn) show("vMotion"); else show("vLive");
+      history.replaceState(null, "", location.pathname + "?c=" + code + (role ? "&role=" + role : ""));
+      if (role === "camera") { show("vCam"); if (window.__rcCamReady) window.__rcCamReady(); }
+      else if (!motionOn) show("vMotion"); else show("vLive");
     });
     c.on("data", onMessage);
     const lost = () => {
@@ -360,7 +381,7 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
     if (!motionOn || !paired || !conn || !conn.open || ori.t === 0 || ori.t === lastSample) return;
     lastSample = ori.t;
     $("noData").hidden = true;
-    send({ type: "m", b: +ori.b.toFixed(2), g: +ori.g.toFixed(2), a: +ori.a.toFixed(1), mag: +ori.mag.toFixed(2), lin: ori.lin !== false });
+    send({ type: "m", t: Math.round(performance.now() * 10) / 10, b: +ori.b.toFixed(2), g: +ori.g.toFixed(2), a: +ori.a.toFixed(1), mag: +ori.mag.toFixed(2), lin: ori.lin !== false });
   }, 40);
 
   // Bubble level (pure display, relative to the phone's own center).
@@ -394,7 +415,7 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
   });
 
   renderCode();
-  if (code.length === 6) { show("vMotion"); connect(); } else show("vCode");
+  if (code.length === 6) { show(role === "camera" ? "vCam" : "vMotion"); connect(); } else show("vCode");
 })();
 </script>
 </body>
