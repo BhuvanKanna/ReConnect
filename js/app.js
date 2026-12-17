@@ -22,6 +22,7 @@ function goHome() {
   if (Game.release) Game.release(); Game.state = "idle"; Game.current = null; Game.inst = null;
   renderRole();
   const role = db.role();
+  if (!role && RC.demoMode.active()) { RC.patient.render(); show("vPatient"); pushStatus(true); return; }
   if (!role) { RC.login.render(); show("vLogin"); pushStatus(true); return; }
   if (role === "provider") RC.provider.render(); else RC.patient.render();
   show(role === "provider" ? "vProvider" : "vPatient"); pushStatus(true);
@@ -91,10 +92,12 @@ window.addEventListener("resize", () => drawGlyphs());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTheme(); drawGlyphs(); });
 // ---------------------------------------------------------------- header: who is signed in, pairing drawer
 function renderRole() {
-  const sess = db.session(), role = sess ? sess.role : null;
+  const sess = db.session(), role = sess ? sess.role : null, demo = !role && RC.demoMode.active();
   $("navPatient").hidden = role !== "patient";
-  $("who").hidden = !role;
-  $("conn").hidden = !role;
+  $("who").hidden = !role && !demo;
+  $("conn").hidden = !role && !demo;
+  $("signOut").textContent = demo ? "Exit demo" : "Sign out";
+  if (demo) { $("whoRole").textContent = "Demo"; $("whoName").textContent = "All exercises"; return; }
   if (!role) { setDrawer(false); return; }
   const who = role === "patient" ? db.patients().find((p) => p.id === sess.patientId) : db.providers().find((p) => p.id === sess.providerId);
   $("whoRole").textContent = role === "patient" ? "Patient" : "Provider";
@@ -102,6 +105,7 @@ function renderRole() {
 }
 RC.renderRole = renderRole;
 $("signOut").addEventListener("click", async () => {
+  if (RC.demoMode.active()) { RC.demoMode.stop(); return; }
   if (RC.cloud.on) { $("signOut").disabled = true; await RC.cloud.signOut(); $("signOut").disabled = false; } else db.signOut();
   RC.login.reset(); goHome();
 });

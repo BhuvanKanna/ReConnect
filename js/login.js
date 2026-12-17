@@ -110,6 +110,8 @@ function view() {
       <button class="login-role" id="loginAsPatient" data-step="patient"><b>I'm a patient</b><span>Do today's exercises</span></button>
       <button class="login-role" id="loginAsProvider" data-step="provider"><b>I'm a provider</b><span>Build plans and check progress</span></button>
     </div>
+    <button class="btn alt login-wide login-demo" id="loginDemo" type="button">Try the demo</button>
+    <p class="login-hint login-demo-hint">See and play every exercise, without an account. Nothing is saved.</p>
     <p class="note">${cloud() ? "Sign in on any computer to pick up where you left off." : "Accounts are saved in this browser only."} ReConnect is a research prototype, not a medical device.</p>`;
 }
 
@@ -121,7 +123,7 @@ function render() {
 }
 function go(step) { UI.step = step; UI.error = ""; render(); }
 function fail(msg) { UI.error = msg; const e = $("loginErr"); if (e) { e.textContent = msg; e.hidden = false; } }
-function enter(sess) { if (sess) db().signIn(sess); UI.step = "choose"; UI.error = ""; RC.goHome(); }
+function enter(sess) { RC.demoMode.clear(); if (sess) db().signIn(sess); UI.step = "choose"; UI.error = ""; RC.goHome(); }
 // Cloud mode: run a server call with the submit button disabled, then open the portal or show the error.
 async function remote(form, fn) {
   if (UI.busy) return;
@@ -134,6 +136,7 @@ async function remote(form, fn) {
 const USERNAME = /^[a-z0-9._-]{3,30}$/;
 
 $("login").addEventListener("click", (e) => {
+  if (e.target.closest("#loginDemo")) { RC.demoMode.start(); return; }
   const step = e.target.closest("[data-step]");
   if (step) { go(step.dataset.step); return; }
   const name = e.target.closest(".login-name[data-id]");

@@ -58,12 +58,17 @@ With `MEND_API_URL` empty, everything stays in one browser:
   (patients people added themselves stay). The sample data remains in `js/data.js` (`resetDemo()`) for the tests.
 
 - **Provider:** pick a patient (or add one), set a start date, and build the 30-day plan: choose a day, add
-  exercises with their level and reps or time, mark rest days, and **Copy week 1 to all weeks**. Standing
+  exercises with their level and reps or time. The exercise picker is grouped by **body part** (Shoulder, Elbow,
+  Forearm, Wrist, Hand & fingers, Neck, Trunk & core, Hip, Knee, Ankle & foot, Standing & balance, then the
+  thinking skills), and each exercise leads with its medical name ("Shoulder flexion · arm raise") with the
+  game's name second (`js/bodyparts.js`); mark rest days, and **Copy week 1 to all weeks**. Standing
   exercises (17 of them, such as Sit to Stand, Balance Hold, Standing Weight Shift, Mini Squats and Cone Reach) stay
   locked until you turn them on for that patient. The **Progress** tab
   shows days done, extra sessions, a 30-day adherence strip and every session tagged Assigned, Extra or Before plan,
   with **Export CSV** and **Print report**.
-- **Patient:** the Today bar shows today's assigned exercises and starts the next one with the provider's settings.
+- **Patient:** sees **only today's assigned exercises**, each labelled with the body part it works, and does them in
+  any order; the day is done when every one has a tick. No library, no other days' exercises (to avoid overdoing
+  it). The Today bar shows today's assigned exercises and starts the next one with the provider's settings.
   When they're all done it says so, and anything played after that counts as bonus practice. **My progress** shows
   the patient's own days-in-a-row streak, plan days done, total sessions and minutes, the 30-day plan as a
   day-by-day calendar, and each exercise played with how often, when last, how it usually felt and the biggest
@@ -79,6 +84,9 @@ With `MEND_API_URL` empty, everything stays in one browser:
 
 Real provider and patient accounts, a server and remote reports are the next step; the data model (patients,
 plans, sessions tagged with `patientId` and `assigned`) is built so that move doesn't mean starting over.
+
+- **Try the demo:** on the sign-in screen, opens the full library of every exercise without an account. Nothing
+  is saved; **Exit demo** returns to sign-in.
 
 ## Use it with a phone
 

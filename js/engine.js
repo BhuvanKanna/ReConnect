@@ -42,7 +42,8 @@ function fx(kind) {
 // patient last used for the exercise, otherwise from the exercise's defaults.
 function openActivity(def, opts = {}) {
   const db = RC.db, pt = db && db.patients().find((p) => p.id === db.activePatientId());
-  if (def.safety && !(pt && pt.enabled && pt.enabled[def.id])) return; // standing work stays locked until the provider turns it on
+  // Standing work stays locked until the provider turns it on (the demo shows everything).
+  if (def.safety && !(RC.demoMode && RC.demoMode.active()) && !(pt && pt.enabled && pt.enabled[def.id])) return;
   const per = (settings.per = settings.per || {});
   const base = Object.assign({}, def.defaults, per[def.id] || {});
   const item = opts.item || null;
@@ -225,8 +226,9 @@ function record(completed) {
   const cam = RC.CamTrack && RC.CamTrack.active() ? RC.CamTrack.summary() : null;
   if (cam) { entry.cam = cam; entry.extra = entry.extra.concat(RC.CamTrack.extraLines(cam)); }
   const db = RC.db, P = RC.plan, pid = db.activePatientId(), key = P.dateKey(new Date());
-  const todays = db.sessions(pid).filter((s) => P.sessionDay(s) === key);
   Object.assign(entry, { patientId: pid, completed });
+  if (RC.demoMode && RC.demoMode.active()) { entry.assigned = false; entry.demo = true; return { entry, a, own }; } // demo: nothing saved
+  const todays = db.sessions(pid).filter((s) => P.sessionDay(s) === key);
   entry.assigned = completed && P.matchDay(P.itemsFor(db.plan(pid), key), todays.concat(entry)).assignedAt.has(entry.at);
   db.addSession(entry);
   return { entry, a, own };
@@ -259,12 +261,12 @@ function finish() {
       <p class="feel-msg" id="feelMsg" aria-live="polite" hidden></p>
     </div>
     <div class="stats">${stats.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("")}</div>
-    <p class="note">${entry.assigned ? "This counts toward today's plan." : "Saved as bonus practice."} Smoothness counts speed peaks per repetition, as mRehab does with its jerk score; fewer peaks means a smoother movement.</p>
-    <div class="actions"><button class="btn" id="home">Back to today</button><button class="btn alt" id="again">Play again</button></div>`;
+    <p class="note">${entry.demo ? "Demo: this isn't saved." : entry.assigned ? "This counts toward today's plan." : "Saved as extra practice."} Smoothness counts speed peaks per repetition, as mRehab does with its jerk score; fewer peaks means a smoother movement.</p>
+    <div class="actions"><button class="btn" id="home">${entry.demo ? "Back to exercises" : "Back to today"}</button><button class="btn alt" id="again">Play again</button></div>`;
   $("sheet").querySelector(".feel-btns").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-feel]"); if (!b) return;
     const k = b.dataset.feel;
-    RC.db.updateSession(entry.patientId, entry.at, { feel: k });
+    if (!entry.demo) RC.db.updateSession(entry.patientId, entry.at, { feel: k });
     $("sheet").querySelectorAll(".feel-btns button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     const m = $("feelMsg"); m.hidden = false; m.textContent = FEEL_REPLY[k]; m.classList.toggle("hurt", k === "hurt");
     if (settings.voice) RC.voice.say(FEEL_REPLY[k]);

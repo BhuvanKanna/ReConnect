@@ -22,7 +22,8 @@ privacy, known limits). Read it before larger changes.
 | `js/plan.js`, `js/data.js` | Pure plan rules (including the patient's streak and per-exercise bests) and storage (accounts, sign-in session, plans, sessions; sample data for the tests only), unit-tested in Node |
 | `js/login.js` | Sign-in screen: choose Patient or Provider. With the accounts server: patients use username + password, providers email + password, and sign-up needs a facility join code. Local mode (no server): patients pick their name |
 | `js/cloud.js` | Accounts server client (`RC.cloud`), on when `MEND_API_URL` is set in `js/config.js`: sign-in, pulls the account's data into the local cache, and sends every save through an outbox that retries while offline |
-| `js/patient.js` | Patient home (Today bar, library, side panel) and the **My progress** page (`#vMine`) |
+| `js/patient.js` | Patient home (Today bar, today's assigned exercises only, side panel), the **My progress** page (`#vMine`), and demo mode (`RC.demoMode`: "Try the demo" on the sign-in screen opens the full library, nothing saved) |
+| `js/bodyparts.js` | The body part each exercise targets (`RC.PARTS`, `RC.partOf`) and its medical name (`RC.medName`: the `movement` field). The provider's picker groups by body part. A new movement exercise needs an entry (the smoke test checks) |
 | `js/voice.js` | Read aloud (`RC.voice`): the setup sheet's "Read it to me", and with Voice on, spoken banner cues during play. Browser speech only |
 | `js/kit.js` | Shared building blocks: rep counter, tilt cursor, answer cards, keypad, guided session |
 | `js/games/*.js` | One file per library section (arm, wrist, hand, trunk, memory, ...) |

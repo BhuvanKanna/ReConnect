@@ -1,5 +1,7 @@
 // Patient home: the Today goals bar (what the provider assigned for today, and the next one to do),
-// the full exercise library below it, and a light "My progress" panel.
+// today's assigned exercises below it (a patient can open only these, in any order), and a light
+// "My progress" panel. Demo mode (RC.demoMode, from "Try the demo" on the sign-in screen) shows the full
+// library instead, with nothing saved.
 (() => {
 "use strict";
 const RC = window.RC;
@@ -33,6 +35,20 @@ const matches = (d) => {
 let prev = { who: null, done: [], pct: 0, state: null };
 
 const db = () => RC.db;
+
+// Demo mode: no account, every exercise open, nothing saved. Kept for this tab only (sessionStorage), so a
+// reload stays in the demo; it never applies while someone is signed in.
+const DEMO_KEY = "mend.demoMode";
+let demoFlag = false;
+try { demoFlag = sessionStorage.getItem(DEMO_KEY) === "1"; } catch (_) {}
+const setDemo = (on) => { demoFlag = on; try { if (on) sessionStorage.setItem(DEMO_KEY, "1"); else sessionStorage.removeItem(DEMO_KEY); } catch (_) {} };
+RC.demoMode = {
+  active: () => demoFlag && !(RC.db && RC.db.role()),
+  start() { setDemo(true); RC.goHome(); },
+  stop() { setDemo(false); RC.goHome(); },
+  clear() { setDemo(false); },
+};
+const demo = () => RC.demoMode.active();
 function patient() { const d = db(), id = d.activePatientId(); return d.patients().find((p) => p.id === id) || { id, name: "", enabled: {} }; }
 function todayState() {
   const d = db(), pt = patient(), key = P.dateKey(new Date()), pl = d.plan(pt.id);
@@ -42,7 +58,7 @@ function todayState() {
   items.forEach((i) => { i.locked = !!i.def && isLocked(i.def, pt); });
   return { pt, key, pl, todays, t, items, next: items.find((i) => !i.done && i.def && !i.locked) || null };
 }
-function isLocked(def, pt) { return !!def.safety && !(pt.enabled || {})[def.id]; }
+function isLocked(def, pt) { return !demo() && !!def.safety && !(pt.enabled || {})[def.id]; }
 function itemDetail(it) {
   const bits = [];
   if (it.reps) bits.push(`${it.reps} reps`);
@@ -63,9 +79,9 @@ function renderBar(S) {
   const pct = t.total ? t.doneCount / t.total : 0;
   const copy = {
     progress: next ? [`Next up: ${next.def.name}`, `${t.doneCount} of ${t.total} done today${itemDetail(next) ? " · " + itemDetail(next) : ""}`] : ["Today's plan", "The remaining exercises aren't available in this version."],
-    done: ["That's today's plan, done.", `Nice work, ${first}. Anything you play from here is bonus practice your therapist will see too.`],
-    rest: ["Rest day", "Nothing is assigned today. Anything you play counts as bonus practice."],
-    none: ["No plan for today", "Your therapist hasn't set a plan for today. You can still practise anything below."],
+    done: ["That's today's plan, done.", `Nice work, ${first}. You can replay today's exercises as extra practice, and your therapist will see it.`],
+    rest: ["Rest day", "Nothing is assigned today. Enjoy the break."],
+    none: ["No plan for today", "Your therapist hasn't set exercises for today yet."],
   }[t.state];
   const C = 2 * Math.PI * 26, who = `${pt.id}|${key}`, same = prev.who === who;
   const justDone = items.map((i, k) => same && i.done && !prev.done[k]);
@@ -107,11 +123,12 @@ function renderLibrary(S) {
     return `<button class="tile${BRAIN.has(d.section) ? " brain" : ""}" data-id="${esc(d.id)}" aria-disabled="${locked}">
       <span class="tile-art">${RC.kit.art(d.id) || `<canvas data-glyph="${esc(d.id)}"></canvas>`}</span>
       <span class="tile-name">${esc(d.name)}</span>
+      <span class="tile-part">${RC.partTag(d.id)}<span class="tile-med">${esc(RC.medName(d))}</span></span>
       <span class="tile-meta">${locked ? "Your therapist turns this on" : `${ICON[icon]}${label}`}</span>${tag}</button>`;
   };
   // The search box is built once and kept, so typing never loses focus when the list below re-renders.
   if (!$("libSearch")) {
-    $("library").innerHTML = `<div class="libtop"><h2>All exercises</h2>
+    $("library").innerHTML = `<div class="libtop"><h2>All exercises <span class="demo-tag">Demo</span></h2>
       <div class="libsearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="search" id="libSearch" placeholder="Search exercises, like “wrist” or “memory”" aria-label="Search exercises" autocomplete="off" spellcheck="false">
         <button type="button" id="libClear" aria-label="Clear search" hidden>×</button></div></div>
@@ -135,6 +152,33 @@ function renderLibrary(S) {
         <div class="tiles">${list.map(tile).join("")}</div></section>`).join("") : `<div class="libempty"><p class="muted">${query ? `No exercises match “${esc(query.trim())}”${filtered ? " with these filters" : ""}.` : "No exercises match. Try another filter."}</p>
         ${query && filtered ? `<button class="btn alt" id="libAll">Search all exercises</button>` : query ? `<button class="btn alt" id="libReset">Clear search</button>` : ""}</div>`}`;
   RC.drawGlyphs && RC.drawGlyphs();
+}
+
+// Today's assigned exercises only: the patient picks the order; each shows the body part it works.
+function renderToday(S) {
+  const { t, items } = S;
+  const tile = (it) => {
+    const d = it.def;
+    if (!d) return `<div class="tile na" aria-disabled="true"><span class="tile-name">Not available in this version</span></div>`;
+    const [icon, label] = CONTROL[d.control] || CONTROL.tilt, locked = it.locked;
+    return `<button class="tile today-tile${BRAIN.has(d.section) ? " brain" : ""}${it.done ? " is-done" : ""}" data-id="${esc(d.id)}" aria-disabled="${locked}">
+      <span class="tile-art">${RC.kit.art(d.id) || `<canvas data-glyph="${esc(d.id)}"></canvas>`}</span>
+      <span class="tile-name">${esc(d.name)}</span>
+      <span class="tile-part">${RC.partTag(d.id)}<span class="tile-med">${esc(RC.medName(d))}</span></span>
+      <span class="tile-meta">${locked ? "Turned off by your therapist" : `${ICON[icon]}${label}${itemDetail(it) ? " · " + esc(itemDetail(it)) : ""}`}</span>
+      <span class="tile-tag${it.done ? " done" : ""}">${it.done ? "✓ Done" : "To do"}</span></button>`;
+  };
+  const empty = { rest: "Rest day: nothing to do today.", none: "Your therapist hasn't set exercises for today yet. Check back later." }[t.state];
+  $("library").innerHTML = `<div class="libtop"><h2>Today's exercises</h2></div>
+    ${items.length ? `<p class="muted">Do them in any order. Today is done when every one has a tick.</p><div class="tiles" id="todayTiles">${items.map(tile).join("")}</div>`
+      : `<div class="libempty"><p class="muted">${esc(empty || "")}</p></div>`}`;
+  RC.drawGlyphs && RC.drawGlyphs();
+}
+function renderDemoBar() {
+  prev = { who: null, done: [], pct: 0, state: null };
+  $("todayWrap").innerHTML = `<section id="demoBar" class="todaybar demobar"><div class="tb-main">
+    <p class="tb-hi">Demo</p><h2>Try any exercise</h2>
+    <p class="tb-sub">Every exercise is open here, and nothing you do is saved. A patient only sees the exercises their therapist assigned for today.</p></div></section>`;
 }
 
 function renderProgress(S) {
@@ -207,7 +251,9 @@ function renderMine() {
 
 function render() {
   const S = todayState();
-  renderBar(S); renderLibrary(S); renderProgress(S);
+  $("myProgress").hidden = demo();
+  if (demo()) { renderDemoBar(); renderLibrary(S); return; }
+  renderBar(S); renderToday(S); renderProgress(S);
   if (!$("vMine").hidden) renderMine();
 }
 
@@ -225,9 +271,12 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("#library .tile[data-id]");
   if (!t || t.getAttribute("aria-disabled") === "true") return;
   const def = RC.exercise(t.dataset.id), S = todayState();
-  // An outstanding assigned item opened from the library still counts, so it uses the assigned settings.
-  const item = S.items.find((i) => i.exerciseId === def.id && !i.done);
-  RC.openActivity(def, item ? { item } : {});
+  if (demo()) { RC.openActivity(def, {}); return; }
+  // A patient can open only today's assigned exercises, with the assigned settings (a finished one replays
+  // with the same settings and counts as extra practice).
+  const mine = S.items.filter((i) => i.exerciseId === def.id && i.def && !i.locked);
+  const item = mine.find((i) => !i.done) || mine[mine.length - 1];
+  if (item) RC.openActivity(def, { item });
 });
 
 document.addEventListener("input", (e) => {

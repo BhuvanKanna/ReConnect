@@ -78,7 +78,7 @@ function renderSignups() {
 
 function chipsFor(day) {
   if (day.rest) return '<span class="cal-rest">Rest</span>';
-  return day.items.map((it) => { const d = RC.exercise(it.exerciseId); return `<span class="chip${d && ["scanning", "attention", "memory", "reasoning", "language"].includes(d.section) ? " brain" : ""}">${esc(d ? d.name : it.exerciseId)}</span>`; }).join("");
+  return day.items.map((it) => { const d = RC.exercise(it.exerciseId); return `<span class="chip${d && ["scanning", "attention", "memory", "reasoning", "language"].includes(d.section) ? " brain" : ""}" title="${esc(d ? d.name : "")}">${esc(d ? RC.medShort(d) : it.exerciseId)}</span>`; }).join("");
 }
 
 function renderCalendar(pl) {
@@ -100,19 +100,22 @@ function itemRow(it, i) {
   const d = RC.exercise(it.exerciseId) || { name: it.exerciseId, params: {} }, p = d.params || {};
   const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${fmt(v)}</option>`).join("");
   return `<li class="item" data-index="${i}">
-    <span class="item-name">${esc(d.name)}${d.safety ? ' <span class="warn-tag">Standing</span>' : ""}</span>
+    <span class="item-name"><b>${esc(RC.medName(d))}</b> ${RC.partTag(it.exerciseId)}${d.safety ? ' <span class="warn-tag">Standing</span>' : ""}<small>${esc(d.name)}</small></span>
     <label>Level <select name="level">${opt(p.level || [1, 2, 3], it.level, (v) => LEVELS[v] || v)}</select></label>
     ${p.reps ? `<label>Reps <select name="reps">${opt(p.reps, it.reps, String)}</select></label>` : ""}
     ${p.durationS ? `<label>Time <select name="durationS">${opt(p.durationS, it.durationS, RC.fmtTime)}</select></label>` : ""}
     <button class="iconbtn remove" aria-label="Remove ${esc(d.name)}">×</button></li>`;
 }
 
+// Exercises grouped by the body part they target, each led by its medical name, then the game's name.
 function renderPicker() {
-  const q = UI.q.trim().toLowerCase();
-  const hits = RC.EXERCISES.filter((d) => !q || d.name.toLowerCase().includes(q) || (d.movement || "").toLowerCase().includes(q));
-  return RC.SECTIONS.map(([id, name]) => {
-    const list = hits.filter((d) => d.section === id);
-    return list.length ? `<div class="pick-sec"><p>${esc(name)}</p>${list.map((d) => `<button class="pick" data-id="${esc(d.id)}">+ ${esc(d.name)}${d.safety ? " ⚠︎" : ""}</button>`).join("")}</div>` : "";
+  const words = UI.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const text = (d) => [d.name, d.movement, (RC.partOf(d.id) || [])[1]].join(" ").toLowerCase();
+  const hits = RC.EXERCISES.filter((d) => words.every((w) => text(d).includes(w)));
+  // Anything without a body-part entry yet still shows, under "Other".
+  return RC.PARTS.concat([["other", "Other"]]).map(([part, label]) => {
+    const list = hits.filter((d) => ((RC.partOf(d.id) || [])[0] || "other") === part);
+    return list.length ? `<div class="pick-sec"><p>${esc(label)}</p>${list.map((d) => `<button class="pick" data-id="${esc(d.id)}"><span class="pick-med">+ ${esc(RC.medName(d))}${d.safety ? " ⚠︎" : ""}</span>${RC.partTag(d.id)}<span class="pick-game">${esc(d.name)}</span></button>`).join("")}</div>` : "";
   }).join("") || '<p class="muted">No exercise matches that search.</p>';
 }
 
@@ -128,7 +131,7 @@ function renderDay(pt, pl) {
       ${day.items.length ? `<ul class="items">${day.items.map(itemRow).join("")}</ul>` : '<p class="muted">No exercises yet. Add some below.</p>'}
       ${s ? `<div class="pv-safety" id="pvSafety" role="alert"><p><b>${esc(s.name)} is done standing.</b> Only assign it if ${esc(pt.name)} can stand safely with a chair behind them and someone nearby. Assigning it turns it on for this patient.</p>
         <div class="actions"><button class="btn" id="pvSafetyYes">Turn on and assign</button><button class="btn alt" id="pvSafetyNo">Cancel</button></div></div>` : ""}
-      <div class="pv-pick"><label for="pvPickQ">Add an exercise</label><input id="pvPickQ" type="search" placeholder="Search by name or movement" value="${esc(UI.q)}" autocomplete="off">
+      <div class="pv-pick"><label for="pvPickQ">Add an exercise</label><input id="pvPickQ" type="search" placeholder="Search by body part, movement or name, like “knee” or “shoulder flexion”" value="${esc(UI.q)}" autocomplete="off">
         <div class="pick-list" id="pvPick">${renderPicker()}</div></div>`}
   </div>`;
 }

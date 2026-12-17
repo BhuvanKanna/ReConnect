@@ -105,8 +105,15 @@ with sync_playwright() as p:
     con.reload()
     check(con.is_visible("#vProvider"), "sign-in survives a reload")
     # sample patients for the rest of the test: both have plans; add one without a plan for free play and plan building
-    con.evaluate("window.__mend.data.resetDemo(); window.__mend.data.savePatient({ id: 'p_new', name: 'New P.', side: 'right', enabled: {} }); window.__mend.data.setActivePatient('p_new')")  # no plan: free play keeps its own settings
+    con.evaluate("window.__mend.data.resetDemo(); window.__mend.data.savePatient({ id: 'p_new', name: 'New P.', side: 'right', enabled: {} })")
+    # free play runs in demo mode (no account, every exercise open, nothing saved); a reload stays in the demo
+    con.evaluate("window.__mend.data.signOut(); RC.goHome()")
+    con.click("#loginDemo")
     con.reload()
+    check(con.is_visible("#demoBar") and con.inner_text("#signOut") == "Exit demo" and con.locator("#library .tile").count() == con.evaluate("RC.EXERCISES.length"), "Try the demo opens every exercise, and a reload stays in the demo")
+    missing_part = con.evaluate("RC.EXERCISES.filter(d => !RC.partOf(d.id)).map(d => d.id)")
+    check(not missing_part, f"every exercise has a body part in js/bodyparts.js (missing: {missing_part})")
+    n_saved = con.evaluate("window.__mend.data.sessions().length")
 
     def set_reps(n):
         btn = con.locator(f"#setReps button[data-v='{n}']")
@@ -295,9 +302,12 @@ with sync_playwright() as p:
 
         if not ONLY:
             # ---- patient Today flow
+            check(con.evaluate("window.__mend.data.sessions().length") == n_saved, "nothing played in the demo was saved")
             items = [{"exerciseId": g, "reps": 6, "level": 2, "durationS": None} for g in ("lift", "pour", "sort")]
-            con.evaluate(f"window.__mend.data.resetDemo({{ todayItems: {json.dumps(items)} }}); window.__mend.data.savePatient({{ id: 'p_new', name: 'New P.', side: 'right', enabled: {{}} }}); window.__mend.data.setActivePatient('p_bhuvan'); RC.goHome()")
+            con.evaluate(f"window.__mend.data.resetDemo({{ todayItems: {json.dumps(items)} }}); window.__mend.data.savePatient({{ id: 'p_new', name: 'New P.', side: 'right', enabled: {{}} }}); window.__mend.data.setActivePatient('p_bhuvan'); RC.demoMode.clear(); RC.goHome()")
             check(con.get_attribute("#todayBar", "data-state") == "progress", "Today bar shows goals in progress")
+            check(sorted(con.locator("#library .tile").evaluate_all("ts => ts.map(t => t.dataset.id)")) == ["lift", "pour", "sort"], "a patient sees only today's assigned exercises")
+            check(con.locator("#library .tile[data-id='lift'] .part-tag").inner_text() == "Shoulder", "each exercise shows the body part it works")
             steps = {"lift": lift_step, "pour": pour_step, "sort": sort_step}
             for n, gid in enumerate(("lift", "pour", "sort")):
                 con.click("#todayStart")
@@ -329,14 +339,9 @@ with sync_playwright() as p:
             # ---- no plan, locked tiles
             con.evaluate("window.__mend.data.setActivePatient('p_new'); RC.goHome()")
             check(con.get_attribute("#todayBar", "data-state") == "none" and "No plan for today" in con.inner_text("#todayBar"), "patient without a plan sees 'No plan for today'")
-            con.click(".tile[data-id='sort']")
-            check(con.is_visible("#vPlay"), "library still opens exercises without a plan")
-            con.click("#btnBack")
+            check(con.locator("#library .tile").count() == 0 and con.locator("#libSearch").count() == 0, "a patient without a plan has no exercises to open")
             con.evaluate("""RC.register({ id: "__locked", name: "Locked test", section: "trunk", safety: "standing", control: "guided",
                 movement: "test", desc: "test", mount: "", source: "test", how: ["a", "b", "c"], make: () => null }); RC.patient.render()""")
-            check(con.get_attribute(".tile[data-id='__locked']", "aria-disabled") == "true", "safety-locked tile is disabled")
-            con.click(".tile[data-id='__locked']", force=True)
-            check(not con.is_visible("#vPlay"), "locked tile does not open")
 
             # ---- provider: patients and plan builder
             con.evaluate("(() => { const d = window.__mend.data; d.signIn({ role: 'provider', providerId: d.providers()[0].id }); RC.goHome(); })()")
@@ -398,10 +403,14 @@ with sync_playwright() as p:
             check(con.locator("#todaySteps li").count() == 2, "patient sees the provider's plan in the Today bar")
             con.evaluate("(() => { const d = window.__mend.data, pl = d.plan('p_new'); pl.days[0].items.unshift({ exerciseId: '__locked', reps: null, level: 1, durationS: null }); d.savePlan(pl); RC.patient.render(); })()")
             check("Locked test" not in con.inner_text("#todayStart"), "Today bar skips a standing exercise the provider has switched off")
+            check(con.get_attribute(".tile[data-id='__locked']", "aria-disabled") == "true", "an assigned standing exercise that is switched off is shown but disabled")
+            con.click(".tile[data-id='__locked']", force=True)
+            check(not con.is_visible("#vPlay"), "and it does not open")
+            check(con.locator(".tile[data-id='pour']").count() == 0, "exercises that aren't assigned today aren't shown")
             con.evaluate("(() => { const d = window.__mend.data, pl = d.plan('p_new'); pl.days[0].items.shift(); d.savePlan(pl); RC.patient.render(); })()")
 
         # ---- exercise families: every tile opens, and one per family plays to the end
-        con.evaluate("(() => { const d = window.__mend.data, p = d.patients().find(x => x.id === 'p_new'); p.enabled = Object.fromEntries(RC.EXERCISES.filter(x => x.safety).map(x => [x.id, true])); d.savePatient(p); d.setActivePatient('p_new'); RC.patient.render(); })()")
+        con.evaluate("(() => { const d = window.__mend.data, p = d.patients().find(x => x.id === 'p_new'); p.enabled = Object.fromEntries(RC.EXERCISES.filter(x => x.safety).map(x => [x.id, true])); d.savePatient(p); d.signOut(); RC.demoMode.start(); })()")
         dbg = lambda: con.evaluate("window.__mend.Game.inst.debug()")
 
         def stage_click(x, y):
@@ -505,6 +514,7 @@ with sync_playwright() as p:
         family("language", "nameit", nameit_step, 90)
 
         if not ONLY:
+            con.evaluate("window.__mend.data.setActivePatient('p_new'); RC.demoMode.clear(); RC.goHome()")
             con.click("#toLog")
             check(con.locator("#logBody tbody tr").count() == con.evaluate("window.__mend.data.sessions(window.__mend.data.activePatientId()).length"), "session log lists only the signed-in patient's sessions")
 
