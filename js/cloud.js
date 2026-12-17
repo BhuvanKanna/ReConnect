@@ -98,14 +98,6 @@ async function signUp(role, f) {
   const r = await api("POST", "/api/signup", { role, code: f.code, name: f.name, email: f.email, username: f.username, side: f.side, key: await stretch(role, login, f.password) });
   await start(r.token);
 }
-// "Continue with Google": credential is the ID token from Google's button. A new account answers
-// { needCode, name } until the facility code (and for patients the affected side) is sent with it.
-async function google(role, credential, extra) {
-  const r = await api("POST", "/api/google", Object.assign({ role, credential }, extra || {}));
-  if (r.needCode) return r;
-  await start(r.token);
-  return null;
-}
 // The facility a typed join code belongs to (sign-up forms show it before the account is made).
 async function facility(code) { return (await api("GET", "/api/facility?code=" + encodeURIComponent(code))).name; }
 function forget() { put(TK, null); put(OUT, []); state.last = ""; state.me = null; RC.db.load({}); RC.db.signOut(); }
@@ -170,5 +162,5 @@ function boot(db) {
   window.addEventListener("online", refresh);
 }
 
-RC.cloud = { on, base, api, pull, signIn, signUp, google, facility, signOut, addPatient, setPassword, boot, refresh, flush, state, ApiError };
+RC.cloud = { on, base, api, pull, signIn, signUp, facility, signOut, addPatient, setPassword, boot, refresh, flush, state, ApiError };
 })();

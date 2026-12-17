@@ -74,18 +74,10 @@ and push. Until then the site runs in local mode (accounts in each browser only)
 - Wrong guesses: 8 wrong passwords for one login (or 40 from one address) lock sign-in for 15 minutes; 20
   wrong facility codes from one address do the same for codes. Counts are in the `attempts` table.
 
-### Google sign-in
+### Google sign-in (not used)
 
-1. In [Google Cloud Console](https://console.cloud.google.com/), make (or pick) a project, then
-   **APIs & Services → OAuth consent screen**: External, app name ReConnect, your email; publish it.
-2. **APIs & Services → Credentials → Create credentials → OAuth client ID**: type **Web application**,
-   Authorised JavaScript origins `https://bhuvankanna.github.io` and `http://localhost:8000`. No redirect URI.
-3. Copy the client ID (`....apps.googleusercontent.com`; it is public, not a secret) into both
-   `GOOGLE_CLIENT_ID` in `wrangler.jsonc` and `MEND_GOOGLE_CLIENT_ID` in `../js/config.js`, deploy, and push.
-
-The browser shows Google's button and gets a signed ID token; the Worker checks it against Google's public
-keys, the client ID, the issuer and the expiry. `GOOGLE_JWKS` is only for the local tests (it swaps in a
-test key) and must never be set on the live Worker.
+The app signs in with username or email and password only. The Worker still has an unused Google
+sign-in route (`/api/google`), which stays off while `GOOGLE_CLIENT_ID` in `wrangler.jsonc` is empty.
 - Schema changes go in a new file in `migrations/` (`0002_....sql`), applied with
   `npx wrangler d1 migrations apply reconnect --remote` (and `--local` for testing).
 - Test locally: `npx wrangler d1 migrations apply reconnect --local`, then `node ../tests/api_test.mjs` and

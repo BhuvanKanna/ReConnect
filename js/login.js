@@ -1,7 +1,7 @@
 // Sign-in screen (#vLogin): choose Patient or Provider, then sign in or create an account.
 // Cloud mode (RC.cloud.on, the accounts server is set in js/config.js): patients use a username and
 // password, providers an email and password, and the account works on any device. New accounts join a
-// facility with its code. With MEND_GOOGLE_CLIENT_ID set, both can also "Continue with Google".
+// facility with its code.
 // Local mode (no server): patients pick their name from the list (no password) and providers use an
 // email and password kept in this browser only, so it keeps the portals apart but is not real security.
 (() => {
@@ -9,10 +9,8 @@
 const RC = window.RC;
 const { $, esc } = RC;
 const db = () => RC.db;
-const UI = { step: "choose", error: "", busy: false, google: null };
+const UI = { step: "choose", error: "", busy: false };
 const cloud = () => RC.cloud && RC.cloud.on;
-const gId = () => String(window.MEND_GOOGLE_CLIENT_ID || "");
-const gOn = () => cloud() && !!gId();
 const normCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 // Facility join code field for sign-up forms; typing a full code shows the facility's name.
@@ -32,37 +30,6 @@ function checkCode() {
 }
 const codeOk = () => normCode($("lfCode").value).length === 8;
 
-// ---------------------------------------------------------------- Continue with Google
-let gsi = null, gReady = false;
-function loadGsi() {
-  if (!gsi) gsi = new Promise((ok, no) => {
-    const s = document.createElement("script");
-    s.src = "https://accounts.google.com/gsi/client"; s.async = true;
-    s.onload = ok; s.onerror = () => { gsi = null; no(new Error("load")); };
-    document.head.appendChild(s);
-  });
-  return gsi;
-}
-const gBlock = () => (gOn() ? '<div class="login-or" aria-hidden="true"><span>or</span></div><div class="login-google" id="gBtn"></div>' : "");
-async function drawGoogle() {
-  if (!$("gBtn")) return;
-  try { await loadGsi(); } catch (_) { if ($("gBtn")) $("gBtn").innerHTML = '<p class="note">Google sign-in couldn\'t load. Use the form above, or try again later.</p>'; return; }
-  const el = $("gBtn"), g = window.google && window.google.accounts && window.google.accounts.id;
-  if (!el || !g) return;
-  if (!gReady) { g.initialize({ client_id: gId(), callback: onGoogle, ux_mode: "popup", auto_select: false, cancel_on_tap_outside: true }); gReady = true; }
-  g.renderButton(el, { theme: "outline", size: "large", text: "continue_with", shape: "pill", width: 300, logo_alignment: "center" });
-}
-async function onGoogle(resp) {
-  if (UI.busy || !resp || !resp.credential) return;
-  const role = UI.step.startsWith("provider") ? "provider" : "patient";
-  UI.busy = true;
-  try {
-    const r = await RC.cloud.google(role, resp.credential);
-    if (r) { UI.google = { role, credential: resp.credential, name: r.name || "", email: r.email || "" }; go("googleNew"); }
-    else enter(null);
-  } catch (e) { fail(e.message || "Google sign-in didn't work. Please try again."); }
-  finally { UI.busy = false; }
-}
 
 // Salted password hash: PBKDF2 where the browser offers it (https and localhost), else a plain
 // string hash so the page still works when opened from a file.
@@ -89,7 +56,6 @@ function view() {
         <label for="lpPass">Password</label><input id="lpPass" type="password" autocomplete="current-password" required>
         ${err()}<button class="btn login-wide" type="submit">Sign in</button>
       </form>
-      ${gBlock()}
       <p class="login-alt">New here? <button class="linkbtn" type="button" data-step="patientNew">Create your account</button></p>
       <p class="note">Forgot your password? Ask your therapist to set a new one.</p>`;
   }
@@ -105,21 +71,7 @@ function view() {
         ${codeField()}
         ${err()}<button class="btn login-wide" type="submit">Create account</button>
       </form>
-      ${gBlock()}
       <p class="note">Write your username and password down somewhere safe. You'll use them to sign in on any computer.</p>`;
-  }
-  if (cloud() && UI.step === "googleNew" && UI.google) {
-    const G = UI.google, pt = G.role === "patient";
-    return `<button class="login-back" type="button" data-step="${pt ? "patient" : "provider"}">‹ Back</button><h1>Almost done</h1>
-      <p class="muted">Signed in with Google${G.email ? ` as <b>${esc(G.email)}</b>` : ""}. One more step to make your ${pt ? "" : "provider "}account.</p>
-      <form class="login-form" id="loginGoogleNew">
-        ${pt ? `<label for="lgName">Your name</label><input id="lgName" autocomplete="name" value="${esc(G.name)}" required>
-        <label for="lpSide">Which side did the stroke affect?</label>
-        <select id="lpSide"><option value="right">Right side</option><option value="left">Left side</option></select>` : ""}
-        ${codeField()}
-        ${err()}<button class="btn login-wide" type="submit">Create account</button>
-      </form>
-      <p class="note">Next time, just tap Continue with Google.</p>`;
   }
   if (UI.step === "patient") {
     const list = db().patients();
@@ -144,7 +96,6 @@ function view() {
         <label for="lvPass">Password</label><input id="lvPass" type="password" autocomplete="current-password" required>
         ${err()}<button class="btn login-wide" type="submit">Sign in</button>
       </form>
-      ${gBlock()}
       <p class="login-alt">New to ReConnect? <button class="linkbtn" type="button" data-step="providerNew">Create a provider account</button></p>`;
   }
   if (UI.step === "providerNew") {
@@ -156,7 +107,6 @@ function view() {
         ${cloud() ? codeField() : ""}
         ${err()}<button class="btn login-wide" type="submit">Create account</button>
       </form>
-      ${gBlock()}
       <p class="login-alt">Already have an account? <button class="linkbtn" type="button" data-step="provider">Sign in</button></p>`;
   }
   return `<h1>Welcome to ReConnect</h1><p class="muted">Home stroke rehab with your phone as the controller. Who are you?</p>${err()}
@@ -172,7 +122,6 @@ function render() {
   const first = $("login").querySelector("input, .login-name, .login-role");
   if (first && UI.step !== "choose") first.focus();
   if ($("lfCode")) $("lfCode").addEventListener("input", checkCode);
-  if ($("gBtn")) drawGoogle();
 }
 function go(step) { UI.step = step; UI.error = ""; render(); }
 function fail(msg) { UI.error = msg; const e = $("loginErr"); if (e) { e.textContent = msg; e.hidden = false; } }
@@ -215,14 +164,6 @@ $("login").addEventListener("submit", async (e) => {
       if (password.length < 8) return fail("Use a password of at least 8 characters.");
       if (!codeOk()) return fail("Type the 8-character facility code you were given.");
       return remote(form, () => C.signUp("provider", { name, email, password, code: normCode($("lfCode").value) }));
-    }
-    if (id === "loginGoogleNew" && UI.google) {
-      const G = UI.google, pt = G.role === "patient";
-      if (pt && !$("lgName").value.trim()) return fail("Please type your name.");
-      if (!codeOk()) return fail("Type the 8-character facility code from your clinic or therapist.");
-      const extra = { code: normCode($("lfCode").value) };
-      if (pt) Object.assign(extra, { name: $("lgName").value.trim(), side: $("lpSide").value });
-      return remote(form, async () => { if (await C.google(G.role, G.credential, extra)) throw new Error("Something went wrong. Please try again."); UI.google = null; });
     }
     return;
   }

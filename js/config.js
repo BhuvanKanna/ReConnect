@@ -9,7 +9,3 @@ window.MEND_RELAY_URL = window.MEND_RELAY_URL || "https://reconnect-relay.bhuvan
 // After deploying, set it to the relay address above, e.g.:
 //   window.MEND_API_URL = window.MEND_API_URL ?? window.MEND_RELAY_URL;
 window.MEND_API_URL = window.MEND_API_URL ?? window.MEND_RELAY_URL;
-
-// Google sign-in ("Continue with Google"): the OAuth client ID from Google Cloud Console, the same value
-// as GOOGLE_CLIENT_ID in relay/wrangler.jsonc. Public, not a secret. Empty = no Google button.
-window.MEND_GOOGLE_CLIENT_ID = window.MEND_GOOGLE_CLIENT_ID ?? "";

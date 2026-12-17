@@ -1,18 +1,14 @@
-"""Accounts server end to end: the same accounts and data on different devices, facilities and their
-join codes, and "Continue with Google".
+"""Accounts server end to end: the same accounts and data on different devices, and facilities and their
+join codes.
 
 Each browser context is a separate device (its own storage). Starts its own `wrangler dev` (port 8789)
-with a test Google signing key, and makes two facilities in the local database:
+and makes two facilities in the local database:
 
     cd relay && npx wrangler d1 migrations apply reconnect --local
     python tests/cloud_test.py
 
-Google's sign-in script is replaced by a stand-in button that hands the page an ID token signed with the
-test key, so everything after Google's popup (the server's checks, the "Almost done" step) is real.
 """
-import argparse, base64, http.server, json, os, re, subprocess, sys, threading, time, urllib.request
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import padding, rsa
+import argparse, http.server, json, os, re, subprocess, sys, threading, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,26 +18,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=8789)
 args = ap.parse_args()
 args.api = f"http://127.0.0.1:{args.port}"
-CLIENT = "test-client.apps.googleusercontent.com"
-
-# a test key standing in for Google's
-gkey = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-b64u = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-num = lambda n: b64u(n.to_bytes((n.bit_length() + 7) // 8, "big"))
-pub = gkey.public_key().public_numbers()
-jwks = {"keys": [{"kty": "RSA", "n": num(pub.n), "e": num(pub.e), "kid": "test-kid", "alg": "RS256", "use": "sig"}]}
-def id_token(claims):
-    now = int(time.time())
-    body = dict({"iss": "https://accounts.google.com", "aud": CLIENT, "iat": now, "exp": now + 3600, "email_verified": True}, **claims)
-    head = b64u(json.dumps({"alg": "RS256", "kid": "test-kid", "typ": "JWT"}).encode()) + "." + b64u(json.dumps(body).encode())
-    return head + "." + b64u(gkey.sign(head.encode(), padding.PKCS1v15(), hashes.SHA256()))
 
 def facility(name):
     out = subprocess.run(["node", "scripts/facility.mjs", "add", name, "--local"], cwd=relay, capture_output=True, text=True, check=True).stdout
     return re.search(r"join code: (\S+)", out).group(1)
 CODE_A, CODE_B = facility("Cloud Test Clinic"), facility("Other Test Clinic")
 
-dev = subprocess.Popen(["node", wrangler, "dev", "--port", str(args.port), "--var", "GOOGLE_CLIENT_ID:" + CLIENT, "--var", "GOOGLE_JWKS:" + json.dumps(jwks)],
+dev = subprocess.Popen(["node", wrangler, "dev", "--port", str(args.port)],
                        cwd=relay, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for i in range(120):
     try:
@@ -51,10 +34,6 @@ for i in range(120):
 else:
     dev.kill(); sys.exit("wrangler dev did not start")
 
-GSI_STUB = """window.google = { accounts: { id: {
-  initialize(o) { window.__gsi = o; },
-  renderButton(el) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gStub'; b.textContent = 'Continue with Google';
-    b.onclick = () => window.__gsi.callback({ credential: window.__gToken }); el.appendChild(b); } } } };"""
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=root, **k)
@@ -76,8 +55,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     def device(name):
         ctx = b.new_context(viewport={"width": 1280, "height": 860})
-        ctx.add_init_script("window.MEND_API_URL = " + json.dumps(args.api) + "; window.MEND_RELAY_URL = ''; window.MEND_GOOGLE_CLIENT_ID = " + json.dumps(CLIENT) + ";")
-        ctx.route("https://accounts.google.com/gsi/client", lambda route: route.fulfill(status=200, content_type="text/javascript", body=GSI_STUB))
+        ctx.add_init_script("window.MEND_API_URL = " + json.dumps(args.api) + "; window.MEND_RELAY_URL = '';")
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
         pg.goto(base)
@@ -90,7 +68,6 @@ with sync_playwright() as p:
     _, pa = device("provider laptop 1")
     check("any computer" in pa.inner_text("#login"), "cloud mode says accounts work on any computer")
     pa.click("#loginAsProvider"); pa.click("[data-step='providerNew']")
-    check(pa.locator("#gBtn #gStub").count() == 1, "provider sign-up offers Continue with Google")
     pa.fill("#lnName", "Dr. Cloud"); pa.fill("#lnEmail", EMAIL); pa.fill("#lnPass", PW)
     pa.click("#loginProviderNew button[type=submit]")
     check(pa.is_visible("#loginProviderNew") and pa.evaluate("!document.getElementById('lfCode').validity.valid"), "sign-up won't go without the facility code")
@@ -191,29 +168,12 @@ with sync_playwright() as p:
     pd.click("#signOut"); pd.wait_for_selector("#vLogin:not([hidden])")
     check(pd.evaluate("window.__mend.data.patients().length + window.__mend.data.sessions().length") == 0 and pd.evaluate("localStorage.getItem('mend.token')") in (None, "null"), "sign out clears the account's data from this browser")
 
-    # ---- a patient signs up with Google on a new device; the provider sees them
-    _, pg = device("google patient")
-    pg.evaluate("t => window.__gToken = t", id_token({"sub": "g-" + stamp, "email": f"rosa{stamp}@gmail.com", "name": "Rosa Google"}))
-    pg.click("#loginAsPatient"); pg.click("#gBtn #gStub")
-    pg.wait_for_selector("#loginGoogleNew")
-    check(pg.input_value("#lgName") == "Rosa Google" and f"rosa{stamp}@gmail.com" in pg.inner_text("#login"), "a new Google patient sees Almost done with their Google name and email")
-    pg.select_option("#lpSide", "left"); pg.fill("#lfCode", CODE_A); pg.click("#loginGoogleNew button[type=submit]")
-    pg.wait_for_selector("#vPatient:not([hidden])")
-    check(pg.inner_text("#whoName") == "Rosa Google", "the Google patient account is made and signed in")
-    pg.click("#signOut"); pg.wait_for_selector("#vLogin:not([hidden])")
-    pg.click("#loginAsPatient"); pg.click("#gBtn #gStub")
-    pg.wait_for_selector("#vPatient:not([hidden])")
-    check(True, "next time Continue with Google signs straight in")
-    refresh(pa)
-    pa.wait_for_selector("#pvPatients .pt:has-text('Rosa Google')", timeout=10000)
-    check(True, "the Google patient shows for the facility's provider")
-
     # ---- a provider at another facility can't see or change the facility's patients
     _, pe = device("other provider")
     pe.click("#loginAsProvider"); pe.click("[data-step='providerNew']")
     pe.fill("#lnName", "Dr. Other"); pe.fill("#lnEmail", "other" + EMAIL); pe.fill("#lnPass", PW); pe.fill("#lfCode", CODE_B); pe.click("#loginProviderNew button[type=submit]")
     pe.wait_for_selector("#vProvider:not([hidden])")
-    check(pe.locator("#pvPatients .pt", has_text="Cloud Patient").count() == 0 and pe.locator("#pvPatients .pt", has_text="Rosa Google").count() == 0, "a provider at another facility doesn't see them")
+    check(pe.locator("#pvPatients .pt", has_text="Cloud Patient").count() == 0, "a provider at another facility doesn't see them")
     status = pe.evaluate(f"""fetch({json.dumps(args.api)} + '/api/plans/' + {json.dumps(pid)}, {{ method: 'PUT', headers: {{ 'Content-Type': 'application/json', Authorization: 'Bearer ' + JSON.parse(localStorage.getItem('mend.token')) }}, body: JSON.stringify({{ plan: {{ start: '2026-01-01', days: [] }} }}) }}).then(r => r.status)""")
     check(status == 403, f"the server refuses to change another facility's patient (HTTP {status})")
 

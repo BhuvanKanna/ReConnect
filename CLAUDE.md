@@ -20,7 +20,7 @@ privacy, known limits). Read it before larger changes.
 | `css/app.css` | Theme (Fredoka font throughout, matches the logo) |
 | `js/` | Plain scripts sharing a `window.RC` namespace; no modules, no bundler |
 | `js/plan.js`, `js/data.js` | Pure plan rules (including the patient's streak and per-exercise bests) and storage (accounts, sign-in session, plans, sessions; sample data for the tests only), unit-tested in Node |
-| `js/login.js` | Sign-in screen: choose Patient or Provider. With the accounts server: patients use username + password, providers email + password, both can Continue with Google (`MEND_GOOGLE_CLIENT_ID`), and sign-up needs a facility join code. Local mode (no server): patients pick their name |
+| `js/login.js` | Sign-in screen: choose Patient or Provider. With the accounts server: patients use username + password, providers email + password, and sign-up needs a facility join code. Local mode (no server): patients pick their name |
 | `js/cloud.js` | Accounts server client (`RC.cloud`), on when `MEND_API_URL` is set in `js/config.js`: sign-in, pulls the account's data into the local cache, and sends every save through an outbox that retries while offline |
 | `js/patient.js` | Patient home (Today bar, library, side panel) and the **My progress** page (`#vMine`) |
 | `js/voice.js` | Read aloud (`RC.voice`): the setup sheet's "Read it to me", and with Voice on, spoken banner cues during play. Browser speech only |
@@ -46,8 +46,8 @@ node --test "tests/*.test.js"          # plan, storage, rep-counter unit tests
 python tests/engines_test.py           # plays every motion exercise at all three levels
 python tests/scene3d_test.py           # 3D stays on through slow frames, scene errors and a lost WebGL context
 python tests/smoke_test.py             # end to end, local mode (needs: pip install playwright && python -m playwright install chromium)
-node tests/api_test.mjs                # accounts server: facility access, limits on wrong guesses, Google token checks
-python tests/cloud_test.py             # accounts on several devices, facility codes, Google sign-in (both start their own `wrangler dev`; apply migrations --local first, see relay/README.md)
+node tests/api_test.mjs                # accounts server: facility access, limits on wrong guesses
+python tests/cloud_test.py             # accounts on several devices, facility codes (both start their own `wrangler dev`; apply migrations --local first, see relay/README.md)
 ```
 
 Phone motion sensors need https, so test real phone control on the live site.
