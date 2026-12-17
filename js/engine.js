@@ -178,7 +178,7 @@ function begin() {
   Game.release();
   Game.inst = Game.current.def.make(S);
   Game.inst.S = S;
-  Game.rec = []; Game.t0 = performance.now(); Game.state = "play"; stageWrap.classList.remove("briefing");
+  Game.rec = []; Game.t0 = performance.now(); Game.state = "play"; if (RC.CamTrack) RC.CamTrack.begin(); stageWrap.classList.remove("briefing");
   RC.voice.stop();
   RC.voice.resetCues();
   Input.mouse = { p: 0, r: 0 }; Input.mf = { p: 0, r: 0 };
@@ -227,6 +227,9 @@ function record(completed) {
     pitch: a.pitch, roll: a.roll, peaksPerRep: a.peaksPerRep, activeS: Math.round(a.activeS),
     extra: own.map(([k, v]) => [k, String(v)]),
   };
+  // Camera tracking (js/camtrack.js): a compact summary, plus readable lines in the session's extra list.
+  const cam = RC.CamTrack && RC.CamTrack.active() ? RC.CamTrack.summary() : null;
+  if (cam) { entry.cam = cam; entry.extra = entry.extra.concat(RC.CamTrack.extraLines(cam)); }
   const db = RC.db, P = RC.plan, pid = db.activePatientId(), key = P.dateKey(new Date());
   const todays = db.sessions(pid).filter((s) => P.sessionDay(s) === key);
   Object.assign(entry, { patientId: pid, completed });
