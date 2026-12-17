@@ -45,6 +45,17 @@ npx wrangler d1 migrations apply reconnect --remote  # creates the tables
 npx wrangler deploy
 ```
 
+Make the facilities (each prints its join code; give the codes to the clinics):
+
+```bash
+node scripts/facility.mjs add "ReConnect Test"
+node scripts/facility.mjs list                       # every facility, its code, how many have joined
+node scripts/facility.mjs newcode <facility id>      # replace a leaked code (people already in stay in)
+node scripts/facility.mjs rename <facility id> "New name"
+```
+
+Add `--local` to any of these to use the `wrangler dev` database instead.
+
 Then turn it on for the site in `../js/config.js`:
 
 ```js
@@ -57,12 +68,28 @@ and push. Until then the site runs in local mode (accounts in each browser only)
 - Passwords: the browser stretches the password (PBKDF2, 100,000 rounds, salted with role and login
   name) and the server hashes that again with a per-account salt, because the free plan allows about
   10 ms of CPU per request. Sign-in tokens are random; only their SHA-256 is stored; they last 60 days.
-- A provider sees only the patients on their list, plus sign-ups no provider has added yet (name, side
-  and join date only). A provider who sets a new password for a patient signs that patient out everywhere.
+- Every provider and patient belongs to one facility, joined with its code. A provider sees and can change
+  only the patients at their facility. A provider who sets a new password for a patient signs that patient
+  out everywhere.
+- Wrong guesses: 8 wrong passwords for one login (or 40 from one address) lock sign-in for 15 minutes; 20
+  wrong facility codes from one address do the same for codes. Counts are in the `attempts` table.
+
+### Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), make (or pick) a project, then
+   **APIs & Services → OAuth consent screen**: External, app name ReConnect, your email; publish it.
+2. **APIs & Services → Credentials → Create credentials → OAuth client ID**: type **Web application**,
+   Authorised JavaScript origins `https://bhuvankanna.github.io` and `http://localhost:8000`. No redirect URI.
+3. Copy the client ID (`....apps.googleusercontent.com`; it is public, not a secret) into both
+   `GOOGLE_CLIENT_ID` in `wrangler.jsonc` and `MEND_GOOGLE_CLIENT_ID` in `../js/config.js`, deploy, and push.
+
+The browser shows Google's button and gets a signed ID token; the Worker checks it against Google's public
+keys, the client ID, the issuer and the expiry. `GOOGLE_JWKS` is only for the local tests (it swaps in a
+test key) and must never be set on the live Worker.
 - Schema changes go in a new file in `migrations/` (`0002_....sql`), applied with
   `npx wrangler d1 migrations apply reconnect --remote` (and `--local` for testing).
-- Test locally: `npx wrangler d1 migrations apply reconnect --local`, `npx wrangler dev --port 8787`, then
-  `python ../tests/cloud_test.py`.
+- Test locally: `npx wrangler d1 migrations apply reconnect --local`, then `node ../tests/api_test.mjs` and
+  `python ../tests/cloud_test.py` (each starts its own `wrangler dev`).
 - This is a student prototype: Cloudflare D1 is not a HIPAA-covered service. Use test accounts, not real
   patient health information.
 

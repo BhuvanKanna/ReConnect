@@ -1,14 +1,24 @@
 // ReConnect accounts and data API (Cloudflare D1). Providers sign in with email + password,
-// patients with username + password. Everything a patient does (plans, sessions) is stored
-// here so any device they sign in on shows the same data.
+// patients with username + password, and either can use "Continue with Google". Everything a
+// patient does (plans, sessions) is stored here so any device they sign in on shows the same data.
+//
+// Facilities: every account belongs to one facility, joined with the facility's code at sign-up.
+// A provider sees and plans for every patient at their facility, and no one else's. Facilities and
+// their codes are made by the site's owners with scripts/facility.mjs, never through this API.
 //
 // Passwords: the browser stretches the password first (PBKDF2, 100,000 rounds, salted with the
 // role and login name) and sends only that key; here it is hashed again with a per-account salt.
 // The slow step runs in the browser because the Workers free plan allows ~10 ms of CPU a request.
 //
 // Sign-in gives a random token; only its SHA-256 is stored. Tokens last 60 days.
+//
+// Wrong guesses are limited: 8 wrong passwords for one login name, or 40 from one network address,
+// lock sign-in for 15 minutes; 20 wrong facility codes from one address do the same for codes.
 
 const TOKEN_DAYS = 60;
+const LIMIT_MIN = 15;
+const LIMITS = { login: 8, ip: 40, code: 20 };
+const GOOGLE_ISS = ["accounts.google.com", "https://accounts.google.com"];
 const MAX_BODY = 256 * 1024;
 const enc = new TextEncoder();
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -23,6 +33,9 @@ const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const USERNAME = /^[a-z0-9._-]{3,30}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KEY = /^[0-9a-f]{64}$/; // the browser-stretched password
+const CODE_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L
+const normCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const showCode = (c) => c.slice(0, 4) + "-" + c.slice(4);
 
 // Constant-time compare of two hex strings.
 function same(a, b) {
@@ -35,14 +48,7 @@ async function hashKey(key) { const salt = randHex(16); return { salt, hash: awa
 // ---------------------------------------------------------------- rows <-> app objects
 function patientOut(row, providers) {
   let enabled = {}; try { enabled = JSON.parse(row.enabled || "{}"); } catch (_) {}
-  return { id: row.id, name: row.name, username: row.username, side: row.side, enabled, providers, createdAt: row.created_at };
-}
-async function careOf(env, patientIds) {
-  const out = {}; for (const id of patientIds) out[id] = [];
-  if (!patientIds.length) return out;
-  const { results } = await env.DB.prepare(`SELECT patient_id, provider_id FROM care WHERE patient_id IN (${patientIds.map(() => "?").join(",")})`).bind(...patientIds).all();
-  for (const r of results) (out[r.patient_id] = out[r.patient_id] || []).push(r.provider_id);
-  return out;
+  return { id: row.id, name: row.name, username: row.username, side: row.side, enabled, providers, createdAt: row.created_at, google: !!row.google_sub };
 }
 async function plansOf(env, ids) {
   const out = {};
@@ -75,31 +81,121 @@ async function who(env, request) {
   return { role: row.role, id: row.user_id, user, tokenHash: await sha256(m[1]) };
 }
 const needRole = (me, role) => { if (me.role !== role) throw new HttpError(403, "Not allowed."); };
-async function needCare(env, me, patientId) {
+// A provider may change a patient only at their own facility.
+async function needFacility(env, me, patientId) {
   needRole(me, "provider");
-  const row = await env.DB.prepare("SELECT 1 AS ok FROM care WHERE patient_id = ? AND provider_id = ?").bind(patientId, me.id).first();
-  if (!row) throw new HttpError(403, "This patient is not on your list.");
+  const row = await env.DB.prepare("SELECT facility_id FROM patients WHERE id = ?").bind(patientId).first();
+  if (!row || !me.user.facility_id || row.facility_id !== me.user.facility_id) throw new HttpError(403, "This patient is not at your facility.");
 }
-function meOut(me) {
-  return me.role === "provider" ? { role: "provider", id: me.id, name: me.user.name, email: me.user.email }
-    : { role: "patient", id: me.id, name: me.user.name, username: me.user.username };
+async function facilityOf(env, id) {
+  return id ? await env.DB.prepare("SELECT id, name FROM facilities WHERE id = ?").bind(id).first() : null;
+}
+async function meOut(env, me) {
+  const f = await facilityOf(env, me.user.facility_id), facility = f ? { id: f.id, name: f.name } : null;
+  return me.role === "provider" ? { role: "provider", id: me.id, name: me.user.name, email: me.user.email, facility, google: !!me.user.google_sub }
+    : { role: "patient", id: me.id, name: me.user.name, username: me.user.username, facility, google: !!me.user.google_sub };
 }
 
-async function newPatient(env, body) {
-  const name = str(body.name, 80), username = str(body.username, 30).toLowerCase(), key = str(body.key, 64);
+// ---------------------------------------------------------------- limits on wrong guesses
+const ipOf = (request) => request.headers.get("CF-Connecting-IP") || "local";
+async function checkLimit(env, key, max) {
+  const row = await env.DB.prepare("SELECT count, reset_at FROM attempts WHERE key = ?").bind(key).first();
+  if (row && row.reset_at > nowIso() && row.count >= max) throw new HttpError(429, `Too many tries. Please wait ${LIMIT_MIN} minutes and try again.`);
+}
+async function countMiss(env, key) {
+  const reset = new Date(Date.now() + LIMIT_MIN * 6e4).toISOString(), now = nowIso();
+  await env.DB.prepare(`INSERT INTO attempts (key, count, reset_at) VALUES (?, 1, ?)
+    ON CONFLICT(key) DO UPDATE SET count = CASE WHEN reset_at <= ? THEN 1 ELSE count + 1 END, reset_at = CASE WHEN reset_at <= ? THEN excluded.reset_at ELSE reset_at END`)
+    .bind(key, reset, now, now).run();
+}
+
+// The facility for a typed join code, counting wrong codes per network address.
+async function facilityByCode(env, request, code) {
+  const ipKey = "code:" + ipOf(request);
+  await checkLimit(env, ipKey, LIMITS.code);
+  const c = normCode(code);
+  const f = c.length === 8 ? await env.DB.prepare("SELECT id, name FROM facilities WHERE code = ?").bind(c).first() : null;
+  if (!f) { await countMiss(env, ipKey); throw bad("That facility code isn't right. Check it with your clinic or therapist."); }
+  return f;
+}
+
+// ---------------------------------------------------------------- Google sign-in
+// The browser gets an ID token (a JWT signed by Google) from Google's sign-in button; it is checked
+// here against Google's public keys, this site's client ID, the issuer and the expiry.
+let googleKeys = { keys: [], at: 0 };
+async function googleKey(env, kid) {
+  if (env.GOOGLE_JWKS) return JSON.parse(env.GOOGLE_JWKS).keys.find((k) => k.kid === kid); // local tests only
+  const fresh = Date.now() - googleKeys.at < 3600e3;
+  let k = fresh && googleKeys.keys.find((x) => x.kid === kid);
+  if (!k) {
+    const r = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+    if (!r.ok) throw new HttpError(503, "Google sign-in is not answering. Try again in a minute.");
+    googleKeys = { keys: (await r.json()).keys || [], at: Date.now() };
+    k = googleKeys.keys.find((x) => x.kid === kid);
+  }
+  return k;
+}
+const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function verifyGoogle(env, credential) {
+  const ids = String(env.GOOGLE_CLIENT_ID || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!ids.length) throw new HttpError(503, "Google sign-in is not set up yet.");
+  const parts = String(credential || "").split(".");
+  const no = () => new HttpError(401, "Google sign-in didn't work. Please try again.");
+  if (parts.length !== 3) throw no();
+  let head, claims;
+  try { head = JSON.parse(new TextDecoder().decode(b64u(parts[0]))); claims = JSON.parse(new TextDecoder().decode(b64u(parts[1]))); } catch (_) { throw no(); }
+  if (head.alg !== "RS256") throw no();
+  const jwk = await googleKey(env, head.kid);
+  if (!jwk) throw no();
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64u(parts[2]), enc.encode(parts[0] + "." + parts[1]));
+  const now = Date.now() / 1000;
+  if (!ok || !GOOGLE_ISS.includes(claims.iss) || !ids.includes(claims.aud) || !(claims.exp > now) || (claims.iat && claims.iat > now + 300) || typeof claims.sub !== "string" || !claims.sub) throw no();
+  return claims;
+}
+// A free username for a patient who signed up with Google (shown to their provider).
+async function freeUsername(env, base) {
+  const stem = (String(base || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 20) || "patient").padEnd(3, "0");
+  for (let i = 0; i < 20; i++) {
+    const u = i ? stem + "." + (Math.floor(Math.random() * 9000) + 1000) : stem;
+    if (!(await env.DB.prepare("SELECT 1 FROM patients WHERE username = ?").bind(u).first())) return u;
+  }
+  return "patient." + randHex(4);
+}
+
+async function newPatient(env, body, facilityId, google) {
+  const name = str(body.name, 80);
   if (!name) throw bad("Please type a name.");
-  if (!USERNAME.test(username)) throw bad("Usernames are 3 to 30 letters or numbers (dots, dashes and underscores are fine too).");
-  if (!KEY.test(key)) throw bad("Bad password.");
-  if (await env.DB.prepare("SELECT 1 FROM patients WHERE username = ?").bind(username).first()) throw new HttpError(409, "That username is taken. Try another.");
-  const { salt, hash } = await hashKey(key);
+  let username, hash = "", salt = "";
+  if (google) username = await freeUsername(env, String(google.email || "").split("@")[0]);
+  else {
+    username = str(body.username, 30).toLowerCase();
+    const key = str(body.key, 64);
+    if (!USERNAME.test(username)) throw bad("Usernames are 3 to 30 letters or numbers (dots, dashes and underscores are fine too).");
+    if (!KEY.test(key)) throw bad("Bad password.");
+    if (await env.DB.prepare("SELECT 1 FROM patients WHERE username = ?").bind(username).first()) throw new HttpError(409, "That username is taken. Try another.");
+    ({ salt, hash } = await hashKey(key));
+  }
   const id = newId("p_"), side = body.side === "left" ? "left" : "right";
-  await env.DB.prepare("INSERT INTO patients (id, name, username, pass_hash, salt, side, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(id, name, username, hash, salt, side, JSON.stringify({ sit2stand: false, balance: false }), nowIso()).run();
+  await env.DB.prepare("INSERT INTO patients (id, name, username, pass_hash, salt, side, enabled, created_at, facility_id, google_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, name, username, hash, salt, side, JSON.stringify({ sit2stand: false, balance: false }), nowIso(), facilityId, google ? google.sub : null).run();
+  return id;
+}
+async function newProvider(env, f, facilityId, google) {
+  const name = str(f.name, 80), email = str(f.email, 120).toLowerCase();
+  if (!name) throw bad("Please type your name.");
+  if (!EMAIL.test(email)) throw bad("Please type a valid email.");
+  if (await env.DB.prepare("SELECT 1 FROM providers WHERE email = ?").bind(email).first()) throw new HttpError(409, "There is already an account with that email. Sign in instead.");
+  let hash = "", salt = "";
+  if (!google) { const key = str(f.key, 64); if (!KEY.test(key)) throw bad("Bad password."); ({ salt, hash } = await hashKey(key)); }
+  const id = newId("pr_");
+  await env.DB.prepare("INSERT INTO providers (id, name, email, pass_hash, salt, created_at, facility_id, google_sub) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, name, email, hash, salt, nowIso(), facilityId, google ? google.sub : null).run();
   return id;
 }
 
 // ---------------------------------------------------------------- routes
-async function route(request, env, path) {
+async function route(request, env, path, url) {
   const method = request.method;
   let body = {};
   if (method !== "GET") {
@@ -109,30 +205,63 @@ async function route(request, env, path) {
     if (!body || typeof body !== "object") throw bad("Bad JSON.");
   }
 
-  if (path === "/api/health" && method === "GET") return { ok: true };
+  if (path === "/api/health" && method === "GET") return { ok: true, google: !!env.GOOGLE_CLIENT_ID };
+
+  // Sign-up form: show which facility a typed code belongs to.
+  if (path === "/api/facility" && method === "GET") {
+    const f = await facilityByCode(env, request, url.searchParams.get("code"));
+    return { name: f.name };
+  }
 
   if (path === "/api/signup" && method === "POST") {
-    if (body.role === "provider") {
-      const name = str(body.name, 80), email = str(body.email, 120).toLowerCase(), key = str(body.key, 64);
-      if (!name) throw bad("Please type your name.");
-      if (!EMAIL.test(email)) throw bad("Please type a valid email.");
-      if (!KEY.test(key)) throw bad("Bad password.");
-      if (await env.DB.prepare("SELECT 1 FROM providers WHERE email = ?").bind(email).first()) throw new HttpError(409, "There is already an account with that email. Sign in instead.");
-      const { salt, hash } = await hashKey(key), id = newId("pr_");
-      await env.DB.prepare("INSERT INTO providers (id, name, email, pass_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, email, hash, salt, nowIso()).run();
-      return { token: await issueToken(env, "provider", id) };
-    }
-    if (body.role === "patient") return { token: await issueToken(env, "patient", await newPatient(env, body)) };
-    throw bad("role must be patient or provider");
+    if (body.role !== "provider" && body.role !== "patient") throw bad("role must be patient or provider");
+    const f = await facilityByCode(env, request, body.code);
+    const id = body.role === "provider" ? await newProvider(env, body, f.id, null) : await newPatient(env, body, f.id, null);
+    return { token: await issueToken(env, body.role, id) };
   }
 
   if (path === "/api/login" && method === "POST") {
+    if (body.role !== "provider" && body.role !== "patient") throw bad("role must be patient or provider");
     const login = str(body.login, 120).toLowerCase(), key = str(body.key, 64);
+    const loginKey = "login:" + body.role + ":" + login, ipKey = "ip:" + ipOf(request);
+    await checkLimit(env, loginKey, LIMITS.login);
+    await checkLimit(env, ipKey, LIMITS.ip);
     const row = body.role === "provider" ? await env.DB.prepare("SELECT id, pass_hash, salt FROM providers WHERE email = ?").bind(login).first()
-      : body.role === "patient" ? await env.DB.prepare("SELECT id, pass_hash, salt FROM patients WHERE username = ?").bind(login).first() : null;
-    const ok = row && KEY.test(key) && same(await sha256(row.salt + ":" + key), row.pass_hash);
-    if (!ok) throw new HttpError(401, body.role === "provider" ? "That email and password don't match." : "That username and password don't match.");
+      : await env.DB.prepare("SELECT id, pass_hash, salt FROM patients WHERE username = ?").bind(login).first();
+    const ok = row && row.pass_hash && KEY.test(key) && same(await sha256(row.salt + ":" + key), row.pass_hash);
+    if (!ok) {
+      await countMiss(env, loginKey); await countMiss(env, ipKey);
+      throw new HttpError(401, body.role === "provider" ? "That email and password don't match." : "That username and password don't match.");
+    }
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM attempts WHERE key = ? OR reset_at < ?").bind(loginKey, nowIso()),
+      env.DB.prepare("DELETE FROM tokens WHERE expires < ?").bind(nowIso()),
+    ]);
     return { token: await issueToken(env, body.role, row.id) };
+  }
+
+  // "Continue with Google". A known Google account signs in. A provider whose email (checked by Google)
+  // already has a password account gets Google added to it. Anyone else is new: without a facility
+  // code the answer is { needCode }, and the browser asks for the code and sends the same credential again.
+  if (path === "/api/google" && method === "POST") {
+    if (body.role !== "provider" && body.role !== "patient") throw bad("role must be patient or provider");
+    const g = await verifyGoogle(env, body.credential), table = body.role === "provider" ? "providers" : "patients";
+    const known = await env.DB.prepare(`SELECT id FROM ${table} WHERE google_sub = ?`).bind(g.sub).first();
+    if (known) return { token: await issueToken(env, body.role, known.id) };
+    const email = String(g.email || "").toLowerCase();
+    if (body.role === "provider") {
+      if (!email || g.email_verified !== true) throw new HttpError(400, "Your Google account needs a verified email to sign in as a provider.");
+      const byEmail = await env.DB.prepare("SELECT id FROM providers WHERE email = ?").bind(email).first();
+      if (byEmail) {
+        await env.DB.prepare("UPDATE providers SET google_sub = ? WHERE id = ?").bind(g.sub, byEmail.id).run();
+        return { token: await issueToken(env, "provider", byEmail.id) };
+      }
+    }
+    if (!body.code) return { needCode: true, name: str(g.name, 80), email };
+    const f = await facilityByCode(env, request, body.code);
+    const id = body.role === "provider" ? await newProvider(env, { name: g.name || email, email }, f.id, g)
+      : await newPatient(env, { name: str(body.name, 80) || g.name || "Patient", side: body.side }, f.id, g);
+    return { token: await issueToken(env, body.role, id) };
   }
 
   const me = await who(env, request);
@@ -145,46 +274,32 @@ async function route(request, env, path) {
   // Everything this account may see, in the shape the app stores locally.
   if (path === "/api/data" && method === "GET") {
     if (me.role === "patient") {
-      const care = await careOf(env, [me.id]);
-      return { me: meOut(me), patients: [patientOut(me.user, care[me.id])], plans: await plansOf(env, [me.id]), sessions: await sessionsOf(env, [me.id]) };
+      return { me: await meOut(env, me), patients: [patientOut(me.user, [])], plans: await plansOf(env, [me.id]), sessions: await sessionsOf(env, [me.id]) };
     }
-    const { results: mine } = await env.DB.prepare("SELECT p.* FROM patients p JOIN care c ON c.patient_id = p.id WHERE c.provider_id = ? ORDER BY p.name").bind(me.id).all();
-    // Sign-ups: patients no provider has added yet. Only name, side and when they joined.
-    const { results: waiting } = await env.DB.prepare("SELECT id, name, side, created_at FROM patients WHERE id NOT IN (SELECT patient_id FROM care) ORDER BY created_at DESC LIMIT 200").all();
-    const ids = mine.map((r) => r.id), care = await careOf(env, ids);
-    return {
-      me: meOut(me),
-      patients: mine.map((r) => patientOut(r, care[r.id])).concat(waiting.map((r) => ({ id: r.id, name: r.name, side: r.side, enabled: {}, providers: [], createdAt: r.created_at }))),
-      plans: await plansOf(env, ids), sessions: await sessionsOf(env, ids),
-    };
+    // Every patient at the provider's facility; each is listed as this provider's (the app's "My patients").
+    const { results: mine } = me.user.facility_id
+      ? await env.DB.prepare("SELECT * FROM patients WHERE facility_id = ? ORDER BY name").bind(me.user.facility_id).all() : { results: [] };
+    const ids = mine.map((r) => r.id);
+    return { me: await meOut(env, me), patients: mine.map((r) => patientOut(r, [me.id])), plans: await plansOf(env, ids), sessions: await sessionsOf(env, ids) };
   }
 
-  // Provider: add a patient with a username and password they can sign in with.
+  // Provider: add a patient at their facility, with a username and password they can sign in with.
   if (path === "/api/patients" && method === "POST") {
     needRole(me, "provider");
-    const id = await newPatient(env, body);
-    await env.DB.prepare("INSERT INTO care (patient_id, provider_id) VALUES (?, ?)").bind(id, me.id).run();
-    return { id };
+    if (!me.user.facility_id) throw new HttpError(403, "Your account isn't at a facility.");
+    return { id: await newPatient(env, body, me.user.facility_id, null) };
   }
 
   let m;
-  if ((m = /^\/api\/patients\/([\w-]+)\/approve$/.exec(path)) && method === "POST") {
-    needRole(me, "provider");
-    const id = m[1];
-    if (!(await env.DB.prepare("SELECT 1 FROM patients WHERE id = ?").bind(id).first())) throw new HttpError(404, "No such patient.");
-    if (await env.DB.prepare("SELECT 1 FROM care WHERE patient_id = ?").bind(id).first()) throw new HttpError(409, "Another provider has already added this patient.");
-    await env.DB.prepare("INSERT INTO care (patient_id, provider_id) VALUES (?, ?)").bind(id, me.id).run();
-    return { ok: true };
-  }
   if ((m = /^\/api\/patients\/([\w-]+)$/.exec(path)) && method === "PUT") {
-    await needCare(env, me, m[1]);
+    await needFacility(env, me, m[1]);
     const enabled = body.enabled && typeof body.enabled === "object" ? Object.fromEntries(Object.entries(body.enabled).filter(([k]) => /^[\w-]{1,40}$/.test(k)).map(([k, v]) => [k, !!v])) : null;
     if (!enabled) throw bad("enabled must be an object");
     await env.DB.prepare("UPDATE patients SET enabled = ? WHERE id = ?").bind(JSON.stringify(enabled), m[1]).run();
     return { ok: true };
   }
   if ((m = /^\/api\/patients\/([\w-]+)\/password$/.exec(path)) && method === "POST") {
-    await needCare(env, me, m[1]);
+    await needFacility(env, me, m[1]);
     const key = str(body.key, 64); if (!KEY.test(key)) throw bad("Bad password.");
     const { salt, hash } = await hashKey(key);
     await env.DB.batch([
@@ -194,7 +309,7 @@ async function route(request, env, path) {
     return { ok: true };
   }
   if ((m = /^\/api\/plans\/([\w-]+)$/.exec(path)) && method === "PUT") {
-    await needCare(env, me, m[1]);
+    await needFacility(env, me, m[1]);
     const plan = body.plan;
     if (!plan || typeof plan !== "object" || !Array.isArray(plan.days) || typeof plan.start !== "string") throw bad("Bad plan.");
     plan.patientId = m[1];
@@ -247,7 +362,7 @@ export async function handleApi(request, env, path) {
   if (!okOrigin) return json(403, { error: "Origin not allowed" });
   if (!env.DB) return json(503, { error: "The accounts database is not set up yet." });
   try {
-    return json(200, await route(request, env, path));
+    return json(200, await route(request, env, path, new URL(request.url)));
   } catch (e) {
     if (e instanceof HttpError) return json(e.status, { error: e.message });
     console.error(e);
