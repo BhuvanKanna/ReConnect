@@ -59,7 +59,8 @@ function status(f) {
   let text, tone;
   if (!f) { text = "Step into view"; tone = "warn"; }
   else if (lastInput && lastInput.stale) { text = `Keep your ${lastInput.what} in view`; tone = "warn"; }
-  else if (lastInput) { text = `${lastInput.label} ${Math.round(lastInput.value)}° · camera`; tone = "good"; }
+  else if (lastInput && lastInput.tip) { text = `${lastInput.label} ${Math.round(lastInput.value)}° · ${lastInput.tip}`; tone = "warn"; }
+  else if (lastInput) { text = `${lastInput.label} ${Math.round(lastInput.value)}° · ${lastInput.plane === "2d" ? "precise" : "camera"}`; tone = "good"; }
   else { text = `Tracking · ${Math.round(Cam.fps)} fps`; tone = "good"; }
   el.textContent = text; el.dataset.tone = tone;
 }
@@ -81,7 +82,7 @@ async function startCam() {
 }
 async function stopCam() { await Cam.stop(); $("camPip").hidden = true; }
 function renderBtn() { const b = $("btnCam"); if (b) { b.textContent = T.on ? "Camera on" : "Camera off"; b.setAttribute("aria-pressed", String(T.on)); } }
-function applyView() { $("camPip").classList.toggle("stick", T.view === "stick"); $("cpView").textContent = T.view === "stick" ? "Show video" : "Stick figure"; }
+function applyView() { Cam.showVideo = T.view !== "stick"; $("camPip").classList.toggle("stick", T.view === "stick"); $("cpView").textContent = T.view === "stick" ? "Show video" : "Stick figure"; }
 const playVisible = () => !$("vPlay").hidden;
 function sync() { if (T.on && playVisible()) startCam(); else if (Cam.running) stopCam(); }
 
@@ -100,18 +101,34 @@ function init() {
 // was checked. "plane": "2d" = measured in the picture (movement across the camera's view, most accurate),
 // "3d" = the model's 3D estimate (movement toward the camera). Arm exercises follow whichever arm is raised.
 const BODY = {
-  lift: { kind: "arm", axis: "pitch", plane: "3d", label: "Arm raise" },
+  // Forward raise: measured in the picture when you're side-on to the camera (precise), else in 3D.
+  lift: { kind: "arm", axis: "pitch", plane: "auto", label: "Arm raise", tip: "Turn sideways to the camera for the most accurate reading" },
   sideraise: { kind: "arm", axis: "roll", plane: "2d", label: "Arm out to the side" },
   airplane: { kind: "arm", axis: "roll", plane: "2d", label: "Arm out to the side" },
   leanhold: { kind: "trunkLean", axis: "pitch", plane: "3d", label: "Lean" },
   sidebendhold: { kind: "trunkSide", axis: "roll", plane: "2d", label: "Side bend" },
 };
 function kindOf(def) { return (def && BODY[def.id]) || null; }
+// Side-on to the camera: the shoulders look narrow next to the trunk's length.
+function sideOn(f) {
+  const L = f.lm, W = f.width || 16, H = f.height || 9, ok = (i) => L[i] && L[i].v >= B.MIN_VIS;
+  if (!ok(11) || !ok(12) || !ok(23) || !ok(24)) return ok(11) !== ok(12); // only one shoulder visible: side-on
+  const sw = Math.hypot((L[11].x - L[12].x) * W, (L[11].y - L[12].y) * H);
+  const tl = Math.hypot(((L[11].x + L[12].x) - (L[23].x + L[24].x)) / 2 * W, ((L[11].y + L[12].y) - (L[23].y + L[24].y)) / 2 * H);
+  if (!(tl > 0)) return false;
+  // with a gap between "on" and "off" so the measurement doesn't flip back and forth near the edge
+  T.sideOn = T.sideOn ? sw / tl < 0.5 : sw / tl < 0.4;
+  return T.sideOn;
+}
 let lastInput = null, lastGood = null;
+const eased = { v: null, at: 0 };
 function input(def) {
   const m = kindOf(def);
   if (!m || !T.on || !Cam.running) { lastInput = null; return null; }
-  const f = Cam.last, A = f ? (m.plane === "2d" ? f.angles2d : f.angles) : null;
+  const f = Cam.last;
+  let plane = m.plane;
+  if (plane === "auto") plane = f && sideOn(f) ? "2d" : "3d";
+  const A = f ? (plane === "2d" ? f.angles2d : f.angles) : null;
   let v = null, joint = null, what = "body";
   if (m.kind === "arm") {
     what = "arm";
@@ -123,7 +140,12 @@ function input(def) {
   if (v != null) lastGood = { v, joint, at: now };
   else if (lastGood && now - lastGood.at < 1500) { v = lastGood.v; joint = lastGood.joint; } // brief dropout: hold, don't jump
   if (v == null) { lastInput = { stale: true, what, value: 0, label: m.label }; return null; }
-  lastInput = { angles: { [m.axis]: v }, value: v, joint, label: m.label, what, stale: v === (lastGood && lastGood.v) && now - lastGood.at > 300 };
+  // The camera reads ~10 times a second; the game draws 60. Glide to each new reading over ~70 ms so the
+  // game moves smoothly (value stays the measured number for the record).
+  const dt = eased.at ? Math.min(0.25, (now - eased.at) / 1000) : 1;
+  eased.v = eased.v == null || dt >= 0.25 ? v : eased.v + (v - eased.v) * (1 - Math.exp(-dt / 0.07));
+  eased.at = now;
+  lastInput = { angles: { [m.axis]: eased.v }, value: v, joint, label: m.label, what, plane, tip: plane === "3d" && m.tip ? m.tip : null, stale: v === (lastGood && lastGood.v) && now - lastGood.at > 300 };
   return lastInput;
 }
 // Turn the camera on from code (the setup sheet's "Start with camera").

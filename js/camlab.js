@@ -24,7 +24,7 @@ $("wrap").classList.add("mir");
 {
   const sel = $("viewMode"), saved = (() => { try { return localStorage.getItem("mend.camView"); } catch (_) { return null; } })();
   if (saved === "stick" || saved === "video") sel.value = saved;
-  const apply = () => { $("wrap").classList.toggle("stick", sel.value === "stick"); try { localStorage.setItem("mend.camView", sel.value); } catch (_) {} };
+  const apply = () => { Cam.showVideo = sel.value !== "stick"; $("wrap").classList.toggle("stick", sel.value === "stick"); try { localStorage.setItem("mend.camView", sel.value); } catch (_) {} };
   sel.addEventListener("change", apply); apply();
 }
 
