@@ -19,6 +19,14 @@ $("camStop").addEventListener("click", async () => { await Cam.stop(); $("camSta
 for (const id of ["mirror", "labels", "smooth"]) $(id).addEventListener("change", () => { Cam.opts.mirror = $("mirror").checked; Cam.opts.labels = $("labels").checked; Cam.opts.smooth = $("smooth").checked; $("wrap").classList.toggle("mir", $("mirror").checked); });
 $("model").addEventListener("change", () => { if (Cam.running) $("camStart").click(); });
 $("wrap").classList.add("mir");
+// View toggle: the real camera image with the skeleton drawn on it, or just the stick figure (video hidden,
+// e.g. for privacy or when the picture is distracting). Remembered in this browser.
+{
+  const sel = $("viewMode"), saved = (() => { try { return localStorage.getItem("mend.camView"); } catch (_) { return null; } })();
+  if (saved === "stick" || saved === "video") sel.value = saved;
+  const apply = () => { $("wrap").classList.toggle("stick", sel.value === "stick"); try { localStorage.setItem("mend.camView", sel.value); } catch (_) {} };
+  sel.addEventListener("change", apply); apply();
+}
 
 // ---------------------------------------------------------------- second camera (the phone) + fusion
 const Fu = RC.Fusion, clock = new Fu.ClockSync(), buf = new Fu.FrameBuffer(), cal = new Fu.Calibration({ need: 60 });

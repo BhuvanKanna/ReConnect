@@ -22,6 +22,9 @@
   #wrap { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9; }
   #wrap video, #wrap canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
   #wrap.mir video { transform:scaleX(-1); }
+  /* Stick-figure view: hide the video, keep the skeleton on a plain backdrop. */
+  #wrap.stick video { visibility:hidden; }
+  #wrap.stick { background:radial-gradient(ellipse at 50% 40%, #233039 0%, #0d1216 75%); }
   #fps { position:absolute; right:8px; top:6px; font-size:12px; color:#fff; text-shadow:0 0 3px #000; z-index:2; }
   .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
   button { background:#27323b; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
@@ -48,6 +51,7 @@
       <div id="wrap"><video id="vid" playsinline muted></video><canvas id="ov"></canvas><span id="fps"></span></div>
       <div class="bar">
         <button id="camStart" class="primary">Start camera</button><button id="camStop" hidden>Stop camera</button>
+        <label>View <select id="viewMode"><option value="video">Camera + lines</option><option value="stick">Stick figure only</option></select></label>
         <label>Model <select id="model"><option value="full" selected>Full (accurate)</option><option value="lite">Lite (faster)</option></select></label>
         <label><input type="checkbox" id="mirror" checked> Mirror</label>
         <label><input type="checkbox" id="labels" checked> Angle labels</label>
