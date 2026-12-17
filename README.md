@@ -22,17 +22,28 @@ When `MEND_API_URL` is set in `js/config.js`, accounts and data live on the acco
 Worker plus a Cloudflare D1 database; setup in `relay/README.md`), so you can sign in on any computer and
 see the same plans and sessions.
 
-- **Patients** sign in with a **username and password**. They can create their own account (name,
-  username, password, affected side), or the provider can create one for them. If a patient forgets their
-  password, the provider sets a new one from the patient's page (**Set a new password**).
-- **Providers** sign in with an **email and password**. Patients who sign up themselves wait under **New
-  sign-ups** until a provider taps **Add**; after that only that provider sees them.
+- **Facilities:** every account belongs to one facility (a clinic). Sign-up asks for the facility's
+  **join code** (like `ABCD-2345`) and shows the facility's name once it's typed. Every provider at a facility
+  sees and plans for every patient there, and no one else's. The site's owners make facilities and hand out
+  their codes with `relay/scripts/facility.mjs` (see `relay/README.md`); a leaked code can be replaced.
+- **Patients** sign in with a **username and password**, or **Continue with Google**. They can create their own
+  account (name, username, password, affected side, facility code), or a provider can create one for them at
+  the provider's facility. If a patient forgets their password, the provider sets a new one from the patient's
+  page (**Set a new password**).
+- **Providers** sign in with an **email and password**, or **Continue with Google**. Google on an email that
+  already has a provider account (and that Google has verified) adds Google to that account.
+- **Continue with Google** (when `MEND_GOOGLE_CLIENT_ID` is set in `js/config.js`): the first time, an
+  "Almost done" step asks for the facility code (and a patient's name and affected side); after that it is
+  one tap. The server checks Google's signature, this site's client ID and the expiry itself.
+- **Wrong guesses are limited:** 8 wrong passwords lock that account's sign-in for 15 minutes, as do 40 from one
+  network, and 20 wrong facility codes from one network. Passwords are at least 8 characters.
 - The browser keeps a copy of the signed-in account's data, so the app stays fast. Every change is saved
   locally at once and sent to the server; if the connection drops, the header says so and the changes are
   sent when it's back. Other devices pick up changes when the window is focused and every minute.
 - **Sign out** removes the account's data from that browser.
 - `js/cloud.js` is the client; `relay/src/api.js` the server; `tests/cloud_test.py` tests it with several
-  browsers acting as separate devices.
+  browsers acting as separate devices, and `tests/api_test.mjs` tests the server's access rules, limits and
+  Google token checks.
 
 ### Local mode (no accounts server)
 

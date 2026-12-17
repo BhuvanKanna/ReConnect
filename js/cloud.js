@@ -13,7 +13,7 @@ const on = !!base && /^https?:$/.test(location.protocol);
 const TK = "mend.token", OUT = "mend.outbox";
 const get = (k, d) => { try { const v = store.get(k, d); return v === undefined ? d : v; } catch (_) { return d; } };
 const put = (k, v) => { try { store.set(k, v); } catch (_) {} };
-const state = { syncing: false, offline: false, last: "" };
+const state = { syncing: false, offline: false, last: "", me: null };
 
 class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
@@ -79,6 +79,7 @@ async function pull() {
   catch (e) { if (e.status === 401) expired(); else state.offline = e.status === 0; renderSync(); return false; }
   state.offline = false;
   const me = data.me, db = RC.db;
+  state.me = me;
   db.load({ patients: data.patients, plans: data.plans, sessions: data.sessions, providers: me.role === "provider" ? [{ id: me.id, name: me.name, email: me.email }] : [] });
   db.signIn(me.role === "provider" ? { role: "provider", providerId: me.id } : { role: "patient", patientId: me.id });
   const sig = JSON.stringify(data), changed = sig !== state.last;
@@ -94,10 +95,20 @@ async function signIn(role, login, password) {
 }
 async function signUp(role, f) {
   const login = role === "provider" ? f.email : f.username;
-  const r = await api("POST", "/api/signup", { role, name: f.name, email: f.email, username: f.username, side: f.side, key: await stretch(role, login, f.password) });
+  const r = await api("POST", "/api/signup", { role, code: f.code, name: f.name, email: f.email, username: f.username, side: f.side, key: await stretch(role, login, f.password) });
   await start(r.token);
 }
-function forget() { put(TK, null); put(OUT, []); state.last = ""; RC.db.load({}); RC.db.signOut(); }
+// "Continue with Google": credential is the ID token from Google's button. A new account answers
+// { needCode, name } until the facility code (and for patients the affected side) is sent with it.
+async function google(role, credential, extra) {
+  const r = await api("POST", "/api/google", Object.assign({ role, credential }, extra || {}));
+  if (r.needCode) return r;
+  await start(r.token);
+  return null;
+}
+// The facility a typed join code belongs to (sign-up forms show it before the account is made).
+async function facility(code) { return (await api("GET", "/api/facility?code=" + encodeURIComponent(code))).name; }
+function forget() { put(TK, null); put(OUT, []); state.last = ""; state.me = null; RC.db.load({}); RC.db.signOut(); }
 async function signOut() {
   await flush();
   const token = get(TK, null);
@@ -108,7 +119,6 @@ function expired() { forget(); if (RC.login) RC.login.reset("Your sign-in has ex
 
 // Provider actions that need the server's answer before the screen can change.
 async function addPatient(f) { const r = await api("POST", "/api/patients", { name: f.name, username: f.username, side: f.side, key: await stretch("patient", f.username, f.password) }); await pull(); return r.id; }
-async function approve(patientId) { await api("POST", "/api/patients/" + encodeURIComponent(patientId) + "/approve", {}); await pull(); }
 async function setPassword(patient, password) { await api("POST", "/api/patients/" + encodeURIComponent(patient.id) + "/password", { key: await stretch("patient", patient.username, password) }); }
 
 // ---------------------------------------------------------------- saves go to the server too
@@ -160,5 +170,5 @@ function boot(db) {
   window.addEventListener("online", refresh);
 }
 
-RC.cloud = { on, base, api, pull, signIn, signUp, signOut, addPatient, approve, setPassword, boot, refresh, flush, state, ApiError };
+RC.cloud = { on, base, api, pull, signIn, signUp, google, facility, signOut, addPatient, setPassword, boot, refresh, flush, state, ApiError };
 })();

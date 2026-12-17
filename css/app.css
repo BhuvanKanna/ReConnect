@@ -107,6 +107,11 @@ nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sur
 .who b { font-size: 16px; }
 .who-sync { font-size: 13px; color: var(--accent-ink); font-weight: 600; }
 .login-hint { font-size: 14px; color: var(--muted); margin-top: -4px; }
+.login-hint.ok { color: var(--ink); font-weight: 700; }
+.login-hint.bad { color: var(--warn); font-weight: 600; }
+.login-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: var(--muted); font-weight: 600; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1.5px; background: var(--line); }
+.login-google { display: flex; justify-content: center; min-height: 44px; }
 .login-form button[disabled] { opacity: .7; cursor: progress; }
 .who .btn { min-height: 40px; padding: 7px 12px; font-size: 16px; }
 /* Sign-in screen */

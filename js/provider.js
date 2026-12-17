@@ -37,7 +37,7 @@ function hurtAlert(pt) {
 function renderSidebar() {
   const cur = current();
   return `<aside class="pv-side">
-    <p class="pv-label">My patients</p>
+    <p class="pv-label">${cloud() && RC.cloud.state.me && RC.cloud.state.me.facility ? `Patients at ${esc(RC.cloud.state.me.facility.name)}` : "My patients"}</p>
     <div class="pv-search" role="search"><input id="pvSearch" type="search" placeholder="Search patients" aria-label="Search my patients" autocomplete="off" value="${esc(UI.search)}"></div>
     <ul id="pvPatients" class="pv-patients">${renderPatientList(cur)}</ul>
     ${UI.msg && !UI.adding ? `<p class="pv-msg" role="alert">${esc(UI.msg)}</p>` : ""}
@@ -46,7 +46,7 @@ function renderSidebar() {
         <label for="pvNewName">Name</label><input id="pvNewName" autocomplete="off" required>
         <label for="pvNewSide">Affected side</label><select id="pvNewSide"><option value="right">Right</option><option value="left">Left</option></select>
         ${cloud() ? `<label for="pvNewUser">Username to sign in with</label><input id="pvNewUser" autocomplete="off" autocapitalize="none" spellcheck="false" required>
-        <label for="pvNewPass">Password (at least 6 characters)</label><input id="pvNewPass" type="text" autocomplete="off" minlength="6" required>
+        <label for="pvNewPass">Password (at least 8 characters)</label><input id="pvNewPass" type="text" autocomplete="off" minlength="8" required>
         <p class="pv-msg" id="pvNewMsg" role="alert"${UI.msg ? "" : " hidden"}>${esc(UI.msg)}</p>` : ""}
         <div class="actions"><button class="btn" id="pvNewSave" type="submit">Add</button><button class="btn alt" type="button" id="pvNewCancel">Cancel</button></div>
       </form>` : `<button class="pv-add" id="pvAddPatient">+ Add patient</button>`}
@@ -56,7 +56,8 @@ function renderSidebar() {
 function renderPatientList(cur) {
   const all = patients(), q = UI.search.trim().toLowerCase();
   const list = q ? all.filter((p) => p.name.toLowerCase().includes(q)) : all;
-  if (!all.length) return '<li class="pv-empty">No patients yet. Add one, or approve a new sign-up below.</li>';
+  if (!all.length) return cloud() ? '<li class="pv-empty">No patients at your facility yet. Add one, or give patients your facility code so they can sign up.</li>'
+    : '<li class="pv-empty">No patients yet. Add one, or approve a new sign-up below.</li>';
   if (!list.length) return `<li class="pv-empty">No patient matches "${esc(UI.search.trim())}".</li>`;
   return list.map((p) => `
       <li><button class="pt${cur && p.id === cur.id ? " on" : ""}" data-id="${esc(p.id)}"><span>${esc(p.name)}</span>${hurtRecent(p).length ? '<b class="pt-hurt" title="Reported pain in the last 14 days">Pain</b>' : ""}<i class="dot ${onTrack(p)}" title="${{ ok: "On track", behind: "Behind", none: "No plan" }[onTrack(p)]}"></i></button></li>`).join("");
@@ -151,7 +152,7 @@ function render() {
     ${renderSidebar()}
     <div class="pv-main">${pt ? `
       <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted">${esc(pt.side === "left" ? "Left" : "Right")} side affected${cloud() && pt.username ? ` · username <b class="pv-user">${esc(pt.username)}</b> · <button class="linkbtn" id="pvPwOpen" type="button">Set a new password</button>` : ""}</p>
-        ${cloud() && UI.pw ? `<form class="pv-pw" id="pvPwForm"><label for="pvPw">New password for ${esc(pt.name)}</label><input id="pvPw" type="text" autocomplete="off" minlength="6" required>
+        ${cloud() && UI.pw ? `<form class="pv-pw" id="pvPwForm"><label for="pvPw">New password for ${esc(pt.name)}</label><input id="pvPw" type="text" autocomplete="off" minlength="8" required>
           <button class="btn" type="submit">Save</button><button class="btn alt" type="button" id="pvPwCancel">Cancel</button>
           <span class="pv-msg" id="pvPwMsg" role="status"></span></form>` : ""}</div>
         <div class="seg" role="tablist"><button id="pvTabPlan" aria-pressed="${UI.tab === "plan"}">Plan</button><button id="pvTabProgress" aria-pressed="${UI.tab === "progress"}">Progress</button></div></div>
@@ -228,9 +229,8 @@ pv.addEventListener("click", (e) => {
   const approve = t.closest(".pv-approve[data-id]");
   if (approve) {
     const id = approve.dataset.id, open = () => { UI.patientId = id; UI.search = ""; UI.day = 0; UI.safety = null; UI.msg = ""; render(); };
-    if (!cloud()) { db().addToProvider(id, me()); open(); return; }
-    approve.disabled = true;
-    RC.cloud.approve(id).then(open, (err) => { UI.msg = err.message; RC.cloud.pull().finally(render); });
+    // Local mode only: with the accounts server, everyone at the provider's facility is already listed.
+    if (!cloud()) { db().addToProvider(id, me()); open(); }
     return;
   }
   if (t.closest("#pvAddPatient")) { UI.adding = true; UI.msg = ""; render(); $("pvNewName").focus(); return; }
@@ -279,7 +279,7 @@ pv.addEventListener("submit", async (e) => {
   if (e.target.id === "pvPwForm") {
     e.preventDefault();
     const pw = $("pvPw").value, msg = $("pvPwMsg");
-    if (pw.length < 6) { msg.textContent = "Use at least 6 characters."; return; }
+    if (pw.length < 8) { msg.textContent = "Use at least 8 characters."; return; }
     msg.textContent = "Saving…";
     try { await RC.cloud.setPassword(current(), pw); UI.pw = false; render(); UI.msg = ""; }
     catch (err) { msg.textContent = err.message; }
@@ -295,7 +295,7 @@ pv.addEventListener("submit", async (e) => {
   const username = $("pvNewUser").value.trim().toLowerCase(), password = $("pvNewPass").value;
   const say = (m) => { UI.msg = m; const el = $("pvNewMsg"); el.textContent = m; el.hidden = !m; };
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) return say("Usernames are 3 to 30 letters or numbers (dots, dashes and underscores are fine too).");
-  if (password.length < 6) return say("Use a password of at least 6 characters.");
+  if (password.length < 8) return say("Use a password of at least 8 characters.");
   if (UI.busy) return;
   UI.busy = true; $("pvNewSave").disabled = true; say("");
   try { const id = await RC.cloud.addPatient({ name, side: $("pvNewSide").value, username, password }); UI.adding = false; UI.patientId = id; UI.msg = ""; render(); }
