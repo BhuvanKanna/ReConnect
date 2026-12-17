@@ -146,7 +146,7 @@ const USE = {
   palm: "steady",
   palmDown: "wiper",
   edgeDown: "wristbend drawbridge wristcircle scoophold",
-  upright: "cupmouth fill stir pengrip",
+  upright: "fill stir pengrip",
   pinch: "",
   twoHands: "",
   towel: "",

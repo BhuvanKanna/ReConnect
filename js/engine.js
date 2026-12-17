@@ -52,6 +52,7 @@ function openActivity(def, opts = {}) {
   if (def.scenes) Game.current.cfg.scene = def.scenes.some((s) => s.id === base.scene) ? base.scene : def.scenes[0].id;
   Game.release(); Game.inst = null; Game.state = "setup";
   $("pTitle").textContent = def.name; $("pMove").textContent = def.movement;
+  $("gPName").textContent = def.camera ? "Elbow" : "Pitch"; $("gRBox").hidden = !!def.camera;
   show("vPlay"); resize(); renderSetup(); pushStatus(true);
 }
 
@@ -65,11 +66,11 @@ function settingsObj() {
 }
 function setupControls() {
   const d = Game.current.def, c = Game.current.cfg, locked = !!Game.current.item, p = d.params || {};
-  const lvl = (v) => (d.control === "tilt" ? `${LEVEL_AMP[v]}°` : ["Easy", "Medium", "Hard"][v - 1] || v);
+  const lvl = (v) => (d.control === "tilt" ? `${(d.levelDeg || LEVEL_AMP)[v]}°` : ["Easy", "Medium", "Hard"][v - 1] || v);
   const seg = (id, key, vals, label, fmt) => (vals ? `<div class="field"><label>${label}</label><div class="seg" id="${id}" data-key="${key}">${vals.map((v) => `<button data-v="${v}" aria-pressed="${v === c[key]}"${locked ? " disabled" : ""}>${fmt(v)}</button>`).join("")}</div></div>` : "");
   // Exercises with several worlds to choose from (Trunk Twist): the patient can always pick, even for assigned work.
   const scenes = d.scenes ? `<div class="field scenefield"><label>Scene</label><div class="scenes" id="setScene">${d.scenes.map((s) => `<button data-s="${s.id}" aria-pressed="${s.id === c.scene}"><span class="sc-ic" aria-hidden="true">${s.icon}</span>${s.name}</button>`).join("")}</div></div>` : "";
-  return `${scenes}<div class="setctl">${seg("setLevel", "level", p.level, d.control === "tilt" ? "Range target" : "Level", lvl)}${seg("setReps", "reps", p.reps, "Repetitions", String)}${seg("setDur", "durationS", p.durationS, "Time", fmtTime)}</div>
+  return `${scenes}<div class="setctl">${seg("setLevel", "level", p.level, d.levelDeg ? "Elbow bend target" : d.control === "tilt" ? "Range target" : "Level", lvl)}${seg("setReps", "reps", p.reps, "Repetitions", String)}${seg("setDur", "durationS", p.durationS, "Time", fmtTime)}</div>
     ${locked ? '<p class="note assigned">Set by your therapist for today.</p>' : ""}`;
 }
 
@@ -107,7 +108,7 @@ function renderSetup(opts = {}) {
   const readyCard = pose ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Get ready</h3>${RC.poses.svg(pose)}${gd.ready ? `<p class="brief-ready">${gd.ready}</p>` : ""}<details class="brief-phone"><summary>More help holding the phone</summary><p>${phoneTxt}</p></details></section>` : "";
   const art = RC.moveArt ? RC.moveArt.svg(d.id) : "";
   const moveCard = art ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Move like this</h3>${art}</section>` : "";
-  const level = d.params && d.params.level ? (d.control === "tilt" ? `${LEVEL_AMP[c.level]}° range` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
+  const level = d.params && d.params.level ? (d.levelDeg ? `${d.levelDeg[c.level]}° elbow bend` : d.control === "tilt" ? `${LEVEL_AMP[c.level]}° range` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
   stageWrap.classList.add("briefing");
   $("overlay").hidden = false; $("banner").hidden = true;
   $("sheet").innerHTML = `
@@ -117,7 +118,7 @@ function renderSetup(opts = {}) {
       ${amount || level ? `<p class="brief-today"><span class="btag">Today</span>${[amount, level].filter(Boolean).map((s) => `<b>${s}</b>`).join('<span aria-hidden="true">·</span>')}</p>` : ""}
     </div>
     ${readyCard || moveCard ? `<div class="brief-grid${readyCard && moveCard ? " two" : ""}">${readyCard}${moveCard}</div>` : ""}
-    ${!readyCard && (gd.ready || d.mount) ? `<p class="brief-note"><span class="btag">Get ready</span>${[gd.ready, d.mount ? `<b>Phone:</b> ${phoneTxt}` : ""].filter(Boolean).join(" ")}</p>` : ""}
+    ${!readyCard && (gd.ready || d.mount) ? `<p class="brief-note"><span class="btag">Get ready</span>${[gd.ready, d.mount ? `<b>${d.camera ? "Camera" : "Phone"}:</b> ${phoneTxt}` : ""].filter(Boolean).join(" ")}</p>` : ""}
     <section class="brief-card do" aria-labelledby="bDo">
       <h3 id="bDo">What to do</h3>
       <ol class="brief-steps">${gd.steps.map((h) => `<li><span>${h}</span></li>`).join("")}</ol>
@@ -127,11 +128,11 @@ function renderSetup(opts = {}) {
     ${safe ? `<p class="brief-note"><span class="btag safe">Safety</span>${safe}</p>` : ""}
     ${setupControls()}
     <div class="actions">
-      <button class="btn amber" id="goPhone" ${phoneReady ? "" : "disabled"}>Start with phone</button>
-      ${RC.CamTrack && RC.CamTrack.kindOf(d) ? '<button class="btn" id="goCam">Start with camera</button>' : ""}
-      <button class="btn alt" id="goMouse">${phoneReady ? "Use mouse instead" : "Start in mouse mode"}</button>
+      ${d.camera ? "" : `<button class="btn amber" id="goPhone" ${phoneReady ? "" : "disabled"}>Start with phone</button>`}
+      ${RC.CamTrack && RC.CamTrack.kindOf(d) ? `<button class="btn${d.camera ? " amber" : ""}" id="goCam">Start with camera</button>` : ""}
+      <button class="btn alt" id="goMouse">${phoneReady && !d.camera ? "Use mouse instead" : "Start in mouse mode"}</button>
     </div>
-    ${phoneReady ? "" : `<p class="note">${Link.hosted ? "Tap the phone button at the top right and scan the QR code to connect your phone." : "Mouse mode: move the pointer over the stage (or use the arrow keys). Up means raise or tip the top edge up."}</p>`}`;
+    ${d.camera ? '<p class="note">No phone needed. The camera follows your shoulder, elbow and hand. Video stays on this computer.</p>' : phoneReady ? "" : `<p class="note">${Link.hosted ? "Tap the phone button at the top right and scan the QR code to connect your phone." : "Mouse mode: move the pointer over the stage (or use the arrow keys). Up means raise or tip the top edge up."}</p>`}`;
   // Read the sheet aloud on request, and by itself when Voice is on.
   const speech = () => [d.name + ".", gd.goal, amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
     gd.ready ? `Get ready. ${gd.ready}` : "", gd.steps.length ? "What to do." : "", ...gd.steps.map((h, i) => `Step ${i + 1}. ${h}`),
@@ -140,8 +141,8 @@ function renderSetup(opts = {}) {
   RC.voice.readButton($("readIt"), speech);
   if (settings.voice && RC.voice.ok && !opts.quiet) $("readIt").click();
   // Touch and guided exercises use the phone as a tap pad, so there is no tilt to calibrate.
-  $("goPhone").onclick = () => { Input.mode = "phone"; if ((d.control === "touch" && !d.cursor) || d.control === "guided") begin(); else startCalibration(); };
-  $("goMouse").onclick = () => { Input.mode = "mouse"; renderConn(); begin(); };
+  if ($("goPhone")) $("goPhone").onclick = () => { Input.mode = "phone"; if ((d.control === "touch" && !d.cursor) || d.control === "guided") begin(); else startCalibration(); };
+  $("goMouse").onclick = () => { Input.mode = "mouse"; renderConn(); if (d.camera && RC.CamTrack) RC.CamTrack.disable(); begin(); };
   // Camera only: the laptop camera measures the body angle; no phone needed.
   if ($("goCam")) $("goCam").onclick = () => { Input.mode = "mouse"; renderConn(); RC.CamTrack.enable(); begin(); };
   const sc = $("setScene");
@@ -216,7 +217,7 @@ function record(completed) {
   const a = analyze(Game.rec, inst.reps());
   const own = inst.stats();
   const entry = {
-    at: new Date().toISOString(), id: def.id, name: def.name, movement: def.movement, side: S.side, targetDeg: S.amp,
+    at: new Date().toISOString(), id: def.id, name: def.name, movement: def.movement, side: S.side, targetDeg: def.levelDeg ? def.levelDeg[S.level] : S.amp,
     reps: inst.reps(), goal: inst.goal(), level: S.level, targetReps: S.reps, durationS: S.durationS,
     seconds: Math.round((performance.now() - Game.t0) / 1000), input: Input.mode,
     pitch: a.pitch, roll: a.roll, peaksPerRep: a.peaksPerRep, activeS: Math.round(a.activeS),
@@ -224,6 +225,7 @@ function record(completed) {
   };
   // Camera tracking (js/camtrack.js): a compact summary, plus readable lines in the session's extra list.
   const cam = RC.CamTrack && RC.CamTrack.active() ? RC.CamTrack.summary() : null;
+  if (cam && RC.CamTrack.kindOf(def)) entry.input = "camera"; // the measured body angle drove the game
   if (cam) { entry.cam = cam; entry.extra = entry.extra.concat(RC.CamTrack.extraLines(cam)); }
   const db = RC.db, P = RC.plan, pid = db.activePatientId(), key = P.dateKey(new Date());
   Object.assign(entry, { patientId: pid, completed });
@@ -248,12 +250,12 @@ function finish() {
     ["Repetitions", `${entry.reps} / ${entry.goal}`],
     ["Time", fmtTime(entry.seconds)],
     ...own,
-    ["Pitch range", fmtR(a.pitch)],
-    ["Roll range", fmtR(a.roll)],
+    [def.camera ? "Elbow bend range" : "Pitch range", fmtR(a.pitch)],
+    ...(def.camera ? [] : [["Roll range", fmtR(a.roll)]]),
     ["Speed peaks per rep (smoothness)", a.peaksPerRep == null ? "–" : String(a.peaksPerRep)],
   ];
   $("sheet").innerHTML = `
-    <span class="eyebrow">Session complete · ${entry.input === "mouse" ? "mouse mode" : "phone"}</span>
+    <span class="eyebrow">Session complete · ${{ mouse: "mouse mode", camera: "camera" }[entry.input] || "phone"}</span>
     <h2>${def.name}: ${entry.reps} repetitions in ${fmtTime(entry.seconds)}</h2>
     <div class="feel" role="group" aria-labelledby="feelQ">
       <h3 id="feelQ">How did that feel?</h3>

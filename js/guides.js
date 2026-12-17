@@ -39,8 +39,8 @@ G.reach = { unit: "window",
   tip: "Move from your shoulder, not just your wrist." };
 G.cupmouth = { unit: "sip",
   goal: "Lift the hot cocoa to your mouth for a sip. Then put it back down.",
-  ready: "Sit at a table. Rest your arm on the table.",
-  steps: ["Hold the phone <b>standing up</b> in your fist, like a mug.", "<b>Bend your elbow.</b> Bring the phone up to your mouth.", "Tip it toward you a little, like a sip.", "<b>Hold it there</b> until the green bar is full.", "<b>Put it back down</b> on the table slowly."],
+  ready: "Sit at a table. Rest your arm on the table. Hold a light, empty cup, or make a fist.",
+  steps: ["<b>Rest your arm</b> on the table. Let the camera see your whole arm.", "<b>Bend your elbow.</b> Bring the cup up to your mouth.", "<b>Hold it there</b> until the green bar is full.", "<b>Put it back down</b> on the table slowly."],
   rep: "Up to your mouth, hold, back down.",
   tip: "Sit back in the chair. Bring the cup to you." };
 G.push = { unit: "push",

@@ -9,12 +9,14 @@ const { $, esc } = RC;
 const P = RC.plan;
 const BRAIN = new Set(["scanning", "attention", "memory", "reasoning", "language"]);
 const ICON = {
+  camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="11" rx="2.5"/><path d="M16 11l5-3v9l-5-3z"/></svg>',
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
   touch: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M4.5 12A7.5 7.5 0 0 1 12 4.5"/></svg>',
   guided: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
 };
 const CONTROL = { tilt: ["phone", "Phone motion"], accel: ["phone", "Phone motion"], touch: ["touch", "Touch"], guided: ["guided", "Follow along"] };
+const controlOf = (d) => (d.camera ? ["camera", "Camera"] : CONTROL[d.control] || CONTROL.tilt);
 // "How you play" filter: phone motion covers both tilt and acceleration exercises.
 const KINDS = [["motion", "Phone motion"], ["touch", "Touch"], ["guided", "Follow along"]];
 const kindOf = (d) => (d.control === "touch" ? "touch" : d.control === "guided" ? "guided" : "motion");
@@ -118,7 +120,7 @@ function renderLibrary(S) {
   const groups = sections.filter(([id]) => filter === "all" || filter === id)
     .map(([id, name]) => [id, name, shown.filter((d) => d.section === id && (kind === "all" || kindOf(d) === kind))]).filter((g) => g[2].length);
   const tile = (d) => {
-    const [icon, label] = CONTROL[d.control] || CONTROL.tilt, locked = isLocked(d, pt);
+    const [icon, label] = controlOf(d), locked = isLocked(d, pt);
     const tag = todayIds.has(d.id) ? `<span class="tile-tag${todayIds.get(d.id) ? " done" : ""}">${todayIds.get(d.id) ? "✓ Today" : "Today"}</span>` : "";
     return `<button class="tile${BRAIN.has(d.section) ? " brain" : ""}" data-id="${esc(d.id)}" aria-disabled="${locked}">
       <span class="tile-art">${RC.kit.art(d.id) || `<canvas data-glyph="${esc(d.id)}"></canvas>`}</span>
@@ -160,7 +162,7 @@ function renderToday(S) {
   const tile = (it) => {
     const d = it.def;
     if (!d) return `<div class="tile na" aria-disabled="true"><span class="tile-name">Not available in this version</span></div>`;
-    const [icon, label] = CONTROL[d.control] || CONTROL.tilt, locked = it.locked;
+    const [icon, label] = controlOf(d), locked = it.locked;
     return `<button class="tile today-tile${BRAIN.has(d.section) ? " brain" : ""}${it.done ? " is-done" : ""}" data-id="${esc(d.id)}" aria-disabled="${locked}">
       <span class="tile-art">${RC.kit.art(d.id) || `<canvas data-glyph="${esc(d.id)}"></canvas>`}</span>
       <span class="tile-name">${esc(d.name)}</span>

@@ -123,3 +123,20 @@ test("rom summary", () => {
   assert.deepEqual(B.rom([10, null, 50, 30]), { min: 10, max: 50, span: 40, n: 3 });
   assert.equal(B.rom([null]), null);
 });
+
+test("ArmPicker follows the moving arm and ignores a bent arm at rest", () => {
+  const { ArmPicker } = require("../js/bodypose.js");
+  const bend = (t) => 90 + 20 * (1 - Math.cos(t * 2)); // 90 to 130 and back
+  const run = (p, l, r, from, to) => { let o; for (let t = from; t < to; t += 0.1) o = p.pick(l(t), r(t), t); return o; };
+  // affected right arm drinks while the left rests, more bent: stay on the right
+  assert.equal(run(new ArmPicker("right"), () => 120, bend, 0, 8).side, "r");
+  // a long still hold at the mouth does not hand over to the other arm
+  const p = new ArmPicker("right"); run(p, () => 95, bend, 0, 3);
+  assert.equal(run(p, () => 95, () => 130, 3, 12).side, "r");
+  // the other arm does the exercise: follow it
+  assert.equal(run(new ArmPicker("right"), bend, () => 92, 0, 4).side, "l");
+  // a short dropout keeps the arm (no reading); a long one changes over
+  const q = new ArmPicker("right"); q.pick(90, 90, 0);
+  assert.deepEqual(q.pick(90, null, 0.5), { side: "r", v: null });
+  assert.equal(q.pick(90, null, 1.2).side, "l");
+});

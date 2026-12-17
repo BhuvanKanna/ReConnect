@@ -127,9 +127,12 @@ function SideRaise(S) {
 }
 
 // ---- Cup to Mouth: elbow flexion, lifting a cup to drink and holding
+const CUP_BEND = { 1: 115, 2: 122, 3: 130 }; // elbow bend to reach at each level, degrees
 function CupToMouth(S) {
   return Reach(S, {
     signal: (a) => a.pitch, target: (S) => Math.min(S.amp * 1.5, 55), rest: (S) => S.amp * 0.4, hold: 1.5, label: "Elbow bend",
+    // Camera: real elbow flexion. Forearm on the table is about 90, hand at the mouth about 130.
+    body: { key: "elbow", zero: 85, rest: 100, target: (S) => CUP_BEND[S.level] || CUP_BEND[2] },
     title: "Bring the cup to your mouth", restTitle: "Lower the cup to the table", restText: "Rest your forearm, then lift again.",
     draw: (g, W, H, o) => {
       const x = W * 0.36, top = 190, bottom = H - 90, y = lerp(bottom, top, clamp(o.val / Math.max(1, o.target), 0, 1.05));
@@ -263,7 +266,7 @@ const ARM = [
   { id: "reach", name: "Reach Targets", movement: "Diagonal reach · aiming", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Point it at the screen and move your whole arm to steer.",
     desc: "Reach toward the lit circle on a 3×3 board and hold still on it.", source: "GRASP target board; FitMi diagonal reach.",
     make: (S) => in3D(ReachTargets(S), "reach") },
-  { id: "cupmouth", name: "Cup to Mouth", movement: "Elbow flexion · drinking", control: "tilt", pose: "upright", mount: "Hold the phone upright in your fist, top edge up, screen facing you. Rest your forearm on the table.",
+  { id: "cupmouth", name: "Cup to Mouth", movement: "Elbow flexion · drinking", control: "tilt", camera: true, levelDeg: CUP_BEND, mount: "Sit so the camera sees your shoulder, elbow and hand. Turn a little so your cup arm is closest to it.",
     desc: "Lift the cup to your mouth, hold for a sip, then lower it.", source: "mRehab Sip from Mug; FitMi bicep curl.",
     make: (S) => in3D(CupToMouth(S), "cupmouth") },
   { id: "push", name: "Push Away", movement: "Elbow extension · forward push", control: "accel", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up.",

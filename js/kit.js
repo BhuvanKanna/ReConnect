@@ -44,7 +44,7 @@ function drawGonio(g, cx, cy, R, deg, target, label) {
   g.save();
   g.fillStyle = alpha(T.surface, 0.85); g.beginPath(); g.arc(cx, cy, R + 14, Math.PI, TAU); g.fill();
   // 0° at left horizontal, 90° straight up, 180° at right: use 0..90 across the left half to top
-  const ang = (d) => Math.PI + clamp(d, -10, 120) / 180 * Math.PI;
+  const ang = (d) => Math.PI + clamp(d, -10, 150) / 180 * Math.PI;
   g.lineWidth = 1.5; g.strokeStyle = T.muted;
   for (let d = 0; d <= 120; d += 15) {
     const A = ang(d); g.beginPath(); g.moveTo(cx + Math.cos(A) * (R - (d % 45 ? 6 : 12)), cy + Math.sin(A) * (R - (d % 45 ? 6 : 12))); g.lineTo(cx + Math.cos(A) * R, cy + Math.sin(A) * R); g.stroke();
@@ -209,30 +209,44 @@ function dots(g, W, n, done, y = 122) {
 // spec: { signal(a) -> number, target(S), rest(S), hold, label, title, cue, gauge }
 function Reach(S, spec) {
   const G = base(S, S.reps), tgt = () => spec.target(S);
-  const rc = RepCounter({ target: tgt(), rest: spec.rest(S), hold: spec.hold || 1, reps: S.reps });
-  let val = 0;
+  let rc = RepCounter({ target: tgt(), rest: spec.rest(S), hold: spec.hold || 1, reps: S.reps });
+  let val = 0, zero = 0, onBody = false, lost = false;
+  // spec.body { key, zero, rest, target(S) }: with the camera on, a[key] is the measured body angle in real degrees
+  // and has its own rest and target. The counter runs on degrees above `zero`; the patient sees the real angle.
+  const camOn = () => !!(spec.body && root.RC.CamTrack && root.RC.CamTrack.driving());
+  function useBody(on) {
+    const b = spec.body;
+    onBody = on; zero = on ? b.zero : 0; val = 0;
+    rc = RepCounter({ target: on ? b.target(S) - b.zero : tgt(), rest: on ? b.rest - b.zero : spec.rest(S), hold: spec.hold || 1, reps: S.reps });
+  }
   G.update = function (dt, a) {
-    val = spec.signal(a);
+    if (spec.body) {
+      if (camOn() !== onBody) useBody(!onBody);
+      lost = onBody && a[spec.body.key] == null;
+      if (lost) return; // starting up or out of view: wait, and never count the mouse or phone instead
+    }
+    val = onBody ? a[spec.body.key] - zero : spec.signal(a);
     const before = rc.state;
     if (spec.valid && rc.state === "move" && !spec.valid(a)) rc.holdT = 0;
     if (rc.update(dt, val) === "rep") { this._reps++; this.events.push("success"); }
     if (before === "return" && rc.state === "rest" && this._reps >= S.reps) this.done = true;
   };
   G.status = function () {
+    if (lost) return { title: "Show the camera your arm", text: "It needs to see your shoulder, elbow and hand.", tone: "warn" };
     if (rc.state === "rest") return { title: spec.restTitle || "Back to rest", text: spec.restText || "Relax to start the next one." };
-    if (rc.state === "move") return rc.holdT > 0.05 ? { title: "Hold it there", text: `${Math.max(0, (spec.hold || 1) - rc.holdT).toFixed(1)} s`, tone: "good" } : { title: spec.title, text: spec.cue || `Target ${Math.round(Math.abs(rc.target))}°` };
+    if (rc.state === "move") return rc.holdT > 0.05 ? { title: "Hold it there", text: `${Math.max(0, (spec.hold || 1) - rc.holdT).toFixed(1)} s`, tone: "good" } : { title: spec.title, text: spec.cue || `Target ${Math.round(Math.abs(rc.target) + zero)}°` };
     return { title: "Good. Back to rest.", text: `${this._reps} of ${S.reps} done`, tone: "good" };
   };
-  const best = () => (rc.peaks.length ? Math.round(Math.max(...rc.peaks.map(Math.abs))) : null);
-  G.stats = () => [["Best", best() == null ? "–" : `${best()}°`], ["Average", rc.peaks.length ? `${Math.round(rc.peaks.reduce((s, x) => s + Math.abs(x), 0) / rc.peaks.length)}°` : "–"]].concat(spec.stats ? spec.stats() : []);
-  G.debug = () => ({ state: rc.state, target: rc.target, val });
+  const best = () => (rc.peaks.length ? Math.round(Math.max(...rc.peaks.map(Math.abs)) + zero) : null);
+  G.stats = () => [["Best", best() == null ? "–" : `${best()}°`], ["Average", rc.peaks.length ? `${Math.round(rc.peaks.reduce((s, x) => s + Math.abs(x), 0) / rc.peaks.length + zero)}°` : "–"]].concat(spec.stats ? spec.stats() : []);
+  G.debug = () => ({ state: rc.state, target: rc.target + zero, val: val + zero, body: onBody });
   // What a 3D scene needs to draw this exercise (see js/play3d.js). u: share of the way to the target.
   G.view = () => ({ type: "reach", val, target: rc.target, u: Math.max(0, (rc.target < 0 ? -val : val) / Math.max(1, Math.abs(rc.target))), prog: rc.progress(), state: rc.state, reps: G._reps, goal: S.reps });
   G.draw = function (g, W, H, a, t) {
     bg(g, W, H);
     dots(g, W, S.reps, this._reps);
     spec.draw(g, W, H, { val, target: rc.target, prog: rc.progress(), state: rc.state, a, t });
-    if (spec.gauge !== false) drawGonio(g, W - 200, H - 24, Math.min(100, W * 0.11), Math.abs(val), Math.abs(rc.target), spec.label);
+    if (spec.gauge !== false) drawGonio(g, W - 200, H - 24, Math.min(100, W * 0.11), onBody ? val + zero : Math.abs(val), Math.abs(rc.target) + zero, spec.label);
   };
   return G;
 }

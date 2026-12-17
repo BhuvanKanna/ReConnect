@@ -70,6 +70,7 @@ function side(p) {
   const ph = p.ph;
   if (ph === "hand") s += phoneBar(add(Hd, dirSide(p.el), 9), 90 - p.el + (p.pa || 0));
   if (ph === "handUp") s += phoneBar(add(Hd, P(0, -9)), -90 + (p.pa || 0), 24, 1);
+  if (ph === "cup") { const c = add(Hd, P(0, -8)); s += `<path d="M${f1(c.x + 6)} ${f1(c.y - 4)}q7 4 0 9" fill="none" stroke="#e84a5a" stroke-width="2.5"/><rect x="${f1(c.x - 6)}" y="${f1(c.y - 8)}" width="12" height="16" rx="2.5" fill="#e84a5a"/>`; } // camera exercises: a cup, no phone
   if (ph === "chest") s += phoneBar(add(add(H, up, 32), P(Math.cos(p.tr * D), Math.sin(p.tr * D)), 14), p.tr - 90, 24, 1);
   if (ph === "head") s += phoneBar(add(head, P(Math.sin(hd * D), -Math.cos(hd * D)), 16), hd, 26);
   if (ph === "thigh") s += phoneBar(add(add(H, dirSide(p.th), 30), dirSide(p.th - 90), 10), 90 - p.th, 22);
@@ -271,7 +272,7 @@ const ART = {
   lift: { v: "side", a: seated({ sh: 28, el: 90, ph: "hand" }), b: seated({ sh: 150, el: 150, ph: "hand" }), arrow: orbit("sh", "hand", 18), props: deskAt("elbow") },
   sideraise: { v: "front", a: sitF({ ra: 4, ph: "hand" }), b: sitF({ ra: 88, ph: "hand" }), arrow: orbit("sr", "hand", 14) },
   reach: { t: ["Point at the screen", "Point up, down, left, right"], v: "side", a: seated({ sh: 88, el: 90, ph: "hand" }), b: seated({ sh: 88, el: 90, ph: "hand" }), arrow: (A) => burst(add(A.pts.hand, P(16, 0)), 22, 16), props: chair },
-  cupmouth: { v: "side", a: seated({ sh: 12, el: 90, ph: "handUp" }), b: seated({ sh: 30, el: 168, ph: "handUp" }), arrow: orbit("elbow", "hand", 22), props: deskAt("elbow") },
+  cupmouth: { v: "side", a: seated({ sh: 12, el: 90, ph: "cup" }), b: seated({ sh: 30, el: 168, ph: "cup" }), arrow: orbit("elbow", "hand", 22), props: deskAt("elbow") },
   push: { v: "side", a: seated({ sh: -12, el: 115, ph: "hand" }), b: seated({ sh: 86, el: 88, ph: "hand" }), arrow: (A, B) => arc(add(A.pts.hand, P(4, 18)), add(B.pts.hand, P(10, 18)), 0, false, 0), props: chair },
   trace: { t: ["Point at the screen", "Draw the shape"], v: "side", a: seated({ sh: 88, el: 92, ph: "hand" }), b: seated({ sh: 88, el: 92, ph: "hand" }), arrow: (A) => circleArrow(add(A.pts.hand, P(22, 0)), 24), props: chair },
   gate: { v: "top", a: { arm: 0, elbow: true }, b: { arm: 65, elbow: true }, arrow: orbit("base", "hand", 14) },

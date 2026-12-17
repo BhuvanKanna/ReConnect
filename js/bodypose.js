@@ -92,6 +92,22 @@ function jointAngles(lm) {
   return out;
 }
 
+// Which arm is exercising, from the two elbow bends. Starts on the patient's affected side, and changes to the
+// other arm only when that one is clearly moving while this one is still, or this one can't be seen for a second.
+class ArmPicker {
+  constructor(side) { this.side = side === "left" ? "l" : "r"; this.h = []; this.seenAt = null; }
+  // l, r: degrees or null; t: seconds. Returns { side: "l" | "r", v } (v null while that arm is hidden).
+  pick(l, r, t) {
+    const now = { l, r }, last = this.h[this.h.length - 1];
+    if (!last || t > last.t) { this.h.push({ t, l, r }); while (t - this.h[0].t > 4) this.h.shift(); }
+    if (this.seenAt == null || now[this.side] != null) this.seenAt = t;
+    const other = this.side === "l" ? "r" : "l";
+    const range = (k) => { const v = this.h.map((x) => x[k]).filter((x) => x != null); return v.length > 2 ? Math.max(...v) - Math.min(...v) : 0; };
+    if (now[other] != null && (t - this.seenAt > 1 || (range(other) > 25 && range(this.side) < 10))) { this.side = other; this.seenAt = t; }
+    return { side: this.side, v: now[this.side] };
+  }
+}
+
 // ---- One Euro filter (Casiez et al.): smooth when still, responsive when moving.
 class OneEuro {
   constructor(minCutoff = 1.2, beta = 0.05, dCutoff = 1) { this.mc = minCutoff; this.beta = beta; this.dc = dCutoff; this.x = null; this.dx = 0; this.t = null; }
@@ -245,7 +261,7 @@ function rom(values) {
   return { min, max, span: max - min, n: v.length };
 }
 
-const api = { LM, BONES, BODY_POINTS, JOINTS, angle3, jointAngles, OneEuro, PoseSmoother, SyncLog, interp, zscore, rom, MIN_VIS };
+const api = { LM, BONES, BODY_POINTS, JOINTS, angle3, jointAngles, ArmPicker, OneEuro, PoseSmoother, SyncLog, interp, zscore, rom, MIN_VIS };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else (root.RC = root.RC || {}).Body = api;
 })(typeof self !== "undefined" ? self : this);
