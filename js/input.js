@@ -13,8 +13,10 @@ const Input = {
 const Orient = RC.Orient;
 const rawQuat = () => Orient.quat(Input.raw.a, Input.raw.b, Input.raw.g);
 // Before calibration, angles are measured from the phone lying flat.
-const restFrame = () => Input.frame || Orient.frame(Orient.quat(Input.raw.a, 0, 0));
-function setRest(flip) { Input.frame = Orient.frame(Input.q, flip); }
+const restFrame = () => Input.frame || Orient.frame(Orient.quat(Input.raw.a, 0, 0), null, true);
+// Pitch and roll are absolute (measured against gravity); only the hold (flat, upright, on edge) is taken
+// from the phone's current position. No "center" to set.
+function setRest(flip) { Input.frame = Orient.frame(Input.q, flip, true); }
 function wrap180(d) { return ((d + 540) % 360) - 180; }
 function angles() {
   if (Input.mode === "phone") {

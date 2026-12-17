@@ -41,16 +41,44 @@ async function makeLandmarker(model) {
   });
   try { const l = await make("GPU"); Cam.delegate = "GPU"; return l; } catch (_) { Cam.delegate = "CPU"; return make("CPU"); }
 }
+// Preferred: a worker runs the model so the game's frames are never blocked. Falls back to the main thread
+// where workers can't run it.
+function initWorker(model) {
+  return new Promise((resolve, reject) => {
+    if (!Cam.worker) {
+      Cam.worker = new Worker(abs("js/pose-worker.js"));
+      Cam.worker.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === "result") { Cam._busy = false; Cam._took = m.took; handle(m.landmarks, m.world, m.t); }
+        else if (m.type === "ready" || m.type === "error") { const r = Cam._pending; Cam._pending = null; if (r) (m.type === "ready" ? r.resolve(m) : r.reject(new Error(m.message))); }
+      };
+      Cam.worker.onerror = (e) => { const r = Cam._pending; Cam._pending = null; if (r) r.reject(new Error(e.message || "worker failed")); };
+    }
+    Cam._pending = { resolve, reject };
+    Cam.worker.postMessage({ type: "init", name: model, model: abs(MODELS[model] || MODELS.full), wasm: abs("vendor/mediapipe/wasm"), bundle: abs("vendor/mediapipe/vision_bundle.cjs") });
+  });
+}
 async function useModel(model) {
+  Cam._graceUntil = performance.now() + 30000; // until it's loaded; reset to a few seconds after below
+  try { await useModelInner(model); } finally { Cam._graceUntil = performance.now() + 5000; }
+}
+async function useModelInner(model) {
+  if (Cam.mode !== "main" && typeof Worker !== "undefined" && typeof createImageBitmap === "function") {
+    if (Cam.model === model && Cam.mode === "worker") return;
+    try { const r = await initWorker(model); Cam.model = model; Cam.mode = "worker"; Cam.delegate = r.delegate; return; }
+    catch (e) { console.warn("pose worker unavailable, using the main thread:", e); if (Cam.worker) { Cam.worker.terminate(); Cam.worker = null; } Cam.mode = "main"; }
+  }
   if (Cam.landmarker && Cam.model === model) return;
   const old = Cam.landmarker;
-  Cam.landmarker = await makeLandmarker(model); Cam.model = model;
+  Cam.landmarker = await makeLandmarker(model); Cam.model = model; Cam.mode = "main";
   if (old) { try { old.close(); } catch (_) {} }
 }
 
 async function start(opts = {}) {
   if (Cam.running) await stop();
-  Cam.opts = Object.assign({ model: "heavy", mirror: true, width: 1280, height: 720, smooth: true, labels: true, deviceId: null, autoStepDown: true }, opts);
+  // maxHz: pose readings per second. 15 is plenty next to the phone's 50 a second, and leaves the GPU to the game.
+  Cam.opts = Object.assign({ model: "heavy", mirror: true, width: 1280, height: 720, smooth: true, labels: true, deviceId: null, autoStepDown: true, maxHz: 15, guardFps: 40 }, opts);
+  Cam.maxHz = Cam.opts.maxHz;
   Cam.video = opts.video; Cam.canvas = opts.canvas;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("This browser has no camera access (needs https).");
   Cam.stream = await navigator.mediaDevices.getUserMedia({
@@ -73,17 +101,50 @@ async function stop() {
   if (Cam._vfc && Cam.video && Cam.video.cancelVideoFrameCallback) Cam.video.cancelVideoFrameCallback(Cam._vfc);
   Cam._raf = Cam._vfc = 0;
   if (Cam.stream) Cam.stream.getTracks().forEach((t) => t.stop());
-  Cam.stream = null; Cam.last = null;
+  Cam.stream = null; Cam.last = null; Cam._busy = false;
   if (Cam.video) Cam.video.srcObject = null;
   if (Cam.canvas) { const g = Cam.canvas.getContext("2d"); g.clearRect(0, 0, Cam.canvas.width, Cam.canvas.height); }
 }
 
+// The game comes first: count the page's animation frames, and if they fall below guardFps for 3 seconds in a
+// row, make the camera lighter (heavy -> full -> lite model, then fewer readings a second).
+function guard() {
+  let n = 0, t0 = performance.now(), low = 0;
+  const f = (now) => {
+    if (!Cam.running) return;
+    n++;
+    if (now - t0 >= 1000) {
+      const fps = (n * 1000) / (now - t0); Cam.pageFps = fps; n = 0; t0 = now;
+      // not while a model is loading or just loaded (the first seconds are always slow)
+      low = fps < Cam.opts.guardFps && !document.hidden && now > (Cam._graceUntil || 0) ? low + 1 : 0;
+      if (low >= 3 && Cam.opts.autoStepDown && !Cam._stepping) {
+        low = 0;
+        if (STEP_DOWN[Cam.model]) { Cam._stepping = true; useModel(STEP_DOWN[Cam.model]).then(resetFilters).finally(() => (Cam._stepping = false)); }
+        else if (Cam.maxHz > 8) Cam.maxHz = Math.max(8, Math.round(Cam.maxHz * 0.66));
+      }
+    }
+    requestAnimationFrame(f);
+  };
+  requestAnimationFrame(f);
+}
+
 function loop() {
+  guard();
   const v = Cam.video;
   const schedule = () => { if (v.requestVideoFrameCallback) Cam._vfc = v.requestVideoFrameCallback(tick); else Cam._raf = requestAnimationFrame(tick); };
   const tick = (now) => {
     if (!Cam.running) return;
-    if (v.readyState >= 2 && v.currentTime !== Cam._lastDetect) { Cam._lastDetect = v.currentTime; process(typeof now === "number" ? now : performance.now()); }
+    if (v.readyState >= 2 && v.currentTime !== Cam._lastDetect) {
+      const t = typeof now === "number" ? now : performance.now();
+      if (Cam.mode === "worker") {
+        if (!Cam._busy && t - (Cam._lastSent || 0) >= 1000 / Cam.maxHz - 4) { // one frame in flight; at most maxHz a second
+          Cam._lastSent = t;
+          Cam._busy = true; Cam._lastDetect = v.currentTime;
+          createImageBitmap(v).then((bitmap) => { if (!Cam.running || !Cam.worker) { bitmap.close(); Cam._busy = false; return; } Cam.worker.postMessage({ type: "frame", bitmap, t: t / 1000, ts: performance.now() }, [bitmap]); })
+            .catch(() => { Cam._busy = false; });
+        }
+      } else if (t - (Cam._lastSent || 0) >= 1000 / Cam.maxHz - 4) { Cam._lastSent = t; Cam._lastDetect = v.currentTime; process(t); }
+    }
     schedule();
   };
   schedule();
@@ -100,26 +161,31 @@ function steadyVis(pts) {
 }
 
 function process(nowMs) {
-  const v = Cam.video;
   let res;
   const t0 = performance.now();
-  try { res = Cam.landmarker.detectForVideo(v, t0); } catch (e) { console.warn("pose:", e); return; }
-  const took = performance.now() - t0;
-  const t = nowMs / 1000;
+  try { res = Cam.landmarker.detectForVideo(Cam.video, t0); } catch (e) { console.warn("pose:", e); return; }
+  Cam._took = performance.now() - t0;
+  handle(res && res.landmarks && res.landmarks[0], res && res.worldLandmarks && res.worldLandmarks[0], nowMs / 1000);
+}
+
+// One detection result (from the worker or the main thread). t: seconds, when the frame was captured.
+function handle(L, Wd, t) {
+  if (!Cam.running) return;
+  const v = Cam.video, took = Cam._took || 0;
   if (!Cam._fpsT) Cam._fpsT = t;
   Cam._fpsN++;
   if (t - Cam._fpsT >= 1) {
     Cam.fps = Cam._fpsN / (t - Cam._fpsT); Cam._fpsN = 0; Cam._fpsT = t;
     // Too slow for this computer: step down a model after 4 slow seconds in a row.
-    Cam._slow = Cam.fps < 12 || took > 70 ? Cam._slow + 1 : 0;
+    Cam._slow = took > 80 && performance.now() > (Cam._graceUntil || 0) ? Cam._slow + 1 : 0; // the model itself is too slow here
     if (Cam._slow >= 4 && Cam.opts.autoStepDown && STEP_DOWN[Cam.model]) { Cam._slow = 0; useModel(STEP_DOWN[Cam.model]).then(resetFilters); }
   }
 
   let frame = null;
-  if (res && res.landmarks && res.landmarks[0] && res.worldLandmarks && res.worldLandmarks[0]) {
-    const vis = steadyVis(res.landmarks[0]);
-    let lm = res.landmarks[0].map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: vis[i] }));
-    let world = res.worldLandmarks[0].map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: vis[i] }));
+  if (L && Wd) {
+    const vis = steadyVis(L);
+    let lm = L.map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: vis[i] }));
+    let world = Wd.map((p, i) => ({ x: p.x, y: p.y, z: p.z, v: vis[i] }));
     if (Cam.opts.smooth) { lm = Cam.smooth2d.apply(lm, t); world = Cam.smooth3d.apply(world, t); }
     const W = v.videoWidth || 16, H = v.videoHeight || 9;
     const flat = lm.map((p) => ({ x: p.x * W / H, y: p.y, z: 0, v: p.v }));

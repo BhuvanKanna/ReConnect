@@ -127,6 +127,7 @@ function renderSetup(opts = {}) {
     ${setupControls()}
     <div class="actions">
       <button class="btn amber" id="goPhone" ${phoneReady ? "" : "disabled"}>Start with phone</button>
+      ${RC.CamTrack && RC.CamTrack.kindOf(d) ? '<button class="btn" id="goCam">Start with camera</button>' : ""}
       <button class="btn alt" id="goMouse">${phoneReady ? "Use mouse instead" : "Start in mouse mode"}</button>
     </div>
     ${phoneReady ? "" : `<p class="note">${Link.hosted ? "Tap the phone button at the top right and scan the QR code to connect your phone." : "Mouse mode: move the pointer over the stage (or use the arrow keys). Up means raise or tip the top edge up."}</p>`}`;
@@ -140,6 +141,8 @@ function renderSetup(opts = {}) {
   // Touch and guided exercises use the phone as a tap pad, so there is no tilt to calibrate.
   $("goPhone").onclick = () => { Input.mode = "phone"; if ((d.control === "touch" && !d.cursor) || d.control === "guided") begin(); else startCalibration(); };
   $("goMouse").onclick = () => { Input.mode = "mouse"; renderConn(); begin(); };
+  // Camera only: the laptop camera measures the body angle; no phone needed.
+  if ($("goCam")) $("goCam").onclick = () => { Input.mode = "mouse"; renderConn(); RC.CamTrack.enable(); begin(); };
   const sc = $("setScene");
   if (sc) sc.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-s]"); if (!b) return;
@@ -155,22 +158,13 @@ function renderSetup(opts = {}) {
   }));
 }
 
+// Angles are absolute (against gravity), so there's no resting position to capture: read the phone's current
+// hold (flat, upright, on edge) and start.
 function startCalibration() {
   Game.state = "calibrate"; pushStatus(true); stageWrap.classList.remove("briefing");
-  RC.voice.stop(); if (settings.voice) RC.voice.say("Rest in your starting position and hold still.");
-  let n = 3; const samples = [];
-  $("sheet").innerHTML = `<span class="eyebrow">Calibrating</span><h2>Rest in your starting position and hold still</h2>${RC.poses.svg(RC.poses.poseOf(Game.current.def))}<div class="count num" id="cnt">3</div><p class="muted">This sets the zero point, so every target is measured from where your arm is comfortable.</p>`;
-  const iv = setInterval(() => {
-    samples.push(Input.q);
-    if (samples.length % 10 === 0) { n--; const el = $("cnt"); if (el) el.textContent = Math.max(n, 1); chime("tick"); }
-    if (samples.length >= 30) {
-      clearInterval(iv);
-      Input.q = RC.Orient.average(samples.slice(-12));
-      RC.setRest(RC.poseFlip(Game.current.def));
-      sendPhone({ type: "calibrated" });
-      begin();
-    }
-  }, 100);
+  RC.setRest(RC.poseFlip(Game.current.def));
+  sendPhone({ type: "calibrated" });
+  begin();
 }
 
 function begin() {
@@ -321,7 +315,12 @@ function frame(now) {
     $("gP").textContent = (a.pitch >= 0 ? "+" : "") + Math.round(a.pitch) + "°";
     $("gR").textContent = (a.roll >= 0 ? "+" : "") + Math.round(a.roll) + "°";
     if (Game.state === "play" && Game.inst) {
-      const ai = forExercise(a);
+      // With the camera on, the measured body angle (camera + phone) drives the game where the exercise is a
+      // body movement the camera can see (js/camtrack.js decides); otherwise the phone's own angles do.
+      const body = RC.CamTrack ? RC.CamTrack.input(Game.current.def) : null;
+      const ai = body ? Object.assign({}, forExercise(a), body.angles) : forExercise(a);
+      $("gP").textContent = (ai.pitch >= 0 ? "+" : "") + Math.round(ai.pitch) + "°";
+      $("gR").textContent = (ai.roll >= 0 ? "+" : "") + Math.round(ai.roll) + "°";
       Game.inst.update(dt, ai);
       Game.rec.push({ t: (now - Game.t0) / 1000, p: ai.pitch, r: ai.roll });
       if (Game.rec.length > 40000) Game.rec.splice(0, 1000);
@@ -350,7 +349,8 @@ function forExercise(a) {
 function draw(a, now) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.clearRect(0, 0, W, H);
-  if (Game.inst && (Game.state === "play" || Game.state === "paused" || Game.state === "results")) Game.inst.draw(g, W, H, forExercise(a), now / 1000);
+  const body = Game.state === "play" && RC.CamTrack ? RC.CamTrack.input(Game.current && Game.current.def) : null;
+  if (Game.inst && (Game.state === "play" || Game.state === "paused" || Game.state === "results")) Game.inst.draw(g, W, H, body ? Object.assign({}, forExercise(a), body.angles) : forExercise(a), now / 1000);
   else drawIdle(a, now / 1000);
   // live tilt cursor in the corner shows the input is alive (motion exercises only)
   const ctl = Game.current && Game.current.def.control;

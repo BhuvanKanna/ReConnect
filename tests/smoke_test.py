@@ -173,8 +173,8 @@ with sync_playwright() as p:
         missing = con.evaluate("RC.EXERCISES.filter((d) => d.id[0] !== '_' && !(RC.GUIDES[d.id] && RC.GUIDES[d.id].goal && RC.GUIDES[d.id].steps.length >= 3)).map((d) => d.id)")
         check(not missing, f"every exercise has setup instructions in js/guides.js (missing: {missing})")
         con.click("#goPhone")
-        check("Calibrating" in con.inner_text("#sheet"), "tilt-cursor exercises calibrate before starting")
-        con.wait_for_function("window.__mend.Game.state === 'play'", timeout=8000)
+        con.wait_for_function("window.__mend.Game.state === 'play'", timeout=3000)
+        check(True, "tilt-cursor exercises start straight away (angles are absolute, no centering step)")
         con.evaluate("window.__mend.Game.finishNow()")
 
         # ---- phone touch pad, and falling back to the stage when the phone goes away (Review Focus 5)

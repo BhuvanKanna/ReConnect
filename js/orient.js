@@ -47,12 +47,15 @@ function average(qs) {
 
 // The resting pose: which phone axis points most nearly up decides how pitch and roll are read.
 // flip: { roll, pitch } mirrors them, for holds where the screen faces away from the person.
-function frame(q0, flip) {
+// universal: the zero is not where the phone happened to rest but the nearest gravity-aligned position (flat,
+// upright or on its edge), so 0 means truly level/upright and the angles are absolute, not "from your center".
+function frame(q0, flip, universal) {
   const u0 = up(q0), m = u0.map(Math.abs);
   const k = m[2] >= m[0] && m[2] >= m[1] ? "z" : m[1] >= m[0] ? "y" : "x";
   const s = Math.sign(k === "z" ? u0[2] : k === "y" ? u0[1] : u0[0]) || 1;
   const f = { q0, u0, k, s, flipRoll: !!(flip && flip.roll), flipPitch: !!(flip && flip.pitch) };
   f.p0 = pitchOf(u0, f); f.r0 = rollOf(u0, f);
+  if (universal) { f.p0 = Math.round(f.p0 / 90) * 90; f.r0 = Math.round(f.r0 / 90) * 90; f.universal = true; }
   return f;
 }
 function pitchOf(u, f) {

@@ -84,7 +84,7 @@ plans, sessions tagged with `patientId` and `assigned`) is built so that move do
 
 1. Open the site on a computer (Chrome, Edge, Safari or Firefox).
 2. Tap the phone button at the top right and scan the QR code. On the phone, tap **Start motion**; on iPhone, tap **Allow**.
-3. Pick an exercise and press **Start with phone**. Motion exercises calibrate for 3 seconds first; finger and
+3. Pick an exercise and press **Start with phone**. Motion exercises start straight away (angles are absolute, measured against gravity); finger and
    guided exercises turn the phone into a tap pad (a keypad, four finger lanes, or a big Done button).
 
 No phone? Tick **Use the mouse instead of a phone** in the same panel: the pointer stands in for the tilt of the
@@ -124,7 +124,7 @@ app, and [`docs/exercise-catalog.md`](docs/exercise-catalog.md), list the progra
 
 - **Every session:** reps or rounds, time, the settings it was played at, whether it filled an assigned item, and
   how it felt (if the patient answered).
-- **Motion:** pitch and roll range from the calibrated rest position, and speed peaks per repetition (a simplified
+- **Motion:** pitch and roll measured against gravity (absolute: level or upright is 0, there is no "center"), and speed peaks per repetition (a simplified
   version of mRehab's smoothness score). Exercise-specific results such as best lift, sway, taps per second.
 - **Brain exercises:** accuracy, reaction or decision time, and task-specific results (missed on the left vs right
   for scanning, longest span, rule changes found, hints used).
@@ -209,7 +209,7 @@ The whole app is static files, which is why it can run on GitHub Pages.
 
 Messages are small JSON objects:
 
-- phone → computer: `{type:"m", b, g, a, mag, lin}` (tilt, heading, acceleration), `{type:"tap", key}`, `{type:"hb"}` every 2 s, `{type:"bye"}`, `{type:"recenter"}`
+- phone → computer: `{type:"m", t, b, g, a, mag, lin, gr, ag}` (t: phone clock ms; gr: gyroscope deg/s; ag: acceleration with gravity) (tilt, heading, acceleration), `{type:"tap", key}`, `{type:"hb"}` every 2 s, `{type:"bye"}`, `{type:"recenter"}`
 - computer → phone: `{type:"status", …}`, `{type:"pad", layout, labels}`, `{type:"haptic", pattern}`, `{type:"calibrated"}`, `{type:"replaced"}`
 
 The computer treats 6 seconds without a message as a disconnect. A pad exercise then keeps going with on-screen keys.
