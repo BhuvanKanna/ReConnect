@@ -67,6 +67,29 @@ setInterval(() => {
 $("calReset").addEventListener("click", () => cal.reset());
 $("useFusion").addEventListener("change", (e) => { V2.use = e.target.checked; });
 
+// ---------------------------------------------------------------- camera + phone sensor fusion
+const LF = new RC.LimbFusion(), pclock = new Fu.ClockSync();
+const fmtD = (v) => (v == null || !Number.isFinite(v) ? "–" : v.toFixed(1) + "°");
+function telemetry() {
+  const o = LF.out || {};
+  $("tSide").textContent = LF.side ? (LF.side === "l" ? "left hand" : "right hand") : S.phone ? "move the phone to link it" : "phone not connected";
+  $("tFused").textContent = o.ready ? fmtD(o.forearmIncl) : "–";
+  $("tCam").textContent = o.ready ? fmtD(o.forearmInclCam) : "–";
+  $("tPhone").textContent = o.ready ? fmtD(o.forearmInclPhone + o.offset) : "–";
+  $("tElbow").textContent = o.ready ? fmtD(o.elbowFlex) : "–";
+  $("tRot").textContent = o.ready ? fmtD(o.forearmRot) : "–";
+  $("tAgree").textContent = o.agree != null ? "±" + o.agree.toFixed(1) + "°" : "–";
+  $("tLag").textContent = LF.lagR != null ? Math.round(LF.lag * 1000) + " ms" : "–";
+  $("tAxis").textContent = LF.axis ? `${LF.axis} · ${LF.offset.toFixed(1)}°` : "–";
+}
+setInterval(telemetry, 250);
+Cam.decorate = (g, f, X, Y, px) => {
+  const at = LF.phoneAt(f.lm); if (!at) return;
+  const x = X(at), y = Y(at), w = px * 9, h = px * 15;
+  g.fillStyle = "rgba(6,214,160,.25)"; g.strokeStyle = "#06d6a0"; g.lineWidth = px * 1.2;
+  g.beginPath(); g.rect(x - w / 2, y - h / 2, w, h); g.fill(); g.stroke();
+};
+
 // ---------------------------------------------------------------- readout + recording
 const rows = {};
 function buildTable() {
@@ -82,6 +105,7 @@ Cam.onFrame((f0, t) => {
   let f = f0, mode = "cam1";
   if (f0) { const r = fuseNow(f0, t); f = Object.assign({}, f0, { world: r.world, angles: r.angles }); mode = r.mode; f.other = r.other; }
   $("mode").textContent = mode;
+  LF.addCamera(t, f0 ? f0.world : null);
   S.frame = f;
   $("fps").textContent = Cam.fps ? Cam.fps.toFixed(0) + " fps" : "";
   for (const id in rows) {
@@ -90,7 +114,11 @@ Cam.onFrame((f0, t) => {
     if (v != null) { const s = (seen[id] = seen[id] || { min: v, max: v }); s.min = Math.min(s.min, v); s.max = Math.max(s.max, v); rr.textContent = (s.max - s.min).toFixed(0) + "°"; }
   }
   if (S.rec && f) {
-    const row = Object.assign({ fused: mode.startsWith("fused") ? 1 : 0 }, f.angles);
+    const o = LF.out || {};
+    const row = Object.assign({ fused: mode.startsWith("fused") ? 1 : 0 }, f.angles, {
+      phone_hand: LF.side || "", fused_forearm_incl: o.ready ? o.forearmIncl : null, cam_forearm_incl: o.ready ? o.forearmInclCam : null,
+      fused_elbow_flex: o.ready ? o.elbowFlex : null, phone_forearm_rot: o.ready ? o.forearmRot : null, agree_deg: o.agree });
+    for (const j of B.JOINTS) row["2d_" + j.id] = f0.angles2d ? f0.angles2d[j.id] : null;
     for (const j of B.JOINTS) { row["camA_" + j.id] = f0.angles[j.id]; if (f.other) { const b2 = B.jointAngles(f.other)[j.id]; row["camB_" + j.id] = b2; } }
     log.addPose(t, row, f.world); $("recInfo").textContent = `Recording ${((t - S.t0)).toFixed(1)} s · ${log.pose.length} frames · ${log.phone.length} phone samples`; }
 });
@@ -137,6 +165,7 @@ function onPhone(m) {
   if (!S.rest) S.rest = Orient.frame(S.q);
   S.tilt = Orient.angles(S.q, S.rest);
   if (S.rec) log.addPhone(recv, m, S.tilt);
+  LF.addPhone(typeof m.t === "number" ? pclock.update(recv, m.t) : recv, Orient.quat(m.a || 0, m.b, m.g), Array.isArray(m.gr) ? m.gr : null);
   setPhone(true);
   $("pPitch").textContent = S.tilt.pitch.toFixed(0) + "°"; $("pRoll").textContent = S.tilt.roll.toFixed(0) + "°"; $("pYaw").textContent = S.tilt.yaw.toFixed(0) + "°";
 }
@@ -155,7 +184,7 @@ function pair() {
   const code = store.get("mend.lab6") || String(Math.floor(100000 + Math.random() * 900000));
   store.set("mend.lab6", code);
   $("pCode").textContent = code;
-  const url = new URL("phone.html", location.href).href.split("#")[0] + "?c=" + code + "&role=camera";
+  const url = new URL("phone.html", location.href).href.split("#")[0] + "?c=" + code;
   $("pUrl").textContent = url;
   if (window.qrcode) { const qr = window.qrcode(0, "M"); qr.addData(url); qr.make(); $("qrBox").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
   const RELAY = window.MEND_RELAY_URL || "";
@@ -173,5 +202,5 @@ function pair() {
 }
 pair();
 window.addEventListener("beforeunload", () => { try { relay && relay.close(); } catch (_) {} try { peer && peer.destroy(); } catch (_) {} });
-window.CamLab = { log, S, V2, cal, buf, onPhonePose };
+window.CamLab = { log, S, V2, cal, buf, onPhonePose, LF };
 })();

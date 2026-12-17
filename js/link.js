@@ -52,6 +52,7 @@ function onPhoneMessage(m) {
     if (typeof m.a === "number") Input.raw.a = m.a;
     if (typeof m.mag === "number") { Input.raw.mag = m.mag; Input.raw.lin = m.lin !== false; }
     if (!Input.phone) setPhone(true);
+    if (RC.CamTrack) RC.CamTrack.phone(m); // camera + phone fusion (js/camtrack.js)
   } else if (m.type === "tap") {
     if (Game.state === "play" && Game.inst && Game.inst.pad) Game.inst.pad({ type: "tap", key: String(m.key) });
   } else if (m.type === "recenter") {

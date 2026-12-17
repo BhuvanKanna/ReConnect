@@ -42,7 +42,7 @@
 </head>
 <body>
 <header>
-  <h1>Camera lab</h1><span class="tag">experimental · feature/camera-pose-dual</span>
+  <h1>Camera lab</h1><span class="tag">experimental · camera + phone sensor</span>
   <span class="small">Full-body joint tracking + phone overlay. Video stays in this browser; only joint coordinates are recorded.</span>
 </header>
 <main>
@@ -52,7 +52,7 @@
       <div class="bar">
         <button id="camStart" class="primary">Start camera</button><button id="camStop" hidden>Stop camera</button>
         <label>View <select id="viewMode"><option value="video">Camera + lines</option><option value="stick">Stick figure only</option></select></label>
-        <label>Model <select id="model"><option value="full" selected>Full (accurate)</option><option value="lite">Lite (faster)</option></select></label>
+        <label>Model <select id="model"><option value="heavy" selected>Heavy (most accurate)</option><option value="full">Full</option><option value="lite">Lite (fastest)</option></select></label>
         <label><input type="checkbox" id="mirror" checked> Mirror</label>
         <label><input type="checkbox" id="labels" checked> Angle labels</label>
         <label><input type="checkbox" id="smooth" checked> Smooth</label>
@@ -79,6 +79,21 @@
       <div class="small" style="margin-top:6px">Flexion: 0° = straight. Shoulder: 0° = arm hanging, 180° = overhead. Blank = joint not visible enough.</div>
     </div>
     <div class="card">
+      <h2>Camera + phone telemetry</h2>
+      <table><tbody>
+        <tr><td>Phone is in</td><td class="v" id="tSide" style="width:auto">–</td></tr>
+        <tr><td>Forearm angle (fused)</td><td class="v" id="tFused">–</td></tr>
+        <tr><td>· camera alone</td><td class="v" id="tCam">–</td></tr>
+        <tr><td>· phone alone (+ grip offset)</td><td class="v" id="tPhone">–</td></tr>
+        <tr><td>Elbow bend (fused)</td><td class="v" id="tElbow">–</td></tr>
+        <tr><td>Forearm turn (phone)</td><td class="v" id="tRot">–</td></tr>
+        <tr><td>Camera/phone agreement</td><td class="v" id="tAgree">–</td></tr>
+        <tr><td>Stream delay removed</td><td class="v" id="tLag">–</td></tr>
+        <tr><td>Phone axis · grip offset</td><td class="v" id="tAxis" style="width:auto">–</td></tr>
+      </tbody></table>
+      <div class="small" style="margin-top:6px">Hold the phone in your hand along your forearm and move your arm for a few seconds. It finds the hand from the motion, then calibrates itself.</div>
+    </div>
+    <div class="card" hidden>
       <h2>Second camera (phone) <span id="cam2State" class="pill">Phone camera off</span></h2>
       <div class="bar" style="margin-top:0"><label><input type="checkbox" id="useFusion" checked> Fuse both views</label><button id="calReset">Re-calibrate</button></div>
       <div class="small" style="margin-top:6px">View: <b id="mode">cam1</b> · Alignment: <b id="calState">–</b></div>
@@ -87,7 +102,7 @@
     </div>
     <div class="card">
       <h2>Phone <span id="phoneState" class="pill">Phone not connected</span></h2>
-      <div class="pair"><div id="qrBox"></div><div><div class="small">Scan with your phone. It becomes your second camera. Or open</div><div class="small" id="pUrl" style="word-break:break-all"></div><div>Code <b id="pCode">······</b></div></div></div>
+      <div class="pair"><div id="qrBox"></div><div><div class="small">Scan with your phone, tap Start motion, and hold it in your hand. Or open</div><div class="small" id="pUrl" style="word-break:break-all"></div><div>Code <b id="pCode">······</b></div></div></div>
       <div class="small" id="pStatus" style="margin-top:6px">Starting pairing…</div>
       <div class="tilt"><div><b id="pPitch">–</b><span>pitch</span></div><div><b id="pRoll">–</b><span>roll</span></div><div><b id="pYaw">–</b><span>yaw</span></div><button id="pCal">Set rest pose</button></div>
     </div>
@@ -96,6 +111,7 @@
 <script src="js/orient.js"></script>
 <script src="js/bodypose.js"></script>
 <script src="js/fusion.js"></script>
+<script src="js/imu.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/camlab.js"></script>
 </body>
