@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReConnect · Camera lab (experimental)</title>
+<link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/relay.js"></script>
+<style>
+  :root { color-scheme: dark; --bg:#12161a; --card:#1b2127; --line:#2c353d; --ink:#e8eef2; --mut:#93a1ad; --acc:#4cc9f0; --amb:#ffb703; --bad:#ef476f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:12px 18px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; } header .tag { color:var(--amb); font-size:12px; border:1px solid var(--amb); border-radius:99px; padding:2px 8px; }
+  main { display:grid; grid-template-columns:minmax(320px,2fr) minmax(300px,1fr); gap:14px; padding:14px; max-width:1500px; margin:0 auto; }
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:0 0 8px; }
+  #wrap { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9; }
+  #wrap video, #wrap canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #wrap.mir video { transform:scaleX(-1); }
+  #fps { position:absolute; right:8px; top:6px; font-size:12px; color:#fff; text-shadow:0 0 3px #000; z-index:2; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  button { background:#27323b; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--acc); } button.primary { background:var(--acc); color:#04222c; border-color:var(--acc); font-weight:600; }
+  button.on { background:var(--bad); border-color:var(--bad); color:#fff; }
+  select { background:#27323b; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px; font:inherit; }
+  label { color:var(--mut); font-size:13px; display:inline-flex; gap:5px; align-items:center; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; } th { text-align:left; color:var(--mut); font-weight:500; font-size:12px; }
+  td { padding:3px 0; border-top:1px solid var(--line); } td.v { text-align:right; font-weight:600; width:64px; } td.r { text-align:right; color:var(--mut); width:64px; }
+  .pill { font-size:12px; border:1px solid var(--line); border-radius:99px; padding:2px 10px; color:var(--mut); } .pill.on { color:#06d6a0; border-color:#06d6a0; }
+  #qrBox { width:120px; background:#fff; border-radius:6px; padding:4px; } .pair { display:flex; gap:12px; align-items:center; }
+  .tilt { display:flex; gap:16px; margin-top:8px; } .tilt b { font-size:20px; display:block; } .tilt span { color:var(--mut); font-size:12px; }
+  .small { color:var(--mut); font-size:12px; } #syncOut { margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Camera lab</h1><span class="tag">experimental · feature/camera-pose</span>
+  <span class="small">Full-body joint tracking + phone overlay. Video stays in this browser; only joint coordinates are recorded.</span>
+</header>
+<main>
+  <div>
+    <div class="card">
+      <div id="wrap"><video id="vid" playsinline muted></video><canvas id="ov"></canvas><span id="fps"></span></div>
+      <div class="bar">
+        <button id="camStart" class="primary">Start camera</button><button id="camStop" hidden>Stop camera</button>
+        <label>Model <select id="model"><option value="full" selected>Full (accurate)</option><option value="lite">Lite (faster)</option></select></label>
+        <label><input type="checkbox" id="mirror" checked> Mirror</label>
+        <label><input type="checkbox" id="labels" checked> Angle labels</label>
+        <label><input type="checkbox" id="smooth" checked> Smooth</label>
+      </div>
+      <div class="small" id="camMsg" style="margin-top:8px">Stand 2–3 m back with your whole body in frame, camera at about hip height, even light.</div>
+    </div>
+    <div class="card">
+      <h2>Record a session</h2>
+      <div class="bar" style="margin-top:0">
+        <button id="rec" class="primary">Start recording</button>
+        <span class="small" id="recInfo">Records joint angles and (if paired) phone tilt on one clock.</span>
+      </div>
+      <div class="bar" id="dl" hidden><button id="dlCsv">Download CSV (aligned)</button><button id="dlJson">Download JSON (raw + landmarks)</button></div>
+      <div id="syncBox" hidden style="margin-top:10px">
+        <div class="bar" style="margin-top:0"><label>Joint the phone was on <select id="syncJoint"></select></label><button id="syncGo">Estimate sync offset</button></div>
+        <div class="small" id="syncOut"></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Joint angles <button id="resetRom" style="float:right;padding:2px 8px;font-size:12px">Reset range</button></h2>
+      <table><thead><tr><th>Joint</th><th style="text-align:right">Now</th><th style="text-align:right">Range</th></tr></thead><tbody id="angles"></tbody></table>
+      <div class="small" style="margin-top:6px">Flexion: 0° = straight. Shoulder: 0° = arm hanging, 180° = overhead. Blank = joint not visible enough.</div>
+    </div>
+    <div class="card">
+      <h2>Phone <span id="phoneState" class="pill">Phone not connected</span></h2>
+      <div class="pair"><div id="qrBox"></div><div><div class="small">Scan with the phone, or open</div><div class="small" id="pUrl" style="word-break:break-all"></div><div>Code <b id="pCode">······</b></div></div></div>
+      <div class="small" id="pStatus" style="margin-top:6px">Starting pairing…</div>
+      <div class="tilt"><div><b id="pPitch">–</b><span>pitch</span></div><div><b id="pRoll">–</b><span>roll</span></div><div><b id="pYaw">–</b><span>yaw</span></div><button id="pCal">Set rest pose</button></div>
+    </div>
+  </div>
+</main>
+<script src="js/orient.js"></script>
+<script src="js/bodypose.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/camlab.js"></script>
+</body>
+</html>

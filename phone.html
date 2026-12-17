@@ -360,7 +360,7 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
     if (!motionOn || !paired || !conn || !conn.open || ori.t === 0 || ori.t === lastSample) return;
     lastSample = ori.t;
     $("noData").hidden = true;
-    send({ type: "m", b: +ori.b.toFixed(2), g: +ori.g.toFixed(2), a: +ori.a.toFixed(1), mag: +ori.mag.toFixed(2), lin: ori.lin !== false });
+    send({ type: "m", t: Math.round(performance.now() * 10) / 10, b: +ori.b.toFixed(2), g: +ori.g.toFixed(2), a: +ori.a.toFixed(1), mag: +ori.mag.toFixed(2), lin: ori.lin !== false });
   }, 40);
 
   // Bubble level (pure display, relative to the phone's own center).
