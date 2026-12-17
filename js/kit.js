@@ -210,29 +210,28 @@ function dots(g, W, n, done, y = 122) {
 function Reach(S, spec) {
   const G = base(S, S.reps), tgt = () => spec.target(S);
   let rc = RepCounter({ target: tgt(), rest: spec.rest(S), hold: spec.hold || 1, reps: S.reps });
-  let val = 0, zero = 0, onBody = false, lost = false;
+  let val = 0, zero = 0, onBody = false;
   // spec.body { key, zero, rest, target(S) }: with the camera on, a[key] is the measured body angle in real degrees
   // and has its own rest and target. The counter runs on degrees above `zero`; the patient sees the real angle.
-  const camOn = () => !!(spec.body && root.RC.CamTrack && root.RC.CamTrack.driving());
+  const body = spec.body || S.body; // S.body: from js/camlegs.js
+  const camOn = () => !!(body && root.RC.CamTrack && root.RC.CamTrack.driving());
   function useBody(on) {
-    const b = spec.body;
+    const b = body;
     onBody = on; zero = on ? b.zero : 0; val = 0;
     rc = RepCounter({ target: on ? b.target(S) - b.zero : tgt(), rest: on ? b.rest - b.zero : spec.rest(S), hold: spec.hold || 1, reps: S.reps });
   }
   G.update = function (dt, a) {
-    if (spec.body) {
+    if (body) {
       if (camOn() !== onBody) useBody(!onBody);
-      lost = onBody && a[spec.body.key] == null;
-      if (lost) return; // starting up or out of view: wait, and never count the mouse or phone instead
+      if (onBody && a[body.key] == null) return; // out of view: wait, never count the mouse or phone instead
     }
-    val = onBody ? a[spec.body.key] - zero : spec.signal(a);
+    val = onBody ? a[body.key] - zero : spec.signal(a);
     const before = rc.state;
     if (spec.valid && rc.state === "move" && !spec.valid(a)) rc.holdT = 0;
     if (rc.update(dt, val) === "rep") { this._reps++; this.events.push("success"); }
     if (before === "return" && rc.state === "rest" && this._reps >= S.reps) this.done = true;
   };
   G.status = function () {
-    if (lost) return { title: "Show the camera your arm", text: "It needs to see your shoulder, elbow and hand.", tone: "warn" };
     if (rc.state === "rest") return { title: spec.restTitle || "Back to rest", text: spec.restText || "Relax to start the next one." };
     if (rc.state === "move") return rc.holdT > 0.05 ? { title: "Hold it there", text: `${Math.max(0, (spec.hold || 1) - rc.holdT).toFixed(1)} s`, tone: "good" } : { title: spec.title, text: spec.cue || `Target ${Math.round(Math.abs(rc.target) + zero)}°` };
     return { title: "Good. Back to rest.", text: `${this._reps} of ${S.reps} done`, tone: "good" };

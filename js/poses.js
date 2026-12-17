@@ -152,15 +152,15 @@ const USE = {
   towel: "",
   wheel: "wheel",
   table: "",
-  chest: "lean twist sit2stand balance floor sidereach rock trunkcircle standshift leanhold crossreach sidebendhold chestup slalom",
+  chest: "lean twist balance floor sidereach rock trunkcircle standshift leanhold crossreach sidebendhold chestup slalom",
   head: "neckturn nod gaze eartilt",
   belly: "",
-  pocket: "march minisquat",
-  thigh: "kneeout kneelift cycling",
-  thighLying: "bridge kneerolls",
-  shin: "kneeext penalty",
+  pocket: "",
+  thigh: "",
+  thighLying: "kneerolls",
+  shin: "",
   foot: "foottilt ankletrace toetap anklecircles anklerock gaspedal heeltoe toeshold",
-  sideLying: "sidelegs",
+  sideLying: "",
 };
 const POSE_OF = {};
 for (const [p, ids] of Object.entries(USE)) for (const id of ids.split(/\s+/)) POSE_OF[id] = p;

@@ -82,6 +82,12 @@ function jointAngles(lm) {
     out.shoulder_tilt = Math.atan2(lm[11].y - lm[12].y, lm[11].x - lm[12].x) * D;
     out.hip_tilt = Math.atan2(lm[23].y - lm[24].y, lm[23].x - lm[24].x) * D;
   } else { out.trunk_lean = out.trunk_lateral = out.trunk_forward = out.shoulder_tilt = out.hip_tilt = null; }
+  // Angle between the two thighs: knees apart, or the top leg lifted when lying on one side.
+  out.leg_spread = null;
+  if (ok(lm, 23) && ok(lm, 24) && ok(lm, 25) && ok(lm, 26)) {
+    const p = sub(lm[25], lm[23]), q = sub(lm[26], lm[24]), n = len(p) * len(q);
+    if (n) out.leg_spread = Math.acos(Math.max(-1, Math.min(1, dot(p, q) / n))) * D;
+  }
   // Segment inclination from vertical in the camera's image plane (0 = pointing down, +/-180 = up). This
   // is the number that compares directly with a phone strapped to that segment.
   const seg = (id, a, b) => { out[id] = ok(lm, a) && ok(lm, b) ? Math.atan2(lm[b].x - lm[a].x, lm[b].y - lm[a].y) * D : null; };
@@ -95,7 +101,7 @@ function jointAngles(lm) {
 // Which arm is exercising, from the two elbow bends. Starts on the patient's affected side, and changes to the
 // other arm only when that one is clearly moving while this one is still, or this one can't be seen for a second.
 class ArmPicker {
-  constructor(side) { this.side = side === "left" ? "l" : "r"; this.h = []; this.seenAt = null; }
+  constructor(side, moving = 25, still = 10) { this.moving = moving; this.still = still; this.side = side === "left" ? "l" : "r"; this.h = []; this.seenAt = null; }
   // l, r: degrees or null; t: seconds. Returns { side: "l" | "r", v } (v null while that arm is hidden).
   pick(l, r, t) {
     const now = { l, r }, last = this.h[this.h.length - 1];
@@ -103,7 +109,7 @@ class ArmPicker {
     if (this.seenAt == null || now[this.side] != null) this.seenAt = t;
     const other = this.side === "l" ? "r" : "l";
     const range = (k) => { const v = this.h.map((x) => x[k]).filter((x) => x != null); return v.length > 2 ? Math.max(...v) - Math.min(...v) : 0; };
-    if (now[other] != null && (t - this.seenAt > 1 || (range(other) > 25 && range(this.side) < 10))) { this.side = other; this.seenAt = t; }
+    if (now[other] != null && (t - this.seenAt > 1 || (range(other) > this.moving && range(this.side) < this.still))) { this.side = other; this.seenAt = t; }
     return { side: this.side, v: now[this.side] };
   }
 }

@@ -388,7 +388,7 @@ function Throw(S, spec) {
   }
   G.status = function () {
     if (phase === "show") return ok ? { title: "Right in the target", text: `${hits} hits`, tone: "good" } : { title: power < zone ? "A bit short" : "A bit long", text: power < zone ? "Throw a little harder." : "Throw a little softer.", tone: "warn" };
-    return { title: spec.cue, text: "Mouse: hold the button longer to throw further." };
+    return { title: spec.cue, text: S.camera ? "A quicker kick goes further." : "Mouse: hold the button longer to throw further." };
   };
   G.stats = () => [["Throws", `${G._reps} / ${S.reps}`], ["In the target", `${hits} / ${G._reps}`]];
   G.debug = () => ({ kind: "throw", phase, zone, thr, top });

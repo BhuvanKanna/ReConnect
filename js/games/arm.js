@@ -266,7 +266,7 @@ const ARM = [
   { id: "reach", name: "Reach Targets", movement: "Diagonal reach · aiming", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Point it at the screen and move your whole arm to steer.",
     desc: "Reach toward the lit circle on a 3×3 board and hold still on it.", source: "GRASP target board; FitMi diagonal reach.",
     make: (S) => in3D(ReachTargets(S), "reach") },
-  { id: "cupmouth", name: "Cup to Mouth", movement: "Elbow flexion · drinking", control: "tilt", camera: true, levelDeg: CUP_BEND, mount: "Sit so the camera sees your shoulder, elbow and hand. Turn a little so your cup arm is closest to it.",
+  { id: "cupmouth", name: "Cup to Mouth", movement: "Elbow flexion · drinking", control: "tilt", camera: true, levelDeg: CUP_BEND, camName: "Elbow", camLabel: "elbow bend", mount: "Sit so the camera sees your shoulder, elbow and hand. Turn a little so your cup arm is closest to it.",
     desc: "Lift the cup to your mouth, hold for a sip, then lower it.", source: "mRehab Sip from Mug; FitMi bicep curl.",
     make: (S) => in3D(CupToMouth(S), "cupmouth") },
   { id: "push", name: "Push Away", movement: "Elbow extension · forward push", control: "accel", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up.",

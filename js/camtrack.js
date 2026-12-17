@@ -111,6 +111,14 @@ const BODY = {
   leanhold: { kind: "trunkLean", axis: "pitch", plane: "3d", label: "Lean" },
   sidebendhold: { kind: "trunkSide", axis: "roll", plane: "2d", label: "Side bend" },
 };
+// Hip and knee exercises: js/camlegs.js.
+const LEGS = RC.CamLegs ? RC.CamLegs.LEGS : {};
+for (const [id, m] of Object.entries(LEGS)) BODY[id] = Object.assign({ kind: "leg", axis: "pitch", plane: "auto", tip: m.plane ? null : "Turn sideways to the camera" }, m, { label: m.name + " angle" });
+const LEG_READ = {
+  hip: (A, s) => A[`hip_${s}_flex`], hipOpen: (A, s) => A["hip_" + s], knee: (A, s) => A[`knee_${s}_flex`], kneeOpen: (A, s) => A["knee_" + s], spread: (A) => A.leg_spread,
+};
+// What the camera has to see, for the "out of view" message.
+const needs = (def) => (LEGS[def.id] ? "your whole body, from shoulder to foot" : "your shoulder, elbow and hand");
 function kindOf(def) { return (def && BODY[def.id]) || null; }
 // Side-on to the camera: the shoulders look narrow next to the trunk's length.
 function sideOn(f) {
@@ -133,7 +141,7 @@ function sideOnSeated(f) {
   T.sideOn = sw / nh < (T.sideOn ? 1 : 0.8);
   return T.sideOn;
 }
-let lastInput = null, lastGood = null, arms = null;
+let lastInput = null, lastGood = null, arms = null, drive = null;
 const eased = { v: null, at: 0 };
 function input(def) {
   const m = kindOf(def);
@@ -142,15 +150,28 @@ function input(def) {
   let plane = m.plane;
   if (plane === "auto") plane = f && (m.kind === "elbow" ? sideOnSeated(f) : sideOn(f)) ? "2d" : "3d";
   const A = f ? (plane === "2d" ? f.angles2d : f.angles) : null;
-  let v = null, joint = null, what = "body";
+  const S = (RC.Game && RC.Game.inst && RC.Game.inst.S) || {};
+  let v = null, joint = null, what = "body", legs = null;
   if (m.kind === "arm") {
     what = "arm";
     const l = A && A.shoulder_l, r = A && A.shoulder_r;
     if (l != null || r != null) { const left = r == null || (l != null && l > r); v = left ? l : r; joint = left ? 11 : 12; }
   } else if (m.kind === "elbow") {
     what = "shoulder, elbow and hand";
-    if (!arms) arms = new B.ArmPicker(RC.Game && RC.Game.inst && RC.Game.inst.S ? RC.Game.inst.S.side : "right");
+    if (!arms) arms = new B.ArmPicker(S.side);
     if (A) { const p = arms.pick(A.elbow_l_flex, A.elbow_r_flex, f.t); v = p.v; joint = p.side === "l" ? 13 : 14; if (T.sess) T.sess.arm = p.side === "l" ? "Left" : "Right"; }
+  } else if (m.kind === "leg") {
+    what = "whole body";
+    if (A) {
+      const l = LEG_READ[m.read](A, "l"), r = LEG_READ[m.read](A, "r");
+      legs = { l, r };
+      if (!arms) arms = new B.ArmPicker(S.side, m.read === "hip" ? 14 : 25, m.read === "hip" ? 6 : 10);
+      const p = arms.pick(l, r, f.t), hip = m.read === "hip" || m.read === "hipOpen" || m.read === "spread";
+      v = p.v; let s = p.side;
+      if (m.drive === "march" && (l != null || r != null)) { s = r == null || (l != null && l > r) ? "l" : "r"; v = legs[s]; } // either knee counts
+      joint = (hip ? 23 : 25) + (s === "l" ? 0 : 1);
+      if (T.sess && m.drive !== "march" && m.read !== "spread") T.sess.arm = s === "l" ? "Left" : "Right";
+    }
   } else if (m.kind === "trunkLean") { if (A && A.trunk_lean != null) { v = A.trunk_lean; joint = 0; } }
   else if (m.kind === "trunkSide") { if (A && A.trunk_lateral != null) { v = Math.abs(A.trunk_lateral); joint = 0; } }
   const now = performance.now();
@@ -164,7 +185,13 @@ function input(def) {
   eased.at = now;
   const out = { [m.axis]: eased.v };
   if (m.key) out[m.key] = eased.v;
-  lastInput = { angles: out, value: v, joint, label: m.label, what, plane, tip: plane === "3d" && m.tip ? m.tip : null, stale: v === (lastGood && lastGood.v) && now - lastGood.at > 300 };
+  if (m.kind === "leg") {
+    if (!drive) drive = RC.CamLegs.driver(m);
+    const raw = m.drive === "reach" || m.drive === "hold" ? eased.v : v; // the rest look at each reading as it comes
+    Object.assign(out, { pitch: 0, acc: 0 }, drive(raw, legs && legs.l, legs && legs.r, f ? (m.drive === "pedal" || m.drive === "kick" ? f.t : now / 1000) : now / 1000, S));
+  }
+  out.demo = false; // a real movement, not the mouse
+  lastInput = { angles: out, value: v, shown: eased.v, joint, label: m.label, what, plane, tip: plane === "3d" && m.tip ? m.tip : null, stale: v === (lastGood && lastGood.v) && now - lastGood.at > 300 };
   return lastInput;
 }
 // Turn the camera on from code (the setup sheet's "Start with camera").
@@ -172,14 +199,15 @@ function enable() { if (!T.on) { T.on = true; store.set("mend.cam.on", true); re
 function disable() { T.on = false; store.set("mend.cam.on", false); renderBtn(); sync(); }
 
 // ---- per-session record (engine.js calls begin() when play starts and summary() when it saves)
-function begin() { lastGood = null; arms = null; eased.v = null; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
+function begin() { lastGood = null; arms = null; drive = null; eased.v = null; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
 const R1 = (x) => Math.round(x);
 const range = (r) => (r ? [R1(r.min), R1(r.max)] : null);
 function summary() {
   const s = T.sess; if (!s || !s.frames) return null;
   const out = { source: "camera", model: Cam.model, fps: R1(Cam.fps), inView: Math.round((100 * s.seen) / s.frames), cam: {} };
   for (const k of ["game", "shoulder_l", "shoulder_r", "elbow_l_flex", "elbow_r_flex", "knee_l_flex", "knee_r_flex", "trunk_lean"]) if (s.cam[k]) out.cam[k] = range(s.cam[k]);
-  if (s.arm) { out.measure = "Elbow bend"; out.arm = s.arm; }
+  if (lastInput) out.measure = lastInput.label;
+  if (s.arm) out.arm = s.arm;
   return out;
 }
 // Readable lines for the session's "extra" list (shown in the log and the provider's table).
@@ -187,7 +215,7 @@ function extraLines(sum) {
   if (!sum) return [];
   const L = [], fmt = (r) => (r ? `${r[0]}–${r[1]}°` : null);
   if (sum.cam.game) L.push([(sum.measure || "Measured range") + " (camera)", fmt(sum.cam.game)]);
-  if (sum.arm) L.push(["Arm measured", sum.arm]);
+  if (sum.arm) L.push(["Side measured", sum.arm]);
   if (sum.cam.shoulder_l) L.push(["Left shoulder (camera)", fmt(sum.cam.shoulder_l)]);
   if (sum.cam.shoulder_r) L.push(["Right shoulder (camera)", fmt(sum.cam.shoulder_r)]);
   if (sum.cam.trunk_lean) L.push(["Trunk lean (camera)", fmt(sum.cam.trunk_lean)]);
@@ -195,6 +223,6 @@ function extraLines(sum) {
   return L;
 }
 
-RC.CamTrack = { phone, begin, summary, extraLines, input, kindOf, enable, disable, active: () => T.on && Cam.running, driving: () => T.on && (Cam.running || T.starting), state: T };
+RC.CamTrack = { phone, begin, summary, extraLines, input, kindOf, needs, enable, disable, active: () => T.on && Cam.running, driving: () => T.on && (Cam.running || T.starting), state: T };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
