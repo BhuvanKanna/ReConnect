@@ -118,6 +118,7 @@ const Orient = RC.Orient, store = { get: (k) => { try { return JSON.parse(localS
 let conn = null, relay = null, peer = null;
 function onPhone(m) {
   if (!m || typeof m !== "object") return;
+  S.lastPhoneAt = performance.now() / 1000; // any message (including the 2 s heartbeat) means the phone is still there
   if (m.type === "bye") { drop(); return; }
   if (m.type === "pose") { onPhonePose(performance.now() / 1000, m); setPhone(true); S.lastPhoneAt = performance.now() / 1000; return; }
   if (m.type === "cam") { if (!m.on) { V2.on = false; buf.clear(); } return; }
@@ -137,7 +138,7 @@ setInterval(() => { if (S.phone && performance.now() / 1000 - S.lastPhoneAt > 6)
 $("pCal").addEventListener("click", () => { S.rest = Orient.frame(S.q); });
 
 function accept(c) {
-  c.on("open", () => { if (conn && conn !== c) { try { conn.close(); } catch (_) {} } conn = c; $("pStatus").textContent = "Phone paired."; setPhone(true); });
+  c.on("open", () => { if (conn && conn !== c) { try { conn.close(); } catch (_) {} } conn = c; S.lastPhoneAt = performance.now() / 1000; $("pStatus").textContent = "Phone paired."; setPhone(true); });
   c.on("data", onPhone);
   const gone = () => { if (conn === c) { conn = null; setPhone(false); $("pStatus").textContent = "Phone disconnected. Waiting for it to reconnect."; } };
   c.on("close", gone); c.on("error", gone);
