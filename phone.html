@@ -137,14 +137,32 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
       <button id="btnRecenter" class="ghost">Set this as center</button>
       <button id="btnLeave" class="ghost">Disconnect</button>
     </div>
+    <div class="row"><button id="btnCam" class="ghost">Use phone as a camera (2nd angle)</button></div>
     <p id="noData" class="err" hidden>No motion data is arriving. Check that motion access is allowed for this site, then reload.</p>
+  </section>
+
+  <!-- Camera mode: the phone watches the person and sends only body joint positions -->
+  <section id="vCam" hidden>
+    <div class="card">
+      <h1>Camera mode</h1>
+      <p id="camHelp">Prop the phone up about 2 to 3 metres away, sideways on to the first camera, at hip height, with the whole body in view. Only joint positions are sent. No video leaves this phone.</p>
+      <div style="position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4">
+        <video id="camVid" playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></video>
+        <canvas id="camOv" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas>
+      </div>
+      <p id="camMsg" class="small">Starting…</p>
+      <div class="row"><button id="btnCamFlip" class="ghost">Switch camera</button><button id="btnCamStop" class="primary">Stop camera</button></div>
+    </div>
   </section>
 </div>
 
+<script src="js/bodypose.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/phonecam.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const show = (id) => ["vCode", "vMotion", "vLive"].forEach((v) => ($(v).hidden = v !== id));
+  const show = (id) => ["vCode", "vMotion", "vLive", "vCam"].forEach((v) => ($(v).hidden = v !== id));
 
   let code = (new URLSearchParams(location.search).get("c") || location.hash.replace("#", "") || "").replace(/\D/g, "").slice(0, 6);
   let peer = null, conn = null, paired = false, joinTimer = null, motionOn = false, lastSample = 0, wakeLock = null, reconnectTimer = null;
@@ -181,6 +199,7 @@ ol.tip { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap:
   // peer-to-peer over WebRTC (PeerJS falls back to a TURN relay when networks block direct links).
   const PEER_PREFIX = "mend-rehab-";
   const send = (obj) => { if (conn && conn.open) { try { conn.send(obj); } catch (_) {} } };
+  window.__rcSend = send; window.__rcShow = (id) => show(id);
 
   const PAD_LABELS = { keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0", "OK"], fingers: ["1", "2", "3", "4"], done: ["Done"] };
   function renderPad(layout, labels) {

@@ -227,7 +227,8 @@ class SyncLog {
   toCSV(phoneKeys) {
     const rows = this.rows(phoneKeys);
     if (!rows.length) return "";
-    const cols = Object.keys(rows[0]);
+    const cols = []; // union of keys in first-seen order (per-view columns can appear after the first frame)
+    { const seen = new Set(); for (const r of rows) for (const k in r) if (!seen.has(k)) { seen.add(k); cols.push(k); } }
     const fmt = (v) => (v == null || Number.isNaN(v) ? "" : typeof v === "number" ? +v.toFixed(3) : v);
     return [cols.join(","), ...rows.map((r) => cols.map((c) => fmt(r[c])).join(","))].join("\n");
   }

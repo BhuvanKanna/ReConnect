@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <h1>Camera lab</h1><span class="tag">experimental · feature/camera-pose</span>
+  <h1>Camera lab</h1><span class="tag">experimental · feature/camera-pose-dual</span>
   <span class="small">Full-body joint tracking + phone overlay. Video stays in this browser; only joint coordinates are recorded.</span>
 </header>
 <main>
@@ -75,6 +75,13 @@
       <div class="small" style="margin-top:6px">Flexion: 0° = straight. Shoulder: 0° = arm hanging, 180° = overhead. Blank = joint not visible enough.</div>
     </div>
     <div class="card">
+      <h2>Second camera (phone) <span id="cam2State" class="pill">Phone camera off</span></h2>
+      <div class="bar" style="margin-top:0"><label><input type="checkbox" id="useFusion" checked> Fuse both views</label><button id="calReset">Re-calibrate</button></div>
+      <div class="small" style="margin-top:6px">View: <b id="mode">cam1</b> · Alignment: <b id="calState">–</b></div>
+      <canvas id="ov2" width="240" height="320" style="width:120px;background:#000;border-radius:8px;margin-top:8px"></canvas>
+      <div class="small">Put the phone about 90° around from this camera and move your arms for a few seconds so it can line the two views up.</div>
+    </div>
+    <div class="card">
       <h2>Phone <span id="phoneState" class="pill">Phone not connected</span></h2>
       <div class="pair"><div id="qrBox"></div><div><div class="small">Scan with the phone, or open</div><div class="small" id="pUrl" style="word-break:break-all"></div><div>Code <b id="pCode">······</b></div></div></div>
       <div class="small" id="pStatus" style="margin-top:6px">Starting pairing…</div>
@@ -84,6 +91,7 @@
 </main>
 <script src="js/orient.js"></script>
 <script src="js/bodypose.js"></script>
+<script src="js/fusion.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/camlab.js"></script>
 </body>

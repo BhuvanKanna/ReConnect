@@ -43,7 +43,7 @@ async function start(opts = {}) {
   Cam.stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: Object.assign({ width: { ideal: Cam.opts.width }, height: { ideal: Cam.opts.height }, frameRate: { ideal: 30 } },
-      Cam.opts.deviceId ? { deviceId: { exact: Cam.opts.deviceId } } : { facingMode: "user" }),
+      Cam.opts.deviceId ? { deviceId: { exact: Cam.opts.deviceId } } : { facingMode: Cam.opts.facing || "user" }),
   });
   Cam.video.srcObject = Cam.stream; Cam.video.playsInline = true; Cam.video.muted = true;
   await Cam.video.play();

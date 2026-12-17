@@ -20,6 +20,45 @@ for (const id of ["mirror", "labels", "smooth"]) $(id).addEventListener("change"
 $("model").addEventListener("change", () => { if (Cam.running) $("camStart").click(); });
 $("wrap").classList.add("mir");
 
+// ---------------------------------------------------------------- second camera (the phone) + fusion
+const Fu = RC.Fusion, clock = new Fu.ClockSync(), buf = new Fu.FrameBuffer(), cal = new Fu.Calibration({ need: 60 });
+const V2 = { on: false, fps: 0, n: 0, t0: 0, last: null, use: true };
+function onPhonePose(recv, m) {
+  if (!Array.isArray(m.w) || m.w.length !== 33) return;
+  const t = clock.update(recv, m.t);
+  const w = m.w.map((p) => ({ x: p[0], y: p[1], z: p[2], v: p[3] }));
+  const n = (m.n || []).map((p) => ({ x: p[0], y: p[1], v: 1 }));
+  buf.push(t, w, n); V2.last = { t, w, n }; V2.on = true;
+  V2.n++; if (!V2.t0) V2.t0 = recv; if (recv - V2.t0 >= 1) { V2.fps = V2.n / (recv - V2.t0); V2.n = 0; V2.t0 = recv; }
+  drawView2();
+}
+function drawView2() {
+  const c = $("ov2"), g = c.getContext("2d"), f = V2.last;
+  g.clearRect(0, 0, c.width, c.height);
+  if (!f || !f.n.length) return;
+  g.lineWidth = 3; g.lineCap = "round";
+  for (const [a, b] of B.BONES) { const p = f.n[a], q = f.n[b]; if (!p || !q || f.w[a].v < B.MIN_VIS || f.w[b].v < B.MIN_VIS) continue; g.strokeStyle = "#ffb703"; g.beginPath(); g.moveTo(p.x * c.width, p.y * c.height); g.lineTo(q.x * c.width, q.y * c.height); g.stroke(); }
+  g.fillStyle = "#fff"; for (const i of B.BODY_POINTS) { const p = f.n[i]; if (p && f.w[i].v >= B.MIN_VIS) { g.beginPath(); g.arc(p.x * c.width, p.y * c.height, 3, 0, 7); g.fill(); } }
+}
+function fuseNow(f, t) {
+  // Returns { world, angles, mode } for this camera frame: fused when the phone camera is live and calibrated.
+  const other = V2.on && V2.use ? buf.at(t) : null;
+  if (!other) { return { world: f.world, angles: f.angles, mode: "cam1" }; }
+  if (!cal.locked) { cal.add(f.world, other); }
+  if (!cal.q) return { world: f.world, angles: f.angles, mode: "cam1" };
+  const world = Fu.fuse(f.world, other, cal.q);
+  return { world, angles: B.jointAngles(world), mode: cal.locked ? "fused" : "fused (calibrating)", other };
+}
+setInterval(() => {
+  const age = buf.last ? performance.now() / 1000 - buf.last.t : Infinity;
+  if (age > 2) V2.on = false;
+  $("cam2State").textContent = V2.on ? `Phone camera live · ${V2.fps.toFixed(0)} msg/s` : "Phone camera off. On the phone tap “Use phone as a camera”.";
+  $("cam2State").className = V2.on ? "pill on" : "pill";
+  $("calState").textContent = !V2.on ? "–" : cal.locked ? `Locked · spread ${cal.spread.toFixed(1)}°` : `Calibrating ${(cal.progress * 100).toFixed(0)}%${cal.spread != null ? " · spread " + cal.spread.toFixed(1) + "°" : ""}`;
+}, 400);
+$("calReset").addEventListener("click", () => cal.reset());
+$("useFusion").addEventListener("change", (e) => { V2.use = e.target.checked; });
+
 // ---------------------------------------------------------------- readout + recording
 const rows = {};
 function buildTable() {
@@ -31,7 +70,10 @@ function buildTable() {
 }
 buildTable();
 const seen = {}; // running min/max per row, for a live range-of-motion column
-Cam.onFrame((f, t) => {
+Cam.onFrame((f0, t) => {
+  let f = f0, mode = "cam1";
+  if (f0) { const r = fuseNow(f0, t); f = Object.assign({}, f0, { world: r.world, angles: r.angles }); mode = r.mode; f.other = r.other; }
+  $("mode").textContent = mode;
   S.frame = f;
   $("fps").textContent = Cam.fps ? Cam.fps.toFixed(0) + " fps" : "";
   for (const id in rows) {
@@ -39,7 +81,10 @@ Cam.onFrame((f, t) => {
     el.textContent = v == null ? "–" : v.toFixed(0) + "°";
     if (v != null) { const s = (seen[id] = seen[id] || { min: v, max: v }); s.min = Math.min(s.min, v); s.max = Math.max(s.max, v); rr.textContent = (s.max - s.min).toFixed(0) + "°"; }
   }
-  if (S.rec && f) { log.addPose(t, f.angles, f.world); $("recInfo").textContent = `Recording ${((t - S.t0)).toFixed(1)} s · ${log.pose.length} frames · ${log.phone.length} phone samples`; }
+  if (S.rec && f) {
+    const row = Object.assign({ fused: mode.startsWith("fused") ? 1 : 0 }, f.angles);
+    for (const j of B.JOINTS) { row["camA_" + j.id] = f0.angles[j.id]; if (f.other) { const b2 = B.jointAngles(f.other)[j.id]; row["camB_" + j.id] = b2; } }
+    log.addPose(t, row, f.world); $("recInfo").textContent = `Recording ${((t - S.t0)).toFixed(1)} s · ${log.pose.length} frames · ${log.phone.length} phone samples`; }
 });
 $("resetRom").addEventListener("click", () => { for (const k in seen) delete seen[k]; for (const id in rows) $("r_" + id).textContent = "–"; });
 
@@ -74,6 +119,8 @@ let conn = null, relay = null, peer = null;
 function onPhone(m) {
   if (!m || typeof m !== "object") return;
   if (m.type === "bye") { drop(); return; }
+  if (m.type === "pose") { onPhonePose(performance.now() / 1000, m); setPhone(true); S.lastPhoneAt = performance.now() / 1000; return; }
+  if (m.type === "cam") { if (!m.on) { V2.on = false; buf.clear(); } return; }
   if (m.type !== "m" || typeof m.b !== "number") return;
   const recv = performance.now() / 1000;
   S.lastPhoneAt = recv; S.raw = m;
@@ -117,5 +164,5 @@ function pair() {
 }
 pair();
 window.addEventListener("beforeunload", () => { try { relay && relay.close(); } catch (_) {} try { peer && peer.destroy(); } catch (_) {} });
-window.CamLab = { log, S };
+window.CamLab = { log, S, V2, cal, buf, onPhonePose };
 })();
