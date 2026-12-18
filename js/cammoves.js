@@ -40,7 +40,7 @@ const ARMS = "your head, shoulders and arms", HANDS = "your shoulder, elbow and 
 const reach = { 1: 20, 2: 30, 3: 40 }; // pointer games: how far the pointer moves for each level (share of reach x 60)
 const MOVES = {
   // ---- arm and shoulder
-  lift: { axes: { pitch: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
+  lift: { axes: { pitch: "elev" }, deg: { 1: 75, 2: 100, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
   sideraise: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
   cupmouth: { axes: { body: "cup" }, deg: { 1: 60, 2: 80, 3: 95 }, unit: "%", show: "of the way to your mouth", cam: TABLE_FRONT, sees: "your face and the hand holding the cup" },

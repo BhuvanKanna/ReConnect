@@ -240,7 +240,9 @@ function Reach(S, spec) {
   G.stats = () => [["Best", best() == null ? "–" : `${best()}°`], ["Average", rc.peaks.length ? `${Math.round(rc.peaks.reduce((s, x) => s + Math.abs(x), 0) / rc.peaks.length + zero)}°` : "–"]].concat(spec.stats ? spec.stats() : []);
   G.debug = () => ({ state: rc.state, target: rc.target + zero, val: val + zero, body: onBody });
   // What a 3D scene needs to draw this exercise (see js/play3d.js). u: share of the way to the target.
-  G.view = () => ({ type: "reach", val, target: rc.target, u: Math.max(0, (rc.target < 0 ? -val : val) / Math.max(1, Math.abs(rc.target))), prog: rc.progress(), state: rc.state, reps: G._reps, goal: S.reps });
+  // deg / tdeg: the movement and the target in real degrees (or the measurement's own unit), for scenes that draw
+  // the body part itself, so the picture matches the patient's real angle.
+  G.view = () => ({ type: "reach", val, target: rc.target, deg: val + zero, tdeg: rc.target + zero, u: Math.max(0, (rc.target < 0 ? -val : val) / Math.max(1, Math.abs(rc.target))), prog: rc.progress(), state: rc.state, reps: G._reps, goal: S.reps });
   G.draw = function (g, W, H, a, t) {
     bg(g, W, H);
     dots(g, W, S.reps, this._reps);

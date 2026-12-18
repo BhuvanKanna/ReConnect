@@ -45,7 +45,7 @@ function LanternLift(S) {
     if (!world) return drawFlat(g, W, H, a);
     const pr = (g.getTransform ? g.getTransform().a : 1) * (q >= 1 ? 0.6 : 1);
     const holdP = state === "raise" ? clamp(hold / HOLD, 0, 1) : 0;
-    const cv = world.frame(W, H, pr, { f: a.pitch / amp, goalF: target / amp, holdP, lit: G._reps, flare, showGoal: state !== "lower" || flare > 0 }, t, dt);
+    const cv = world.frame(W, H, pr, { f: a.pitch / amp, goalF: target / amp, deg: a.pitch, goalDeg: target, holdP, lit: G._reps, flare, showGoal: state !== "lower" || flare > 0 }, t, dt);
     g.drawImage(cv, 0, 0, W, H);
     const L = world.toScreen(world.lantern, W, H), R = world.toScreen(world.goal, W, H);
     const unit = Math.min(W, H) / 600, rpx = world.ringPx(W, H) + 14 * unit;

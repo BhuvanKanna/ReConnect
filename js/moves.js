@@ -435,7 +435,7 @@ function Seq(S, spec) {
   G.stats = () => [["Reps", `${G._reps} / ${S.reps}`], ["Average time per rep", secs(times)]];
   G.debug = () => ({ kind: "value", target: need ? 0 : steps[k].target, val });
   // For the 3D scenes (js/play3d.js). u: how far along the current step, 1 at its target; need: waiting to return to rest.
-  G.view = () => ({ type: "seq", k, n: steps.length, steps, need, u: need ? 0 : Math.max(0, cur), prog: need ? 0 : dwell / (steps[k].hold || 0.5), reps: G._reps, goal: S.reps });
+  G.view = () => ({ type: "seq", k, n: steps.length, steps, need, val, tval: steps[k].target, u: need ? 0 : Math.max(0, cur), prog: need ? 0 : dwell / (steps[k].hold || 0.5), reps: G._reps, goal: S.reps });
   G.draw = function (g, W, H, a) {
     bg(g, W, H); dots(g, W, S.reps, this._reps);
     const n = steps.length, w = Math.min(220, (W - 80) / n - 20), x0 = W / 2 - (n * (w + 20) - 20) / 2, y = 190;
