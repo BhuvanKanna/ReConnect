@@ -159,6 +159,12 @@ P3.wrap = function (G, id, opts) {
     if (!world) return flat.call(this, g, W, H, a, t);
     if (G.onStage) G.onStage(W, H);
     const v = G.view();
+    // The movement in real degrees (deg) and today's target (tdeg), whatever the game type, so scenes that draw a
+    // joint can draw the patient's real angle. Reach views carry their own.
+    if (v.deg == null && v.val != null) {
+      v.deg = v.val;
+      v.tdeg = v.type === "hold" ? v.band[0] : v.type === "swing" ? v.targets[v.side] : v.type === "seq" ? v.tval : v.type === "wave" ? v.thr : null;
+    }
     v.fresh = v.reps > lastReps; lastReps = v.reps; v.W = W; v.H = H;
     world.lowQuality(q >= 1);
     const pr = (g.getTransform ? g.getTransform().a : 1) * (q >= 1 ? 0.6 : 1);
