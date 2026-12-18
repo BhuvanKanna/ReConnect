@@ -131,8 +131,9 @@ const CUP_BEND = { 1: 115, 2: 122, 3: 130 }; // elbow bend to reach at each leve
 function CupToMouth(S) {
   return Reach(S, {
     signal: (a) => a.pitch, target: (S) => Math.min(S.amp * 1.5, 55), rest: (S) => S.amp * 0.4, hold: 1.5, label: "Elbow bend",
-    // Camera: real elbow flexion. Forearm on the table is about 90, hand at the mouth about 130.
-    body: { key: "elbow", zero: 85, rest: 100, target: (S) => CUP_BEND[S.level] || CUP_BEND[2] },
+    // Camera: how far the hand has come from the table toward the mouth, 0 to 100% (js/cammoves.js). The elbow angle
+    // was tried first, but a camera facing the patient reads the drinking bend too small, so the mug never rose.
+    body: { key: "body", zero: 0, rest: 25, target: (S) => RC.CamMoves.MOVES.cupmouth.deg[S.level] || 80 },
     title: "Bring the cup to your mouth", restTitle: "Lower the cup to the table", restText: "Rest your forearm, then lift again.",
     draw: (g, W, H, o) => {
       const x = W * 0.36, top = 190, bottom = H - 90, y = lerp(bottom, top, clamp(o.val / Math.max(1, o.target), 0, 1.05));

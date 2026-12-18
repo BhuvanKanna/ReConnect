@@ -68,11 +68,16 @@ P3.add("sideraise", (K, THREE, cam, S) => {
   return {
     fov: 52, fovTall: 72, gauge: "h",
     update(v, t, dt) {
-      ang = damp(ang, clamp(v.state === "return" ? v.u * 0.85 : v.u, 0, 1.18) * (PI / 2), 8, dt);
+      // The scarecrow's arm copies yours at your real angle: 0 = hanging, 90 = level with the shoulder,
+      // 180 = straight up. The ring and the guide line sit at the real target angle.
+      const real = v.deg != null ? clamp(v.deg, 0, 180) * (PI / 180) : clamp(v.state === "return" ? v.u * 0.85 : v.u, 0, 1.18) * (PI / 2);
+      ang = damp(ang, real, 8, dt);
       arm.rotation.z = ang;
       hand.set(SH.x + Math.sin(ang) * L * 1.05, SH.y - Math.cos(ang) * L * 1.05 + 0.08, SH.z);
+      const tA = v.tdeg != null ? clamp(v.tdeg, 0, 180) * (PI / 180) : PI / 2;
       const holding = v.state === "move" && v.u >= 0.9;
-      ring(v.state === "move", t);
+      ring(v.state === "move", t).position.set(SH.x + Math.sin(tA) * L * 1.05, SH.y - Math.cos(tA) * L * 1.05 + 0.08, SH.z + 0.05);
+      guide.position.set(0.3 + Math.sin(tA) * 0.45, 1.82 - Math.cos(tA) * 0.45, 0.01); guide.rotation.z = tA - PI / 2;
       guide.material.opacity = v.state === "move" ? 0.6 : 0.2;
       if (holding && !cur) { cur = bird(K, COLS[n % COLS.length]); cur.t = 0; cur.g.position.copy(from); }
       if (cur) {
@@ -124,15 +129,19 @@ P3.add("cupmouth", (K, THREE, cam, S) => {
   const mallow = K.part(mug, K.box(0.03, 0.025, 0.03), K.S(0xffffff, { roughness: 0.6 }), [0.015, 0.15, 0.01], [0.3, 0.5, 0], null, true);
   const steam = Array.from({ length: 4 }, (_, i) => ({ s: K.sprite(0xffffff, 0.12, null, 0), t: i * 0.5 }));
   const low = new THREE.Vector3(0.15, 0.78, 0.25), hi = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const goal = target(K, [0, 0, 0], 0.09), GOAL_UP = new THREE.Vector3(0, 0.09, 0);
   let cu = 0, level = 1, sip = 0;
   cam.position.set(0, 1.35, 0.95); cam.lookAt(0, 0.95, -0.5); cam.updateMatrixWorld();
   const hearts = [];
   return {
     fov: 55, fovTall: 74, gauge: "v",
     update(v, t, dt) {
-      cu = damp(cu, clamp(v.state === "return" ? v.u * 0.8 : v.u, 0, 1.15), 7, dt); const e = ease(Math.min(1, cu));
+      // The mug is where your hand is: 0 = on the table, 100 = at your mouth (camera). The ring marks today's target.
+      const real = v.deg != null ? clamp(v.deg / 100, 0, 1.1) : clamp(v.state === "return" ? v.u * 0.8 : v.u, 0, 1.15);
+      cu = damp(cu, real, 9, dt); const e = ease(Math.min(1, cu));
       camPt(cam, 0.03, -0.13, -0.46, hi);
-      mug.position.lerpVectors(low, hi, e); mug.rotation.set(Math.max(0, cu - 0.7) * 1.1, 0.4 * (1 - e), 0);
+      mug.position.lerpVectors(low, hi, e);
+      goal(v.state === "move", t).position.lerpVectors(low, hi, ease(clamp((v.tdeg != null ? v.tdeg / 100 : 1), 0, 1))).add(GOAL_UP); mug.rotation.set(Math.max(0, cu - 0.7) * 1.1, 0.4 * (1 - e), 0);
       const holding = v.state === "move" && v.u >= 0.9;
       sip = holding ? v.prog : damp(sip, 0, 4, dt);
       const lv = Math.max(0.15, level - sip * 0.12); cocoa.position.y = 0.02 + lv * 0.12; mallow.position.y = cocoa.position.y + 0.012 + Math.sin(t * 2) * 0.003;
