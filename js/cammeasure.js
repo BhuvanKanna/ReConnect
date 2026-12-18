@@ -1,0 +1,237 @@
+// Body measurements for camera-played exercises (RC.CamMeasure). Pure math on one camera frame, shared by the
+// browser and the Node tests (tests/cammeasure.test.js). No DOM, no MediaPipe.
+//
+// A frame is what js/camera.js makes: { lm, world, angles, angles2d, width, height }.
+//   lm     33 picture landmarks, x and y from 0 to 1 (x to the right of the picture, y down). Not mirrored: the
+//          person's right side is on the picture's left when they face the camera.
+//   world  the same 33 points in metres (MediaPipe's 3D estimate), same axes, z away from the camera.
+// `s` is the side being measured: "l" or "r" (the person's own left or right).
+//
+// Every measurement is in real degrees from an anatomical zero (arm hanging = 0, wrist straight = 0, head facing
+// the camera = 0...), so a game's target and its animation can use the same number the patient's body makes.
+// A value is null when a point it needs is hidden or unsure: never guessed.
+(function (root) {
+"use strict";
+const D = 180 / Math.PI, MIN_VIS = 0.5;
+const ok = (P, i) => !!(P && P[i] && (P[i].v == null || P[i].v >= MIN_VIS));
+const all = (P, ...ix) => ix.every((i) => ok(P, i));
+const pick = (s, l) => (s === "l" ? l : l + 1); // landmark pairs: left index, right = left + 1
+const sub = (a, b) => [a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => { const n = Math.hypot(a[0], a[1], a[2]); return n ? [a[0] / n, a[1] / n, a[2] / n] : null; };
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: ((a.z || 0) + (b.z || 0)) / 2 });
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const wrap = (d) => ((d + 540) % 360) - 180;
+// Picture points with x scaled to the picture's shape, so picture angles are true angles.
+const flat = (f) => { const k = (f.width || 16) / (f.height || 9); return f.lm.map((p) => p && { x: p.x * k, y: p.y, z: 0, v: p.v }); };
+const L = { NOSE: 0, EYE_L: 2, EYE_R: 5, EAR_L: 7, MOUTH_L: 9, SH_L: 11, EL_L: 13, WR_L: 15, PI_L: 17, IN_L: 19, TH_L: 21, HIP_L: 23, KN_L: 25, AN_L: 27, HE_L: 29, FT_L: 31 };
+
+// ---- facing: is the person side-on to the camera? (the shoulders look narrow next to the trunk or the face)
+function sideOn(f) {
+  const P = flat(f);
+  if (!all(P, 11, 12)) return ok(P, 11) !== ok(P, 12); // one shoulder hidden: side-on
+  const sw = Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y);
+  if (all(P, 23, 24)) {
+    const tl = Math.hypot((P[11].x + P[12].x - P[23].x - P[24].x) / 2, (P[11].y + P[12].y - P[23].y - P[24].y) / 2);
+    return tl > 0 && sw / tl < 0.45;
+  }
+  if (!ok(P, 0)) return false;
+  const nh = (P[11].y + P[12].y) / 2 - P[0].y; // seated at a table, hips hidden: compare with the nose height
+  return nh > 0 && sw / nh < 0.9;
+}
+
+// ---- arm
+// Shoulder elevation: angle between the trunk and the upper arm, in any direction. 0 = arm hanging, 90 = level
+// with the shoulder, 180 = straight up. Measured in the picture when that is reliable (`plane` "2d"), else 3D.
+function elevation(f, s, plane) {
+  // Measured from the body's centre line (hips' middle -> shoulders' middle), not from the shoulder to the hip on the
+  // same side: the hips are narrower than the shoulders, so that line leans out and an arm hanging would read ~11.
+  const P = plane === "2d" ? flat(f) : f.world, sh = pick(s, L.SH_L), el = pick(s, L.EL_L);
+  if (!P || !all(P, 11, 12, sh, el)) return null;
+  const sm = mid(P[11], P[12]);
+  const down = all(P, 23, 24) ? norm(sub(mid(P[23], P[24]), sm)) : [0, 1, 0]; // seated at a table: straight down
+  const arm = norm(sub(P[el], P[sh]));
+  if (!down || !arm) return null;
+  return Math.acos(clamp(dot(down, arm), -1, 1)) * D;
+}
+// Elbow bend: 0 = straight, 90 = right angle, about 140 = hand at the shoulder.
+function elbow(f, s, plane) { const A = plane === "2d" ? f.angles2d : f.angles; return A ? A[`elbow_${s}_flex`] : null; }
+
+// Where the hand is, as a share of arm length, measured from a comfortable middle point in front of the chest.
+// x: + = toward the right of the (mirrored) screen, y: + = up. The scale is the shoulder width, which stays the
+// same size when the arm reaches toward the camera (the arm itself would look shorter).
+function hand(f, s) {
+  const P = flat(f), sh = pick(s, L.SH_L), wr = pick(s, L.WR_L), ix = pick(s, L.IN_L);
+  if (!all(P, 11, 12, wr)) return null;
+  const sw = Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y);
+  if (!(sw > 0.02)) return null;
+  const arm = sw * 1.5, h = ok(P, ix) ? mid(P[wr], P[ix]) : P[wr];
+  // middle point: in front of the lower chest, a little toward the body's centre from this shoulder
+  const cx = P[sh].x * 0.6 + (P[11].x + P[12].x) / 2 * 0.4, cy = P[sh].y + sw * 0.55;
+  return { x: -(h.x - cx) / arm, y: -(h.y - cy) / arm }; // picture x is mirrored on screen
+}
+// Hand height from the table to the mouth: 0 = at rest (restY, the lowest the hand has been lately), 1 = at the mouth.
+function handToMouth(f, s, restY) {
+  const P = flat(f), wr = pick(s, L.WR_L), ix = pick(s, L.IN_L);
+  if (!ok(P, wr) || !(ok(P, 9) || ok(P, 10) || ok(P, 0))) return null;
+  const h = ok(P, ix) ? mid(P[wr], P[ix]) : P[wr];
+  const mouthY = ok(P, 9) && ok(P, 10) ? (P[9].y + P[10].y) / 2 : ok(P, 9) ? P[9].y : ok(P, 10) ? P[10].y : P[0].y + 0.03;
+  const lo = restY == null ? h.y : Math.max(restY, h.y);
+  if (!(lo - mouthY > 0.05)) return 0;
+  return clamp((lo - h.y) / (lo - mouthY), 0, 1.2);
+}
+// Picture y of the hand (for tracking where "rest" is).
+function handY(f, s) { const P = flat(f), wr = pick(s, L.WR_L), ix = pick(s, L.IN_L); if (!ok(P, wr)) return null; return ok(P, ix) ? (P[wr].y + P[ix].y) / 2 : P[wr].y; }
+// Arm swinging side to side while hanging (pendulum): angle of the shoulder->wrist line from straight down, in
+// the picture. + = toward the right of the (mirrored) screen.
+function armSwing(f, s) {
+  const P = flat(f), sh = pick(s, L.SH_L), wr = pick(s, L.WR_L);
+  if (!all(P, sh, wr)) return null;
+  return -Math.atan2(P[wr].x - P[sh].x, P[wr].y - P[sh].y) * D;
+}
+// Horizontal angle of a limb segment from straight ahead (toward the camera), + = out to that arm's side.
+// With the elbow tucked in and bent: the forearm swinging out (shoulder outward rotation). With the arm raised:
+// how far it has swept out to the side.
+function outward(f, s, a, b) {
+  const W = f.world; if (!all(W, a, b)) return null;
+  const v = sub(W[b], W[a]), fwd = -v[2], out = s === "r" ? -v[0] : v[0];
+  if (Math.hypot(fwd, out) < 0.03) return null; // pointing straight up or down: no horizontal direction
+  return Math.atan2(out, fwd) * D;
+}
+const forearmOut = (f, s) => outward(f, s, pick(s, L.EL_L), pick(s, L.WR_L));
+const armOut = (f, s) => outward(f, s, pick(s, L.SH_L), pick(s, L.WR_L));
+
+// ---- wrist and forearm (3D; MediaPipe Pose's hand points are coarse, so these are approximate)
+// The hand's frame: f = forearm direction, h = hand direction (wrist -> knuckles), rad = toward the thumb side
+// (pinky -> index), n = out of the back of the hand.
+function handFrame(f, s) {
+  const W = f.world, el = pick(s, L.EL_L), wr = pick(s, L.WR_L), pi = pick(s, L.PI_L), ix = pick(s, L.IN_L);
+  if (!all(W, el, wr, pi, ix)) return null;
+  const fa = norm(sub(W[wr], W[el])), h = norm(sub(mid(W[pi], W[ix]), W[wr])), r0 = norm(sub(W[ix], W[pi]));
+  if (!fa || !h || !r0) return null;
+  // radial direction, made square to the forearm
+  const rad = norm(r0.map((x, i) => x - dot(r0, fa) * fa[i]));
+  if (!rad) return null;
+  // back of the hand: forearm-cross-radial points out of the right hand's back; the left hand is a mirror image
+  let n = norm(cross(fa, rad)); if (!n) return null;
+  if (s === "l") n = n.map((x) => -x);
+  return { fa, h, rad, n };
+}
+// Wrist bend: + = extension (back of the hand up toward the forearm), - = flexion (curling the palm in).
+function wristFlex(f, s) { const q = handFrame(f, s); return q ? Math.atan2(dot(q.h, q.n), dot(q.h, q.fa)) * D : null; }
+// Side-to-side wrist bend: + = toward the thumb (radial), - = toward the little finger (ulnar).
+function wristDev(f, s) { const q = handFrame(f, s); return q ? Math.atan2(dot(q.h, q.rad), dot(q.h, q.fa)) * D : null; }
+// Forearm rotation from the handshake position (thumb up = 0): + = turning the palm down (pronation),
+// - = turning the palm up (supination). Measured as where the thumb side points, around the forearm.
+function forearmRot(f, s) {
+  const q = handFrame(f, s); if (!q) return null;
+  const up = [0, -1, 0], u = norm(up.map((x, i) => x - dot(up, q.fa) * q.fa[i]));
+  if (!u) return null; // forearm pointing straight up or down
+  const sgn = s === "r" ? 1 : -1; // pronation turns the right thumb toward the body's left, the left thumb toward its right
+  return sgn * Math.atan2(dot(cross(q.rad, u), q.fa), dot(q.rad, u)) * D;
+}
+// Both hands on an imaginary steering wheel: angle of the line between the wrists. + = turning clockwise as the
+// patient sees it (right hand going down).
+function wheel(f) {
+  const P = flat(f); if (!all(P, 15, 16)) return null;
+  return Math.atan2(P[16].y - P[15].y, Math.abs(P[15].x - P[16].x)) * D;
+}
+
+// ---- trunk
+// Forward lean: + = forward, - = back, from upright. In the picture when side-on (most accurate), else 3D.
+function trunkForward(f) {
+  if (sideOn(f)) {
+    const P = flat(f); if (!all(P, 11, 12, 23, 24)) return f.angles ? f.angles.trunk_forward : null;
+    const s = mid(P[11], P[12]), h = mid(P[23], P[24]), face = ok(P, 0) ? Math.sign(P[0].x - s.x) || 1 : 1;
+    return Math.atan2((s.x - h.x) * face, h.y - s.y) * D;
+  }
+  return f.angles ? f.angles.trunk_forward : null;
+}
+// Side bend: + = toward the patient's right, measured in the picture (facing the camera).
+function trunkSide(f) {
+  const P = flat(f); if (!all(P, 11, 12, 23, 24)) return null;
+  const s = mid(P[11], P[12]), h = mid(P[23], P[24]);
+  return Math.atan2(h.x - s.x, h.y - s.y) * D; // the person's right is the picture's left: shoulders moving left = + (right)
+}
+// Trunk rotation: + = turning toward the patient's right. The shoulder line's turn compared with the hips' (or with
+// the camera, when the hips are hidden behind a table).
+function trunkTurn(f) {
+  const W = f.world; if (!all(W, 11, 12)) return null;
+  const ang = (a, b) => Math.atan2(W[a].z - W[b].z, W[a].x - W[b].x) * D; // left point minus right point
+  const sh = ang(11, 12);
+  return wrap(sh - (all(W, 23, 24) ? ang(23, 24) : 0)) * -1;
+}
+// Sideways weight shift: how far the hip centre has moved over the feet, as a share of hip width, + = right.
+function weightShift(f) {
+  const P = flat(f); if (!all(P, 23, 24)) return null;
+  const hc = mid(P[23], P[24]), hw = Math.abs(P[23].x - P[24].x); if (!(hw > 0.02)) return null;
+  const base = all(P, 27, 28) ? mid(P[27], P[28]).x : all(P, 11, 12) ? mid(P[11], P[12]).x : null;
+  if (base == null) return null;
+  return -(hc.x - base) / hw;
+}
+
+// ---- head (relative to the shoulders, so turning the whole body doesn't count as turning the head)
+// Turn: + = toward the patient's right.
+function headTurn(f) {
+  const W = f.world; if (!all(W, 7, 8)) return null;
+  const ears = Math.atan2(W[7].z - W[8].z, W[7].x - W[8].x) * D, sh = all(W, 11, 12) ? Math.atan2(W[11].z - W[12].z, W[11].x - W[12].x) * D : 0;
+  return wrap(ears - sh) * -1;
+}
+// Nod: raw angle of the ear -> nose line from level (+ = looking up). Looking straight ahead reads about -10 to
+// +10 depending on the face, so games subtract the reading at the start of the exercise.
+function headPitch(f) {
+  const W = f.world; if (!all(W, 0, 7, 8)) return null;
+  const e = mid(W[7], W[8]), v = sub(W[0], e);
+  return Math.atan2(-v[1], Math.hypot(v[0], v[2])) * D;
+}
+// Ear toward the shoulder: tilt of the eye line in the picture, + = right ear toward the right shoulder.
+function headTilt(f) {
+  const P = flat(f);
+  const [a, b] = all(P, 2, 5) ? [2, 5] : all(P, 7, 8) ? [7, 8] : [null, null];
+  if (a == null) return null;
+  return Math.atan2(P[b].y - P[a].y, P[a].x - P[b].x) * D; // the right eye (b) is on the picture's left
+}
+
+// ---- legs and feet
+// Ankle: + = toes up (dorsiflexion), - = toes pointed down. Angle between the shin and the foot, minus a right angle.
+// In the picture when side-on (best), else 3D.
+function ankle(f, s) {
+  const P = sideOn(f) ? flat(f) : f.world, kn = pick(s, L.KN_L), an = pick(s, L.AN_L), he = pick(s, L.HE_L), ft = pick(s, L.FT_L);
+  if (!all(P, kn, an, he, ft)) return null;
+  const shin = norm(sub(P[kn], P[an])), foot = norm(sub(P[ft], P[he]));
+  if (!shin || !foot) return null;
+  return 90 - Math.acos(clamp(dot(shin, foot), -1, 1)) * D;
+}
+// Foot turned out (+) or in (-): the foot's horizontal direction from straight ahead, 3D. Coarse.
+function footOut(f, s) { return outward(f, s, pick(s, L.HE_L), pick(s, L.FT_L)); }
+// Lying on the back with knees bent, knees rolled to one side: angle between the trunk line and the line from the
+// hips to the knees, in the picture. + = toward the right of the (mirrored) screen.
+function kneeRoll(f) {
+  const P = flat(f); if (!all(P, 23, 24, 25, 26)) return null;
+  const h = mid(P[23], P[24]), k = mid(P[25], P[26]);
+  const ref = all(P, 11, 12) ? Math.atan2(h.x - mid(P[11], P[12]).x, h.y - mid(P[11], P[12]).y) : 0;
+  return -wrap((Math.atan2(k.x - h.x, k.y - h.y) - ref) * D);
+}
+
+// ---- speed: a moving point's speed in metres a second, for the "quick movement" games (shake, tap, throw).
+// Not a pure function: keep one per session. Returns a reading in the units the games expect (about m/s² in
+// strength: 1 to 3 for a brisk movement).
+function speedMeter(scale = 3) {
+  let last = null, v = 0;
+  return (f, i, t) => {
+    const W = f && f.world; if (!W || !ok(W, i)) { last = null; return 0; }
+    const p = W[i];
+    if (last && t > last.t) {
+      const dt = t - last.t;
+      if (dt < 0.4) { const sp = Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) / dt; v = v * 0.4 + sp * 0.6; }
+    }
+    last = { x: p.x, y: p.y, z: p.z, t };
+    return v * scale;
+  };
+}
+
+const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, ankle, footOut, kneeRoll, speedMeter, pick, ok, MIN_VIS };
+if (typeof module === "object" && module.exports) module.exports = CamMeasure;
+else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
+})(typeof window !== "undefined" ? window : globalThis);

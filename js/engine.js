@@ -62,15 +62,16 @@ function patientSide() {
 }
 function settingsObj() {
   const c = Game.current.cfg;
-  return { amp: LEVEL_AMP[c.level], level: c.level, reps: c.reps, durationS: c.durationS, side: patientSide(), scene: c.scene, camera: !!Game.current.def.camera, body: Game.current.def.body };
+  const mv = RC.CamMoves && RC.CamMoves.MOVES[Game.current.def.id];
+  return { amp: mv ? mv.deg[c.level] || mv.deg[2] : LEVEL_AMP[c.level], level: c.level, reps: c.reps, durationS: c.durationS, side: patientSide(), scene: c.scene, camera: !!Game.current.def.camera, body: Game.current.def.body };
 }
 function setupControls() {
   const d = Game.current.def, c = Game.current.cfg, locked = !!Game.current.item, p = d.params || {};
-  const lvl = (v) => (d.levelDeg || (d.control === "tilt" && !d.camera) ? `${(d.levelDeg || LEVEL_AMP)[v]}°` : ["Easy", "Medium", "Hard"][v - 1] || v);
+  const lvl = (v) => (d.levelDeg ? `${d.levelDeg[v]}${d.camUnit || "°"}` : ["Easy", "Medium", "Hard"][v - 1] || v);
   const seg = (id, key, vals, label, fmt) => (vals ? `<div class="field"><label>${label}</label><div class="seg" id="${id}" data-key="${key}">${vals.map((v) => `<button data-v="${v}" aria-pressed="${v === c[key]}"${locked ? " disabled" : ""}>${fmt(v)}</button>`).join("")}</div></div>` : "");
   // Exercises with several worlds to choose from (Trunk Twist): the patient can always pick, even for assigned work.
   const scenes = d.scenes ? `<div class="field scenefield"><label>Scene</label><div class="scenes" id="setScene">${d.scenes.map((s) => `<button data-s="${s.id}" aria-pressed="${s.id === c.scene}"><span class="sc-ic" aria-hidden="true">${s.icon}</span>${s.name}</button>`).join("")}</div></div>` : "";
-  return `${scenes}<div class="setctl">${seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : d.control === "tilt" && !d.camera ? "Range target" : "Level", lvl)}${seg("setReps", "reps", p.reps, "Repetitions", String)}${seg("setDur", "durationS", p.durationS, "Time", fmtTime)}</div>
+  return `${scenes}<div class="setctl">${seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl)}${seg("setReps", "reps", p.reps, "Repetitions", String)}${seg("setDur", "durationS", p.durationS, "Time", fmtTime)}</div>
     ${locked ? '<p class="note assigned">Set by your therapist for today.</p>' : ""}`;
 }
 
@@ -99,16 +100,16 @@ function safetyOf(d, gd) {
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 function renderSetup(opts = {}) {
   const d = Game.current.def, c = Game.current.cfg, gd = guideOf(d), sideTxt = patientSide() === "left" ? "left" : "right";
-  const phoneReady = Input.phone && !settings.mouse, pose = d.mount ? RC.poses.poseOf(d) : null;
+  const moves = d.camera; // played with the camera (js/cammoves.js, js/camlegs.js); everything else is played on the screen
   // Today's amount in words, from the settings below (they re-render this sheet when changed).
   const amount = c.durationS ? `for ${spoken(c.durationS)}` : c.reps && gd.unit ? `${c.reps} ${plural(gd.unit, c.reps)}` : c.reps ? `${c.reps} times` : "";
   const safe = safetyOf(d, gd);
-  const phoneTxt = d.mount ? d.mount.replace("affected", sideTxt + " (affected)") : "";
-  // Picture of how to hold the phone (js/poses.js) and two-panel picture of the movement (js/moveart.js).
-  const readyCard = pose ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Get ready</h3>${RC.poses.svg(pose)}${gd.ready ? `<p class="brief-ready">${gd.ready}</p>` : ""}<details class="brief-phone"><summary>More help holding the phone</summary><p>${phoneTxt}</p></details></section>` : "";
+  // Where to put the camera (motion exercises), then the two-panel picture of the movement (js/moveart.js).
+  const camTxt = moves ? (d.camMount || d.mount || "").replace("exercising", sideTxt + " (affected)") : "";
+  const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3><p class="brief-ready">${camTxt}</p><p class="note">The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on this computer.</p></section>` : "";
   const art = RC.moveArt ? RC.moveArt.svg(d.id) : "";
   const moveCard = art ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Move like this</h3>${art}</section>` : "";
-  const level = d.params && d.params.level ? (d.levelDeg ? `${d.levelDeg[c.level]}° ${d.camLabel}` : d.control === "tilt" && !d.camera ? `${LEVEL_AMP[c.level]}° range` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
+  const level = d.params && d.params.level ? (d.levelDeg ? `${d.levelDeg[c.level]}${d.camUnit || "°"} ${d.camLabel}` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
   stageWrap.classList.add("briefing");
   $("overlay").hidden = false; $("banner").hidden = true;
   $("sheet").innerHTML = `
@@ -118,7 +119,7 @@ function renderSetup(opts = {}) {
       ${amount || level ? `<p class="brief-today"><span class="btag">Today</span>${[amount, level].filter(Boolean).map((s) => `<b>${s}</b>`).join('<span aria-hidden="true">·</span>')}</p>` : ""}
     </div>
     ${readyCard || moveCard ? `<div class="brief-grid${readyCard && moveCard ? " two" : ""}">${readyCard}${moveCard}</div>` : ""}
-    ${!readyCard && (gd.ready || d.mount) ? `<p class="brief-note"><span class="btag">Get ready</span>${[gd.ready, d.mount ? `<b>${d.camera ? "Camera" : "Phone"}:</b> ${phoneTxt}` : ""].filter(Boolean).join(" ")}</p>` : ""}
+    ${!moves && gd.ready ? `<p class="brief-note"><span class="btag">Get ready</span>${gd.ready}</p>` : ""}
     <section class="brief-card do" aria-labelledby="bDo">
       <h3 id="bDo">What to do</h3>
       <ol class="brief-steps">${gd.steps.map((h) => `<li><span>${h}</span></li>`).join("")}</ol>
@@ -127,12 +128,7 @@ function renderSetup(opts = {}) {
     ${gd.tip ? `<p class="brief-note"><span class="btag tip">Tip</span>${gd.tip}</p>` : ""}
     ${safe ? `<p class="brief-note"><span class="btag safe">Safety</span>${safe}</p>` : ""}
     ${setupControls()}
-    <div class="actions">
-      ${d.camera ? "" : `<button class="btn amber" id="goPhone" ${phoneReady ? "" : "disabled"}>Start with phone</button>`}
-      ${RC.CamTrack && RC.CamTrack.kindOf(d) ? `<button class="btn${d.camera ? " amber" : ""}" id="goCam">Start with camera</button>` : ""}
-      <button class="btn alt" id="goMouse">${phoneReady && !d.camera ? "Use mouse instead" : "Start in mouse mode"}</button>
-    </div>
-    ${d.camera ? `<p class="note">No phone needed. The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on this computer.</p>` : phoneReady ? "" : `<p class="note">${Link.hosted ? "Tap the phone button at the top right and scan the QR code to connect your phone." : "Mouse mode: move the pointer over the stage (or use the arrow keys). Up means raise or tip the top edge up."}</p>`}`;
+    <div class="actions"><button class="btn amber" id="goStart">${moves ? "Start with camera" : "Start"}</button></div>`;
   // Read the sheet aloud on request, and by itself when Voice is on.
   const speech = () => [d.name + ".", gd.goal, amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
     gd.ready ? `Get ready. ${gd.ready}` : "", gd.steps.length ? "What to do." : "", ...gd.steps.map((h, i) => `Step ${i + 1}. ${h}`),
@@ -140,11 +136,8 @@ function renderSetup(opts = {}) {
     .filter(Boolean).map((x) => RC.voice.plain(x).replace(/([^.!?])$/, "$1.")).join(" ");
   RC.voice.readButton($("readIt"), speech);
   if (settings.voice && RC.voice.ok && !opts.quiet) $("readIt").click();
-  // Touch and guided exercises use the phone as a tap pad, so there is no tilt to calibrate.
-  if ($("goPhone")) $("goPhone").onclick = () => { Input.mode = "phone"; if ((d.control === "touch" && !d.cursor) || d.control === "guided") begin(); else startCalibration(); };
-  $("goMouse").onclick = () => { Input.mode = "mouse"; renderConn(); if (d.camera && RC.CamTrack) RC.CamTrack.disable(); begin(); };
-  // Camera only: the laptop camera measures the body angle; no phone needed.
-  if ($("goCam")) $("goCam").onclick = () => { Input.mode = "mouse"; renderConn(); RC.CamTrack.enable(); begin(); };
+  // Motion exercises turn the camera on; tap and brain games are played on the screen.
+  $("goStart").onclick = () => { if (moves) RC.CamTrack.enable(); begin(); };
   const sc = $("setScene");
   if (sc) sc.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-s]"); if (!b) return;
@@ -160,15 +153,6 @@ function renderSetup(opts = {}) {
   }));
 }
 
-// Angles are absolute (against gravity), so there's no resting position to capture: read the phone's current
-// hold (flat, upright, on edge) and start.
-function startCalibration() {
-  Game.state = "calibrate"; pushStatus(true); stageWrap.classList.remove("briefing");
-  RC.setRest(RC.poseFlip(Game.current.def));
-  sendPhone({ type: "calibrated" });
-  begin();
-}
-
 function begin() {
   const S = settingsObj();
   Game.release();
@@ -182,7 +166,6 @@ function begin() {
   Game.rec = []; Game.t0 = performance.now(); Game.state = "play"; if (RC.CamTrack) RC.CamTrack.begin(); stageWrap.classList.remove("briefing");
   RC.voice.stop();
   RC.voice.resetCues();
-  Input.mouse = { p: 0, r: 0 }; Input.mf = { p: 0, r: 0 };
   $("overlay").hidden = true; $("banner").hidden = false;
   startPad();
   pushStatus(true);
@@ -208,8 +191,7 @@ function padDisconnected() {
 function pauseForPhone() {
   Game.state = "paused";
   $("overlay").hidden = false;
-  $("sheet").innerHTML = `<span class="eyebrow">Paused</span><h2>The phone disconnected</h2><p class="muted">Keep the ReConnect page open on the phone. The activity resumes as soon as it reconnects.</p><div class="actions"><button class="btn alt" id="resMouse">Continue in mouse mode</button></div>`;
-  $("resMouse").onclick = () => { Input.mode = "mouse"; settings.mouse = true; renderConn(); resume(); };
+  $("sheet").innerHTML = `<span class="eyebrow">Paused</span><h2>The phone disconnected</h2><p class="muted">Keep the ReConnect page open on the phone. The activity resumes as soon as it reconnects.</p>`;
 }
 function resume() { Game.state = "play"; $("overlay").hidden = true; pushStatus(true); }
 
@@ -224,7 +206,7 @@ function record(completed) {
   const entry = {
     at: new Date().toISOString(), id: def.id, name: def.name, movement: def.movement, side: S.side, targetDeg: def.levelDeg ? def.levelDeg[S.level] : S.amp,
     reps: inst.reps(), goal: inst.goal(), level: S.level, targetReps: S.reps, durationS: S.durationS,
-    seconds: Math.round((performance.now() - Game.t0) / 1000), input: Input.mode,
+    seconds: Math.round((performance.now() - Game.t0) / 1000), input: def.camera ? "camera" : "screen",
     pitch: a.pitch, roll: a.roll, peaksPerRep: a.peaksPerRep, activeS: Math.round(a.activeS),
     extra: own.map(([k, v]) => [k, String(v)]),
   };
@@ -260,7 +242,7 @@ function finish() {
     ["Speed peaks per rep (smoothness)", a.peaksPerRep == null ? "–" : String(a.peaksPerRep)],
   ];
   $("sheet").innerHTML = `
-    <span class="eyebrow">Session complete · ${{ mouse: "mouse mode", camera: "camera" }[entry.input] || "phone"}</span>
+    <span class="eyebrow">Session complete · ${{ mouse: "mouse mode", camera: "camera", screen: "on screen" }[entry.input] || "phone"}</span>
     <h2>${def.name}: ${entry.reps} repetitions in ${fmtTime(entry.seconds)}</h2>
     <div class="feel" role="group" aria-labelledby="feelQ">
       <h3 id="feelQ">How did that feel?</h3>
@@ -339,7 +321,6 @@ function frame(now) {
       if (Game.rec.length > 40000) Game.rec.splice(0, 1000);
       for (const e of Game.inst.events.splice(0)) fx(e);
       if (Game.inst.done) finish();
-      if (Input.mode === "phone" && Input.phone && Game.current.def.control !== "touch" && Game.current.def.control !== "guided" && now - Input.lastAt > 3000) flash("No motion data from the phone", "Check that the phone screen is on and ReConnect is open.", "warn");
     }
     $("gReps").textContent = Game.inst ? `${Game.inst.reps()} / ${Game.inst.goal()}` : `0 / ${settings.reps}`;
     draw(a, now);
@@ -378,7 +359,7 @@ function draw(a, now) {
   let b = null;
   if (Game.state === "play" && Game.inst) b = Game.inst.status();
   if (flashT > now && Game.banner) b = Game.banner;
-  if (Game.padFallback && !Game.padAck) b = { title: "Phone disconnected", text: "Use the mouse or touchscreen to keep going.", tone: "warn" };
+  
   const bn = $("banner");
   if (b && Game.state === "play") {
     bn.hidden = false;

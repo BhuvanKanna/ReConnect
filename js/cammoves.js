@@ -1,0 +1,120 @@
+// Every motion exercise that isn't a hip or knee exercise (those are in js/camlegs.js), played with the camera only.
+// One table: what the camera measures for each signal the game listens to, the size of the movement at each level,
+// and where to put the camera. js/camtrack.js reads it; each entry's exercise gets `camera: true`.
+//
+//   axes   game signal -> measurement (see MEASURE in js/camtrack.js and the maths in js/cammeasure.js):
+//            elev     shoulder raise, 0 = arm hanging, 90 = level with the shoulder, 180 = straight up
+//            press    elbow straightening from the hand at the shoulder (0) to a straight arm (about 140); sent negative
+//            handX/Y  where the hand is, as a share of arm length x 60 (so 30 = half an arm's reach)
+//            cup      hand height from the table (0) to the mouth (100)
+//            swing    hanging arm swinging sideways, degrees      fout  forearm swinging out, elbow at the side
+//            aout     whole arm sweeping out to the side          rot   forearm rotation: thumb up 0, palm down +
+//            wflex    wrist bend, back of the hand up +           wdev  wrist toward the thumb +
+//            wheel    both hands turning a wheel, clockwise +
+//            tfwd     trunk forward lean                          tside trunk side bend, right +
+//            tturn    trunk rotation, right +                     ttall sitting up taller than at the start
+//            shift    sideways weight shift (share of hip width x 60)
+//            hturn    head turn, right +   hnod  head up + (from the start)   htilt  ear toward the right shoulder +
+//            ankle    toes up +           fout2 foot turned out +             kroll  knees rolled to the side
+//            hspeed / fspeed  how fast the hand / foot moves (for shake, tap, push and throw games)
+//   deg    the game's size setting (S.amp) at levels 1, 2 and 3, in the measurement's own units. Each game sets its
+//          targets from it (see each exercise's file), so for most exercises it is the target itself.
+//   show   what the setup sheet says the target is, e.g. "arm raise" (with deg: "90° arm raise"); null = Easy/Medium/Hard
+//   cam    where the camera goes (shown on the setup sheet)
+//   sees   what the camera has to see (for the "step into view" message)
+(() => {
+"use strict";
+const RC = window.RC;
+const FRONT = "Face the camera, far enough back that it sees your head, both shoulders and both hands.";
+const FRONT_ARM = "Face the camera, far enough back that it sees your head, both shoulders and your whole arm, even raised.";
+const SIDE_ARM = "Turn sideways to the camera with your exercising arm nearest it. It needs to see your shoulder, elbow and hand.";
+const TABLE_SIDE = "Sit at a table, side-on to the camera, with your exercising arm nearest it. Rest your forearm on the table, hand past the edge, in clear view.";
+const TABLE_FRONT = "Sit at a table facing the camera. Rest your forearm on the table with your hand in clear view.";
+const TRUNK = "Sit facing the camera, far enough back that it sees you from your head to your hips.";
+const TRUNK_SIDE = "Sit side-on to the camera, far enough back that it sees you from your head to your hips.";
+const HEAD = "Sit facing the camera, close enough that it sees your face and both shoulders clearly.";
+const FOOT = "Put the camera to your side, low down, so it sees your knee, ankle and whole foot.";
+const LYING = "Lie on your back with your knees bent. Put the camera at your feet so it sees your hips and knees.";
+const ARMS = "your head, shoulders and arms", HANDS = "your shoulder, elbow and hand", BODY = "your head, shoulders and hips", FACE = "your face and shoulders", FEET = "your knee, ankle and foot";
+
+const reach = { 1: 20, 2: 30, 3: 40 }; // pointer games: how far the pointer moves for each level (share of reach x 60)
+const MOVES = {
+  // ---- arm and shoulder
+  lift: { axes: { pitch: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
+  sideraise: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
+  airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
+  cupmouth: { axes: { body: "cup" }, deg: { 1: 60, 2: 80, 3: 95 }, unit: "%", show: "of the way to your mouth", cam: TABLE_FRONT, sees: "your face and the hand holding the cup" },
+  reach: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  push: { axes: { acc: "hspeed" }, deg: reach, cam: SIDE_ARM, sees: HANDS },
+  trace: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  gate: { axes: { yaw: "fout" }, deg: { 1: 20, 2: 35, 3: 50 }, show: "outward turn", cam: FRONT, sees: HANDS },
+  paint: { axes: { pitch: "handY" }, deg: reach, cam: FRONT, sees: ARMS },
+  moon: { axes: { pitch: "elev" }, deg: { 1: 45, 2: 65, 3: 90 }, cam: SIDE_ARM, sees: HANDS },
+  stir: { axes: { pitch: "handY", roll: "handX" }, deg: { 1: 15, 2: 20, 3: 25 }, cam: FRONT, sees: ARMS },
+  pendulum: { axes: { roll: "swing" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: FRONT_ARM, sees: ARMS },
+  fruit: { axes: { roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  quickreach: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  reachturn: { axes: { pitch: "elev", roll: "rot" }, deg: { 1: 35, 2: 50, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
+  drawsword: { axes: { pitch: "elev", yaw: "aout" }, deg: { 1: 45, 2: 60, 3: 80 }, cam: FRONT_ARM, sees: ARMS },
+  bowling: { axes: { acc: "hspeed" }, deg: reach, cam: SIDE_ARM, sees: HANDS },
+  pressdown: { axes: { pitch: "press" }, deg: { 1: 60, 2: 90, 3: 120 }, show: "elbow straighten", cam: SIDE_ARM, sees: HANDS },
+  spotlight: { axes: { pitch: "elev" }, deg: { 1: 45, 2: 65, 3: 90 }, cam: SIDE_ARM, sees: HANDS },
+  tennis: { axes: { yaw: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  simon: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  sort: { axes: { roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  // ---- wrist and forearm (the camera sees the hand coarsely: keep it big in the picture)
+  pour: { axes: { roll: "rot" }, deg: { 1: 30, 2: 40, 3: 50 }, cam: TABLE_FRONT, sees: HANDS },
+  lock: { axes: { roll: "rot" }, deg: { 1: 25, 2: 35, 3: 45 }, cam: TABLE_FRONT, sees: HANDS },
+  maze: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
+  wristbend: { axes: { pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 45 }, show: "wrist lift", cam: TABLE_SIDE, sees: HANDS },
+  wiper: { axes: { yaw: "wdev" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TABLE_FRONT, sees: HANDS },
+  steady: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: HANDS },
+  key: { axes: { roll: "rot" }, deg: { 1: 25, 2: 35, 3: 50 }, cam: TABLE_FRONT, sees: HANDS },
+  drawbridge: { axes: { pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TABLE_SIDE, sees: HANDS },
+  wheel: { axes: { roll: "wheel" }, deg: { 1: 30, 2: 45, 3: 60 }, cam: FRONT, sees: "your shoulders and both hands" },
+  wristcircle: { axes: { pitch: "wflex", roll: "wdev" }, deg: { 1: 15, 2: 20, 3: 30 }, cam: TABLE_FRONT, sees: HANDS },
+  water: { axes: { yaw: "handX", pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: FRONT, sees: HANDS },
+  jar: { axes: { roll: "rot" }, deg: { 1: 30, 2: 40, 3: 50 }, cam: TABLE_FRONT, sees: HANDS },
+  scoophold: { axes: { pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TABLE_SIDE, sees: HANDS },
+  fill: { axes: { roll: "rot" }, deg: { 1: 30, 2: 40, 3: 50 }, cam: TABLE_FRONT, sees: HANDS },
+  soup: { axes: { roll: "rot", pitch: "cup60" }, deg: { 1: 25, 2: 35, 3: 45 }, cam: TABLE_FRONT, sees: "your face and your hand" },
+  sail: { axes: { roll: "rot" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TABLE_FRONT, sees: HANDS },
+  // ---- hand
+  shake: { axes: { acc: "hspeed" }, deg: reach, cam: FRONT, sees: HANDS },
+  pengrip: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: HANDS },
+  // ---- trunk and head
+  lean: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK, sees: BODY },
+  twist: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 45 }, cam: TRUNK, sees: BODY },
+  balance: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
+  floor: { axes: { pitch: "tfwd" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TRUNK_SIDE, sees: BODY },
+  sidereach: { axes: { roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
+  rock: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 25, 3: 35 }, cam: TRUNK_SIDE, sees: BODY },
+  trunkcircle: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 10, 2: 14, 3: 18 }, cam: TRUNK, sees: BODY },
+  standshift: { axes: { roll: "shift" }, deg: { 1: 30, 2: 45, 3: 60 }, cam: "Stand facing the camera, far enough back that it sees you from head to feet.", sees: "your whole body" },
+  crossreach: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 40 }, show: "turn", cam: TRUNK, sees: BODY },
+  leanhold: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK_SIDE, sees: BODY },
+  sidebendhold: { axes: { roll: "tside" }, deg: { 1: 12, 2: 18, 3: 24 }, cam: TRUNK, sees: BODY },
+  slalom: { axes: { roll: "tside" }, deg: { 1: 10, 2: 12, 3: 15 }, cam: TRUNK, sees: BODY },
+  chestup: { axes: { pitch: "ttall" }, deg: { 1: 12, 2: 16, 3: 20 }, cam: TRUNK_SIDE, sees: BODY },
+  neckturn: { axes: { yaw: "hturn" }, deg: { 1: 35, 2: 50, 3: 65 }, cam: HEAD, sees: FACE },
+  nod: { axes: { pitch: "hnod" }, deg: { 1: 25, 2: 35, 3: 45 }, cam: HEAD, sees: FACE },
+  gaze: { axes: { yaw: "hturn" }, deg: { 1: 30, 2: 40, 3: 50 }, cam: HEAD, sees: FACE },
+  eartilt: { axes: { roll: "htilt" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: HEAD, sees: FACE },
+  kneerolls: { axes: { roll: "kroll" }, deg: { 1: 15, 2: 25, 3: 35 }, cam: LYING, sees: "your hips and knees" },
+  // ---- ankle and foot (side view; a webcam sees the foot coarsely)
+  foottilt: { axes: { pitch: "ankle" }, deg: { 1: 12, 2: 18, 3: 25 }, cam: FOOT, sees: FEET },
+  ankletrace: { axes: { pitch: "ankle", roll: "fout2" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: FOOT, sees: FEET },
+  toetap: { axes: { acc: "fspeed" }, deg: reach, cam: FOOT, sees: FEET },
+  anklecircles: { axes: { pitch: "ankle", roll: "fout2" }, deg: { 1: 10, 2: 14, 3: 18 }, cam: FOOT, sees: FEET },
+  anklerock: { axes: { roll: "fout2" }, deg: { 1: 16, 2: 24, 3: 30 }, cam: FOOT, sees: FEET },
+  gaspedal: { axes: { pitch: "ankle" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: FOOT, sees: FEET },
+  heeltoe: { axes: { pitch: "ankle" }, deg: { 1: 15, 2: 20, 3: 25 }, cam: FOOT, sees: FEET },
+  toeshold: { axes: { pitch: "ankle" }, deg: { 1: 15, 2: 20, 3: 28 }, cam: FOOT, sees: FEET },
+};
+const UNIT_SHOW = (m) => !m.show ? null : m.unit === "%" ? "%" : "°";
+for (const [id, m] of Object.entries(MOVES)) {
+  const d = RC.exercise(id); if (!d) continue;
+  Object.assign(d, { camera: true, camMount: m.cam, levelDeg: m.show ? m.deg : null, camLabel: m.show, camUnit: UNIT_SHOW(m) });
+}
+RC.CamMoves = { MOVES };
+})();

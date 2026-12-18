@@ -1,0 +1,144 @@
+// Unit tests for js/cammeasure.js (run: node --test "tests/*.test.js").
+// Each test builds a synthetic skeleton with a known joint angle and checks the measurement reads that angle,
+// with the right sign. World axes as MediaPipe gives them: x to the picture's right (the person's LEFT when facing
+// the camera), y down, z away from the camera. Origin at the hips.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const B = require("../js/bodypose.js");
+const M = require("../js/cammeasure.js");
+
+const near = (a, b, tol = 2) => assert.ok(a != null && Math.abs(a - b) <= tol, `${a} vs ${b}`);
+const R = Math.PI / 180;
+
+// A person standing facing the camera, arms hanging, head level.
+function person() {
+  const P = {
+    0: [0, -0.68, -0.1], 2: [0.03, -0.71, -0.08], 5: [-0.03, -0.71, -0.08], 7: [0.07, -0.69, 0], 8: [-0.07, -0.69, 0],
+    9: [0.02, -0.63, -0.09], 10: [-0.02, -0.63, -0.09],
+    11: [0.2, -0.5, 0], 12: [-0.2, -0.5, 0], 13: [0.2, -0.22, 0], 14: [-0.2, -0.22, 0], 15: [0.2, 0.04, 0], 16: [-0.2, 0.04, 0],
+    17: [0.21, 0.12, 0.01], 18: [-0.21, 0.12, 0.01], 19: [0.19, 0.12, -0.01], 20: [-0.19, 0.12, -0.01], 21: [0.18, 0.1, -0.02], 22: [-0.18, 0.1, -0.02],
+    23: [0.1, 0, 0], 24: [-0.1, 0, 0], 25: [0.1, 0.42, 0], 26: [-0.1, 0.42, 0], 27: [0.1, 0.84, 0], 28: [-0.1, 0.84, 0],
+    29: [0.1, 0.9, 0.05], 30: [-0.1, 0.9, 0.05], 31: [0.1, 0.9, -0.15], 32: [-0.1, 0.9, -0.15],
+  };
+  return Array.from({ length: 33 }, (_, i) => (P[i] ? { x: P[i][0], y: P[i][1], z: P[i][2], v: 1 } : { x: 0, y: 0, z: 0, v: 0 }));
+}
+// A camera frame from world points: the picture is a straight-on projection (x, y scaled into 0..1).
+function frame(W) {
+  const lm = W.map((p) => ({ x: 0.5 + p.x * 0.45, y: 0.5 + p.y * 0.45, z: p.z, v: p.v }));
+  const flat = lm.map((p) => ({ x: p.x, y: p.y, z: 0, v: p.v }));
+  return { lm, world: W, angles: B.jointAngles(W), angles2d: B.jointAngles(flat), width: 1, height: 1 };
+}
+const set = (W, i, x, y, z) => { W[i] = { x, y, z, v: 1 }; };
+// Put the right arm (shoulder 12) at an elevation `deg` out to the side (toward the picture's left).
+function rightArmOut(W, deg) {
+  const s = W[12], L1 = 0.28, L2 = 0.26, dx = -Math.sin(deg * R), dy = Math.cos(deg * R);
+  set(W, 14, s.x + dx * L1, s.y + dy * L1, 0); set(W, 16, s.x + dx * (L1 + L2), s.y + dy * (L1 + L2), 0);
+  set(W, 20, s.x + dx * (L1 + L2 + 0.08), s.y + dy * (L1 + L2 + 0.08), 0);
+}
+
+test("shoulder elevation reads the real angle: 15, 90 and 175 degrees", () => {
+  for (const deg of [15, 90, 175]) {
+    const W = person(); rightArmOut(W, deg); const f = frame(W);
+    near(M.elevation(f, "r", "2d"), deg); near(M.elevation(f, "r", "3d"), deg);
+  }
+});
+
+test("hand position: right hand moving to the patient's right moves right on the mirrored screen, and up is +", () => {
+  const W = person(), f0 = frame(W), h0 = M.hand(f0, "r");
+  const W2 = person(); set(W2, 16, W[16].x - 0.2, W[16].y, 0); set(W2, 20, W[20].x - 0.2, W[20].y, 0);
+  assert.ok(M.hand(frame(W2), "r").x > h0.x + 0.2);
+  const W3 = person(); set(W3, 16, W[16].x, W[16].y - 0.3, 0); set(W3, 20, W[20].x, W[20].y - 0.3, 0);
+  assert.ok(M.hand(frame(W3), "r").y > h0.y + 0.3);
+});
+
+test("hand to mouth: 0 at rest, 1 at the mouth, in between halfway", () => {
+  const W = person(), restY = frame(W).lm[16].y; // hand hanging is the rest position here
+  near(M.handToMouth(frame(W), "r", restY), 0, 0.02);
+  const mouthY = (W[9].y + W[10].y) / 2;
+  for (const share of [0.5, 1]) {
+    const W2 = person(), y = W[16].y + (mouthY - W[16].y) * share;
+    set(W2, 16, -0.05, y, -0.1); set(W2, 20, -0.05, y, -0.1);
+    near(M.handToMouth(frame(W2), "r", restY), share, 0.03);
+  }
+});
+
+test("trunk: side bend to the right, forward lean, and turning right are all +", () => {
+  const side = person(), k = Math.sin(15 * R) * 0.5;
+  for (const i of [0, 2, 5, 7, 8, 9, 10, 11, 12]) side[i] = { ...side[i], x: side[i].x - k };
+  near(M.trunkSide(frame(side)), 15, 1.5);
+  const fwd = person();
+  for (const i of [0, 2, 5, 7, 8, 9, 10, 11, 12]) fwd[i] = { ...fwd[i], z: fwd[i].z - 0.5 * Math.sin(20 * R) };
+  near(M.trunkForward(frame(fwd)), 20, 3);
+  const turn = person(), a = 30 * R;
+  set(turn, 11, 0.2 * Math.cos(a), -0.5, -0.2 * Math.sin(a)); set(turn, 12, -0.2 * Math.cos(a), -0.5, 0.2 * Math.sin(a));
+  near(M.trunkTurn(frame(turn)), 30);
+});
+
+test("head: turn right, look up and right ear to the right shoulder are all +", () => {
+  const W = person(), a = 40 * R;
+  set(W, 7, 0.07 * Math.cos(a), -0.69, -0.07 * Math.sin(a)); set(W, 8, -0.07 * Math.cos(a), -0.69, 0.07 * Math.sin(a));
+  near(M.headTurn(frame(W)), 40);
+  const up = person(), p0 = M.headPitch(frame(up));
+  set(up, 0, 0, -0.68 - 0.1 * Math.sin(25 * R), -0.1 * Math.cos(25 * R));
+  assert.ok(M.headPitch(frame(up)) > p0 + 15);
+  const tilt = person(), t = 20 * R; // rotate the eyes around the head's centre: the right eye (5, picture left) goes down
+  set(tilt, 2, 0.03 * Math.cos(t), -0.71 - 0.03 * Math.sin(t), -0.08); set(tilt, 5, -0.03 * Math.cos(t), -0.71 + 0.03 * Math.sin(t), -0.08);
+  near(M.headTilt(frame(tilt)), 20, 1);
+});
+
+// Right forearm pointing at the camera from a bent elbow; the hand's points set by palm direction and wrist bend.
+function rightHand(palm, bend) {
+  const W = person();
+  set(W, 14, -0.2, -0.2, 0); set(W, 16, -0.2, -0.2, -0.25);
+  const rad = { down: [1, 0, 0], thumbUp: [0, -1, 0], up: [-1, 0, 0] }[palm]; // thumb-side direction
+  const back = { down: [0, -1, 0], thumbUp: [-1, 0, 0], up: [0, 1, 0] }[palm]; // out of the back of the hand
+  const fa = [0, 0, -1], c = Math.cos(bend * R), s = Math.sin(bend * R), h = fa.map((x, i) => x * c + back[i] * s);
+  const k = { x: -0.2 + h[0] * 0.08, y: -0.2 + h[1] * 0.08, z: -0.25 + h[2] * 0.08 };
+  set(W, 20, k.x + rad[0] * 0.03, k.y + rad[1] * 0.03, k.z + rad[2] * 0.03); // index: thumb side
+  set(W, 18, k.x - rad[0] * 0.03, k.y - rad[1] * 0.03, k.z - rad[2] * 0.03); // pinky
+  return frame(W);
+}
+
+test("forearm rotation: thumb up = 0, palm down = +90 (pronation), palm up = -90", () => {
+  near(M.forearmRot(rightHand("thumbUp", 0), "r"), 0);
+  near(M.forearmRot(rightHand("down", 0), "r"), 90);
+  near(M.forearmRot(rightHand("up", 0), "r"), -90);
+});
+
+test("wrist bend: back of the hand up = + (extension), palm curled = - (flexion)", () => {
+  near(M.wristFlex(rightHand("down", 0), "r"), 0);
+  near(M.wristFlex(rightHand("down", 30), "r"), 30);
+  near(M.wristFlex(rightHand("down", -40), "r"), -40);
+});
+
+test("ankle: standing = 0, toes up = +, toes pointed = -", () => {
+  near(M.ankle(frame(person()), "r"), 0, 4);
+  const up = person(); set(up, 32, -0.1, 0.9 - 0.2 * Math.sin(20 * R), 0.05 - 0.2 * Math.cos(20 * R)); set(up, 30, -0.1, 0.9, 0.05);
+  near(M.ankle(frame(up), "r"), 20, 4);
+});
+
+test("steering wheel: the right hand going down reads + (clockwise)", () => {
+  const W = person(); const c = 0.25 * Math.cos(20 * R), d = 0.25 * Math.sin(20 * R); set(W, 15, c, -0.3 - d, -0.2); set(W, 16, -c, -0.3 + d, -0.2);
+  near(M.wheel(frame(W)), 20, 1);
+});
+
+test("arm swing and forearm out: toward the patient's right side reads +", () => {
+  const W = person(); rightArmOut(W, 20);
+  near(M.armSwing(frame(W), "r"), 20, 1);
+  const G = person(); set(G, 14, -0.2, -0.22, 0); set(G, 16, -0.2 - 0.25 * Math.sin(35 * R), -0.22, -0.25 * Math.cos(35 * R));
+  near(M.forearmOut(frame(G), "r"), 35);
+});
+
+test("hidden points give null, never a guess", () => {
+  const W = person(); W[16].v = 0.1;
+  const f = frame(W);
+  assert.equal(M.hand(f, "r"), null); assert.equal(M.forearmRot(f, "r"), null); assert.equal(M.wheel(f), null);
+});
+
+test("speed meter: a hand moving 1 m/s reads about 3", () => {
+  const sp = M.speedMeter(3), W = person();
+  let v = 0;
+  for (let i = 0; i < 10; i++) { const w = person(); set(w, 16, -0.2 + i * 0.05, 0.04, 0); v = sp(frame(w), 16, i * 0.05); }
+  near(v, 3, 0.2);
+  void W;
+});

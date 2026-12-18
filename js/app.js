@@ -84,9 +84,12 @@ Object.assign(RC, { show, goHome });
 // ---------------------------------------------------------------- boot
 renderEvidence(); renderSound(); RC.voice.render();
 Input.mode = "mouse";
+// No second device for now: the computer's camera tracks every movement exercise. The phone pairing code stays
+// (js/link.js, phone.html) but nothing starts it and its button stays hidden. Set to true to bring it back.
+const PHONE = false;
 Link.hosted = (typeof window.Peer === "function" || !!(window.MEND_RELAY_URL && window.MendRelay)) && /^https?:$/.test(location.protocol);
 $("pHosted").hidden = !Link.hosted; $("pArtifact").hidden = Link.hosted;
-if (Link.hosted) startPeer();
+if (Link.hosted && PHONE) startPeer();
 renderConn();
 window.addEventListener("resize", () => drawGlyphs());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTheme(); drawGlyphs(); });
@@ -95,7 +98,7 @@ function renderRole() {
   const sess = db.session(), role = sess ? sess.role : null, demo = !role && RC.demoMode.active();
   $("navPatient").hidden = role !== "patient";
   $("who").hidden = !role && !demo;
-  $("conn").hidden = !role && !demo;
+  $("conn").hidden = !PHONE || (!role && !demo);
   $("signOut").textContent = demo ? "Exit demo" : "Sign out";
   if (demo) { $("whoRole").textContent = "Demo"; $("whoName").textContent = "All exercises"; return; }
   if (!role) { setDrawer(false); return; }

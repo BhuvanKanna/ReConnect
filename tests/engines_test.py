@@ -1,7 +1,7 @@
 """Plays every exercise of the expanded motion library to the end, at all three levels.
 
 Each exercise is built straight from its definition in the browser and driven frame by frame with
-simulated phone readings (tilt, heading, acceleration) or taps, chosen from what its debug() says
+simulated camera readings (body angles, hand position, movement speed) or taps, chosen from what its debug() says
 it is waiting for. Every frame is also drawn, so drawing errors show up too. A pass means the
 exercise finishes, scores full marks for the perfect input, and its status and stats render.
 
@@ -28,7 +28,8 @@ AUTOPILOT = r"""
   const def = RC.exercise(args.id), W = 1000, H = 600, DT = 1 / 30;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
   const p = def.params || {}, d0 = def.defaults || {};
-  const S = { amp: RC.LEVEL_AMP[args.level], level: args.level, reps: d0.reps, durationS: d0.durationS, side: "right" };
+  const mv = RC.CamMoves && RC.CamMoves.MOVES[args.id]; // camera-played: the level size in real degrees
+  const S = { amp: mv ? mv.deg[args.level] : RC.LEVEL_AMP[args.level], level: args.level, reps: d0.reps, durationS: d0.durationS, side: "right" };
   const inst = def.make(S); inst.S = S;
   let v = 0, th = 0, pulse = 0, cool = 0, tapT = 0, t = 0, gain = 1, pv = null, pval = 0;
   const errors = [];
