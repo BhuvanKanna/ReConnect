@@ -17,6 +17,7 @@
 //            hturn    head turn, right +   hnod  head up + (from the start)   htilt  ear toward the right shoulder +
 //            ankle    toes up +           fout2 foot turned out +             kroll  knees rolled to the side
 //            hspeed / fspeed  how fast the hand / foot moves (for shake, tap, push and throw games)
+//            heel     heel lift, + = heel up       pumps / heelRaises  repetitions counted by the camera (sent as a tap)
 //   deg    the game's size setting (S.amp) at levels 1, 2 and 3, in the measurement's own units. Each game sets its
 //          targets from it (see each exercise's file), so for most exercises it is the target itself.
 //   show   what the setup sheet says the target is, e.g. "arm raise" (with deg: "90° arm raise"); null = Easy/Medium/Hard
@@ -110,11 +111,24 @@ const MOVES = {
   gaspedal: { axes: { pitch: "ankle" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: FOOT, sees: FEET },
   heeltoe: { axes: { pitch: "ankle" }, deg: { 1: 15, 2: 20, 3: 25 }, cam: FOOT, sees: FEET },
   toeshold: { axes: { pitch: "ankle" }, deg: { 1: 15, 2: 20, 3: 28 }, cam: FOOT, sees: FEET },
+  // ---- counted by the camera (these used to need a Done press): "pumps" and "heelRaises" count each full swing of
+  // at least `deg` up and back down (the Done button still works too)
+  anklepump: { axes: { pitch: "ankle", acc: "pumps" }, deg: { 1: 15, 2: 20, 3: 28 }, show: "toes up and down", cam: FOOT, sees: FEET },
+  heelraise: { axes: { pitch: "heel", acc: "heelRaises" }, deg: { 1: 6, 2: 9, 3: 12 }, show: "heel lift", cam: "Put the camera to your side, low down, so it sees your whole foot from heel to toes.", sees: "your heel and toes" },
 };
+// Games played by picking things on the screen, where the camera can follow the hand as a pointer instead of the
+// mouse: rest the pointer on a card to pick it. Optional: the setup sheet offers it beside the ordinary Start.
+// deg is how far the hand moves to cross the screen (share of arm length x 60), the same at every level, because
+// the level changes the puzzle, not the reach.
+const POINT_REACH = { 1: 25, 2: 25, 3: 25 };
+const POINT = {};
+for (const id of ["trail", "pairs", "tower", "rotate", "ruleswitch", "cancel"]) POINT[id] = { axes: { pitch: "handY", roll: "handX" }, deg: POINT_REACH, cam: FRONT, sees: ARMS, label: "Following your hand", unit: "" };
 const UNIT_SHOW = (m) => !m.show ? null : m.unit === "%" ? "%" : "°";
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
 for (const [id, m] of Object.entries(MOVES)) {
   const d = RC.exercise(id); if (!d) continue;
-  Object.assign(d, { camera: true, camMount: m.cam, levelDeg: m.show ? m.deg : null, camLabel: m.show, camUnit: UNIT_SHOW(m) });
+  Object.assign(d, { camera: true, camMount: m.cam, levelDeg: m.show ? m.deg : null, camLabel: m.show, camUnit: UNIT_SHOW(m), camName: d.camName || (m.show ? cap(m.show) : "Movement") });
 }
-RC.CamMoves = { MOVES };
+for (const [id, m] of Object.entries(POINT)) { const d = RC.exercise(id); if (d) Object.assign(d, { camPoint: true, camMount: m.cam }); }
+RC.CamMoves = { MOVES, POINT };
 })();

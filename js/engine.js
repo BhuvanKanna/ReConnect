@@ -62,7 +62,7 @@ function patientSide() {
 }
 function settingsObj() {
   const c = Game.current.cfg;
-  const mv = RC.CamMoves && RC.CamMoves.MOVES[Game.current.def.id];
+  const id = Game.current.def.id, mv = RC.CamMoves && (RC.CamMoves.MOVES[id] || RC.CamMoves.POINT[id]);
   return { amp: mv ? mv.deg[c.level] || mv.deg[2] : LEVEL_AMP[c.level], level: c.level, reps: c.reps, durationS: c.durationS, side: patientSide(), scene: c.scene, camera: !!Game.current.def.camera, body: Game.current.def.body };
 }
 function setupControls() {
@@ -120,6 +120,7 @@ function renderSetup(opts = {}) {
     </div>
     ${readyCard || moveCard ? `<div class="brief-grid${readyCard && moveCard ? " two" : ""}">${readyCard}${moveCard}</div>` : ""}
     ${!moves && gd.ready ? `<p class="brief-note"><span class="btag">Get ready</span>${gd.ready}</p>` : ""}
+    ${d.camPoint ? `<p class="brief-note"><span class="btag">Or use the camera</span>Pick with your hand instead of the mouse. ${d.camMount} Move your hand to steer the pointer, and hold it still on your choice to pick it.</p>` : ""}
     <section class="brief-card do" aria-labelledby="bDo">
       <h3 id="bDo">What to do</h3>
       <ol class="brief-steps">${gd.steps.map((h) => `<li><span>${h}</span></li>`).join("")}</ol>
@@ -128,7 +129,7 @@ function renderSetup(opts = {}) {
     ${gd.tip ? `<p class="brief-note"><span class="btag tip">Tip</span>${gd.tip}</p>` : ""}
     ${safe ? `<p class="brief-note"><span class="btag safe">Safety</span>${safe}</p>` : ""}
     ${setupControls()}
-    <div class="actions"><button class="btn amber" id="goStart">${moves ? "Start with camera" : "Start"}</button></div>`;
+    <div class="actions"><button class="btn amber" id="goStart">${moves ? "Start with camera" : "Start"}</button>${d.camPoint ? '<button class="btn alt" id="goPoint">Start with camera</button>' : ""}</div>`;
   // Read the sheet aloud on request, and by itself when Voice is on.
   const speech = () => [d.name + ".", gd.goal, amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
     gd.ready ? `Get ready. ${gd.ready}` : "", gd.steps.length ? "What to do." : "", ...gd.steps.map((h, i) => `Step ${i + 1}. ${h}`),
@@ -137,7 +138,9 @@ function renderSetup(opts = {}) {
   RC.voice.readButton($("readIt"), speech);
   if (settings.voice && RC.voice.ok && !opts.quiet) $("readIt").click();
   // Motion exercises turn the camera on; tap and brain games are played on the screen.
-  $("goStart").onclick = () => { if (moves) RC.CamTrack.enable(); begin(); };
+  // Pointer games: the mouse by default (camera off, so it doesn't steer), or the hand followed by the camera.
+  $("goStart").onclick = () => { if (moves) RC.CamTrack.enable(); else if (d.camPoint) RC.CamTrack.disable(); begin(); };
+  if ($("goPoint")) $("goPoint").onclick = () => { RC.CamTrack.enable(); begin(); };
   const sc = $("setScene");
   if (sc) sc.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-s]"); if (!b) return;

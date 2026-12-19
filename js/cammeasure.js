@@ -203,6 +203,15 @@ function ankle(f, s) {
   if (!shin || !foot) return null;
   return 90 - Math.acos(clamp(dot(shin, foot), -1, 1)) * D;
 }
+// Heel lift: tilt of the heel -> toe line in the picture, + = heel above the toes. Side-on to the camera, which is
+// level with the floor. Reads about 0 to 5 with the foot flat; games count the change, not the number itself.
+function heelLift(f, s) {
+  const P = flat(f), he = pick(s, L.HE_L), ft = pick(s, L.FT_L);
+  if (!all(P, he, ft)) return null;
+  const dx = Math.abs(P[ft].x - P[he].x), dy = P[ft].y - P[he].y;
+  if (Math.hypot(dx, dy) < 0.01) return null; // foot pointing at the camera: no tilt to read
+  return Math.atan2(dy, dx) * D;
+}
 // Foot turned out (+) or in (-): the foot's horizontal direction from straight ahead, 3D. Coarse.
 function footOut(f, s) { return outward(f, s, pick(s, L.HE_L), pick(s, L.FT_L)); }
 // Lying on the back with knees bent, knees rolled to one side: angle between the trunk line and the line from the
@@ -231,7 +240,21 @@ function speedMeter(scale = 3) {
   };
 }
 
-const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, ankle, footOut, kneeRoll, speedMeter, pick, ok, MIN_VIS };
+// ---- counting repetitions of an up-and-down movement (ankle pumps, heel raises). Not a pure function: keep one per
+// session. Feed it each reading; it returns how many full swings there have been: up by at least `size`, then back
+// down by at least `size`. Counted from the movement itself, so it doesn't matter where the patient's zero sits.
+function swingCounter(size) {
+  let n = 0, up = false, lo = null, hi = null;
+  return (v) => {
+    if (v == null) return n;
+    if (lo == null) { lo = hi = v; return n; }
+    if (!up) { lo = Math.min(lo, v); if (v >= lo + size) { up = true; hi = v; } }
+    else { hi = Math.max(hi, v); if (v <= hi - size) { up = false; lo = v; n++; } }
+    return n;
+  };
+}
+
+const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
 if (typeof module === "object" && module.exports) module.exports = CamMeasure;
 else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

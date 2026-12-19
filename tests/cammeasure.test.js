@@ -142,3 +142,29 @@ test("speed meter: a hand moving 1 m/s reads about 3", () => {
   near(v, 3, 0.2);
   void W;
 });
+
+test("heel lift: foot flat = 0, heel raised = +, seen side-on", () => {
+  // side-on picture of the right foot: heel at x 0.5, toes 0.2 further along, both on the floor (y 0.9)
+  const W = person();
+  set(W, 30, 0.5, 0.9, 0); set(W, 32, 0.7, 0.9, 0);
+  near(M.heelLift(frame(W), "r"), 0, 1);
+  // heel 0.05 up: atan(0.05 / 0.2) = 14 degrees (the frame halves both, so the angle is the same)
+  set(W, 30, 0.5, 0.85, 0);
+  near(M.heelLift(frame(W), "r"), 14, 1);
+  // toes the other way (facing left): same reading
+  set(W, 30, 0.5, 0.85, 0); set(W, 32, 0.3, 0.9, 0);
+  near(M.heelLift(frame(W), "r"), 14, 1);
+  W[32].v = 0;
+  assert.equal(M.heelLift(frame(W), "r"), null);
+});
+
+test("swing counter: counts each full up-and-down swing, ignores small wobbles and where zero is", () => {
+  const c = M.swingCounter(10);
+  const feed = (xs) => xs.map((x) => c(x)).pop();
+  assert.equal(feed([5, 6, 4, 8, 5]), 0); // wobble smaller than 10
+  assert.equal(feed([12, 17, 20]), 0); // up, not yet down
+  assert.equal(feed([14, 9]), 1); // down 11 from the top of 20: one
+  assert.equal(feed([null, 12]), 1); // a hidden reading changes nothing; up only 3 from the bottom (9)
+  assert.equal(feed([25, 30, 18]), 2); // offset doesn't matter: 9 -> 30 -> 18
+  assert.equal(feed([-40, -20, -35]), 3);
+});

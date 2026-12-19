@@ -190,6 +190,7 @@ function BalanceHold(S) {
 }
 
 const REPS = { params: { reps: [10, 20, 30], level: [1, 2, 3], durationS: null }, defaults: { reps: 10, level: 1, durationS: null } };
+const CAM_CUE = "The camera counts each one. You can also press Done.";
 [
   { id: "lean", name: "Lean & Shift", movement: "Seated weight shift", control: "tilt", pose: "chest", mount: "Hold the phone flat against your breastbone (or tuck it upright in a shirt pocket), screen facing out, top edge up.",
     desc: "Lean to the left, to the right and forward, holding each lean for two seconds.", source: "Home weight-transfer programs after stroke; FitMi oblique work.",
@@ -210,10 +211,11 @@ const REPS = { params: { reps: [10, 20, 30], level: [1, 2, 3], durationS: null }
     make: (S) => in3D(SeatedMarch(S), "march") }, REPS),
   Object.assign({ id: "heelraise", name: "Heel Raises", movement: "Calf strength · ankle", control: "guided", pad: "done", mount: "",
     desc: "Lift your heels off the floor, hold, and lower. Seated or holding a counter.", source: "Otago heel raises.",
-    make: (S) => Guided(S, { steps: ["Lift your heels", "Hold for two", "Lower slowly"], accel: true }) }, REPS),
+    // counted by the camera (js/cammoves.js sends each one as a tap); Done still works
+    make: (S) => Guided(S, { steps: ["Lift your heels", "Hold for two", "Lower slowly"], accel: true, cue: S.camera ? CAM_CUE : null }) }, REPS),
   Object.assign({ id: "anklepump", name: "Ankle Pumps", movement: "Ankle dorsiflexion", control: "guided", pad: "done", mount: "",
     desc: "Point your toes up toward you, then down, in a steady rhythm.", source: "FitMi ankle dorsiflexion.",
-    make: (S) => Guided(S, { steps: ["Toes up", "Toes down"] }) }, REPS),
+    make: (S) => Guided(S, { steps: ["Toes up", "Toes down"], accel: true, cue: S.camera ? CAM_CUE : null }) }, REPS),
 ].forEach((d) => RC.register(Object.assign({ section: "trunk" }, d)));
 
 defineArt("lean", '<circle cx="60" cy="34" r="22" fill="var(--a-mute)" opacity=".12"/><circle cx="38" cy="34" r="6" fill="var(--a-hi)"/><circle cx="82" cy="34" r="6" fill="var(--a-hi)" opacity=".35"/><circle cx="60" cy="14" r="6" fill="var(--a-hi)" opacity=".35"/><circle cx="48" cy="34" r="4" fill="var(--a-ink)"/>');
