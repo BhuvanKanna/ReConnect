@@ -222,6 +222,17 @@ Source: [RehaCom therapy modules](https://www.pearsonassessments.com/content/dam
 Evidence is mixed and comes mostly from small trials. Sources: [scanning trials](https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2013.00358/full),
 [PMC6464849](https://pmc.ncbi.nlm.nih.gov/articles/PMC6464849)
 
+## Eye movement (oculomotor) exercises
+
+| Task | ReConnect |
+| --- | --- |
+| Saccades: quick looks between two points | Quick Looks (read the letter in each dot; with the camera, eye-jump start time and size) |
+| Smooth pursuit: following a moving target | Follow the Dot (catch the green flashes; with the camera, time on the dot, lag and catch-up jumps) |
+
+Common in vestibular, vision and neuro-optometric rehabilitation after stroke and brain injury. Camera measurement
+uses MediaPipe Face Landmarker's iris points and a 9-dot calibration; webcam gaze is coarse (about a tenth of the
+screen), so the numbers are a guide, not a clinical eye-tracking test. Sources to be added.
+
 ## Computerised cognitive training after stroke
 
 | Task | ReConnect |

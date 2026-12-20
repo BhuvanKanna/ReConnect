@@ -98,7 +98,7 @@ plans, sessions tagged with `patientId` and `assigned`) is built so that move do
 No phone? Tick **Use the mouse instead of a phone** in the same panel: the pointer stands in for the tilt of the
 hand, holding the mouse button stands in for a push, and touch exercises work with the mouse or a touchscreen.
 
-## The 126 exercises
+## The 128 exercises
 
 | Section | Exercises |
 | --- | --- |
@@ -107,7 +107,7 @@ hand, holding the mouse button stands in for a push, and touch exercises work wi
 | Hand & fingers (22) | Finger Tap, Finger Rhythm, Dial a Number, Pinch & Place, Whack-a-Mole, Piano Scales, Drum Roll, Tap the Beat, Number Hunt, Type the Word, Count the Taps, Peg Board, Shake the Bottle, Pen Grip Drawing; follow-along Grip & Release, Putty Squeeze, Finger Curls, Thumb Touches, Clothespins, Coins, Buttons, Knife & Fork |
 | Trunk & legs (38) | Lean & Shift, Trunk Twist, Sit to Stand, Balance Hold, Seated March, Reach to the Floor, Side Reach, Forward and Back, Trunk Circles, Knee Straighten, Knees Apart, Foot Lift, Ankle Trace, Toe Taps, Bridges, Standing Weight Shift, Mini Squats, Lean Forward and Hold, Reach Across, Head Turns, Yes Nods, Gaze Stabilization, Ear to Shoulder, Side Bend Hold, Knee Lift Hold, Penalty Kick, Ankle Circles, Ankle In and Out, Gas Pedal, Seated Cycling, Side-Lying Leg Lift, Knee Rolls, Ski Slalom, Heel-Toe Rock, Sit Up Tall, Toes Up Hold, Heel Raises, Ankle Pumps (these two counted by the camera; Done still works) |
 | Therapy sessions (2) | Mirror Therapy, Mental Practice |
-| Visual scanning (3) | Cancel It, Look Left Search, Find the Middle |
+| Visual scanning (5) | Cancel It, Look Left Search, Find the Middle; eye movements: Quick Looks (saccades), Follow the Dot (smooth pursuit) |
 | Attention (5) | Quick Catch, Go / No-Go, Night Watch, Two at Once, Trail Connect |
 | Memory (7) | Memory Moves, Card Pairs, N-Back, Number Span, Word Recall, Shopping List, Names & Faces |
 | Reasoning (8) | Sort It, Tower Puzzle, Errand Planner, What Comes Next, Turn the Shape, Make Change, Tell the Time, Rule Switch |
@@ -136,6 +136,18 @@ app, and [`docs/exercise-catalog.md`](docs/exercise-catalog.md), list the progra
   version of mRehab's smoothness score). Exercise-specific results such as best lift, sway, taps per second.
 - **Brain exercises:** accuracy, reaction or decision time, and task-specific results (missed on the left vs right
   for scanning, longest span, rule changes found, hints used).
+- **Eye movements (optional camera):** Quick Looks and Follow the Dot ask before using the camera and work without
+  it (letters read right, green flashes caught). With it, a 9-dot calibration (about 15 seconds) maps where the
+  irises sit to a point on the screen, using MediaPipe Face Landmarker on this computer (`js/eyetrack.js`, maths in
+  `js/eyemath.js`). Quick Looks then reports how long the eyes take to start each jump (left and right
+  separately), how much of the jump they make, and jumps the wrong way or too early. Follow the Dot reports the
+  share of time the eyes stayed on the dot, how far they run behind it, how much of its movement they make, and
+  catch-up jumps a second. Saved on the session as `entry.eye`, with the calibration's miss. A webcam sees the
+  iris as a few pixels, so expect the gaze point to be off by about a tenth of the screen: the numbers are
+  measured from where the eyes were just before each jump, and a steady offset is taken out of "on the dot", but
+  they are a guide for the therapist, not a clinical eye-tracking test. Glasses, low light, a light behind the
+  person and head movement make them worse; if the face is lost for 8 seconds the exercise carries on without the
+  camera.
 
 ## How it works
 
@@ -224,7 +236,8 @@ The computer treats 6 seconds without a message as a disconnect. A pad exercise 
 
 ### Privacy note
 
-Only angles and taps travel between the devices; nothing identifies the person. The PeerJS broker sees the
+Only angles and taps travel between the devices; nothing identifies the person. Camera video (body and eye
+tracking) is processed on the computer and never saved or sent; only the summary numbers are saved with the session. The PeerJS broker sees the
 pairing code; so does the relay, if you use one (it only forwards messages and stores nothing). A real clinical version should run its own broker and TURN server and store data in a
 HIPAA-eligible backend.
 
