@@ -217,6 +217,8 @@ function record(completed) {
   const cam = RC.CamTrack && RC.CamTrack.active() ? RC.CamTrack.summary() : null;
   if (cam && RC.CamTrack.kindOf(def)) entry.input = "camera"; // the measured body angle drove the game
   if (cam) { entry.cam = cam; entry.extra = entry.extra.concat(RC.CamTrack.extraLines(cam)); }
+  // Eye movement exercises (js/games/eyes.js): the eye tracker's summary numbers, never video.
+  if (inst.eyeSummary) { entry.eye = inst.eyeSummary(); if (entry.eye.tracked) entry.input = "camera"; }
   const db = RC.db, P = RC.plan, pid = db.activePatientId(), key = P.dateKey(new Date());
   Object.assign(entry, { patientId: pid, completed });
   if (RC.demoMode && RC.demoMode.active()) { entry.assigned = false; entry.demo = true; return { entry, a, own }; } // demo: nothing saved
