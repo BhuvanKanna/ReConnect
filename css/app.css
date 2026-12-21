@@ -1,7 +1,9 @@
 /* ReConnect, theme B "calm clinical".
    Soft grey-teal ground, white surfaces lifted by teal-tinted shadow (no outline boxes),
    deep teal for actions and success, warm amber reserved for in-game targets.
-   One typeface, Fredoka, the rounded face of the ReConnect logo. Numbers use tabular figures. */
+   Text is set in Atkinson Hyperlegible Next (made by the Braille Institute for readers with low vision);
+   Fredoka, the rounded face of the logo, is kept for words drawn inside the games (--display).
+   Numbers use tabular figures. */
 :root {
   --bg: #eef3f2;
   --surface: #ffffff;
@@ -22,8 +24,8 @@
   --paper: var(--bg);
   --shadow: 0 1px 0 rgba(14, 42, 43, .05), 0 10px 28px -16px rgba(14, 42, 43, .28);
   --shadow-lg: 0 2px 0 rgba(14, 42, 43, .04), 0 24px 60px -28px rgba(14, 42, 43, .45);
-  --font: "Fredoka", "Verdana", "Segoe UI", sans-serif;
-  --display: var(--font); --body: var(--font); --mono: var(--font);
+  --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Verdana", "Segoe UI", sans-serif;
+  --display: "Fredoka", "Verdana", "Segoe UI", sans-serif; --body: var(--font); --mono: var(--font);
   --r-lg: 20px; --r: 14px; --r-sm: 10px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
@@ -94,7 +96,7 @@ select { padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1.5p
 
 /* ---------- header ---------- */
 .top { position: relative; display: flex; align-items: center; gap: 16px 20px; flex-wrap: wrap; justify-content: space-between; }
-.brand { display: flex; align-items: center; }
+.brand { display: flex; align-items: center; text-decoration: none; border-radius: 8px; }
 .brand .logo { display: block; height: 46px; width: auto; color: var(--primary); }
 .brand .logo .ink { fill: var(--ink); }
 nav.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 999px; padding: 5px; box-shadow: var(--shadow); }
@@ -128,6 +130,7 @@ nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--sur
 .login-form label { font-weight: 600; margin-top: 6px; }
 .login-form input, .login-form select { font: inherit; font-size: 18px; min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
 .login-wide { width: 100%; margin-top: 12px; min-height: 52px; }
+a.login-back { display: inline-flex; align-items: center; text-decoration: none; }
 .login-back { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: 6px 0; min-height: 44px; cursor: pointer; }
 .login-err { color: var(--warn); font-weight: 600; margin: 6px 0 0; }
 .login-alt { margin: 16px 0 0; color: var(--muted); }

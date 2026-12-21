@@ -1,4 +1,4 @@
-// Phone orientation math, shared by the computer (index.html) and the phone page (phone.html).
+// Phone orientation math, shared by the computer (app.html) and the phone page (phone.html).
 //
 // The phone sends W3C deviceorientation angles (alpha, beta, gamma: Z-X'-Y'' Euler angles).
 // Reading beta and gamma directly breaks in two common holds: with the phone upright (chest,

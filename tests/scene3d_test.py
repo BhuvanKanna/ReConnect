@@ -19,7 +19,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
     pg = b.new_page(viewport={"width": 1100, "height": 700})
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/"); pg.wait_for_timeout(800)
+    pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/app.html"); pg.wait_for_timeout(800)
     def start(ex):
         pg.evaluate(f"RC.openActivity(RC.exercise('{ex}'))"); pg.wait_for_timeout(300); pg.click("#goMouse")
         pg.wait_for_function(VIEW + " === '3d'", timeout=30000)

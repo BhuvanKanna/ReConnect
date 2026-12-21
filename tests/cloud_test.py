@@ -58,7 +58,7 @@ with sync_playwright() as p:
         ctx.add_init_script("window.MEND_API_URL = " + json.dumps(args.api) + "; window.MEND_RELAY_URL = '';")
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
-        pg.goto(base)
+        pg.goto(base + "app.html")
         pg.wait_for_selector("#vLogin:not([hidden])")
         return ctx, pg
     def flush(pg): pg.evaluate("RC.cloud.flush()")

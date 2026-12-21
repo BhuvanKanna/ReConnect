@@ -75,7 +75,13 @@ with sync_playwright() as p:
         desk.route("**/vendor/peerjs.min.js", lambda r: r.abort())
     con = desk.new_page()
     con.on("pageerror", lambda e: errors.append("computer: " + str(e)))
+    # ---- home page (index.html): signed out it stays put, and its links open the right sign-in step
     con.goto(base)
+    check(con.is_visible("#heroTitle"), "a signed-out browser sees the home page")
+    con.click("#start a[href='app.html#provider']")
+    con.wait_for_selector("#loginProvider")
+    check(con.url.endswith("/app.html"), "the home page's provider link opens provider sign-in")
+    con.goto(base + "app.html")
     # ---- sign-in screen: a new browser starts empty and signed out
     check(con.is_visible("#vLogin") and not con.is_visible("#navPatient") and not con.is_visible("#conn"), "a new browser opens on the sign-in screen")
     check(con.evaluate("window.__mend.data.patients().length") == 0, "the app starts with no patients")
@@ -537,7 +543,7 @@ with sync_playwright() as p:
     pg = night.new_page()
     pg.on("pageerror", lambda e: errors.append("night: " + str(e)))
     pg.clock.install(time=datetime.datetime(2026, 10, 20, 23, 59, 30))
-    pg.goto(base)
+    pg.goto(base + "app.html")
     pg.evaluate("window.__mend.data.resetDemo(); window.__mend.data.setActivePatient('p_bhuvan'); RC.goHome()")
     before = pg.inner_text("#todayDay")
     pg.clock.run_for(61000)

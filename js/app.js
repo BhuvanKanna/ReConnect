@@ -117,7 +117,12 @@ $("conn").addEventListener("click", (e) => { e.stopPropagation(); setDrawer($("p
 $("pairClose").addEventListener("click", () => setDrawer(false));
 document.addEventListener("click", (e) => { if (!$("pairDrawer").hidden && !e.target.closest("#pairDrawer")) setDrawer(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
-goHome();
+// Links from the home page (index.html): app.html#patient, #provider or #demo open that step directly.
+// Someone already signed in just lands in their portal.
+const entry = location.hash.slice(1);
+if (/^(patient|provider|demo)$/.test(entry)) history.replaceState(null, "", location.pathname + location.search);
+if (entry === "demo" && !db.role()) RC.demoMode.start();
+else { if ((entry === "patient" || entry === "provider") && !db.role()) RC.login.ui.step = entry; goHome(); }
 
 // Roll the Today bar over to a new day without a reload (app left open past midnight).
 let shownDay = RC.plan.dateKey(new Date());
