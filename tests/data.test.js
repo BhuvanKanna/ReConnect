@@ -217,6 +217,16 @@ test("saved plans and sessions move from a removed exercise to the one that repl
   assert.equal(moved.id, "bowling");
 });
 
+test("plans the accounts server sends move from a removed exercise too (Pen Grip Drawing becomes Tripod Pinch)", () => {
+  const D = data.createData(memStore(), NOW);
+  const p = plan.emptyPlan("p_x", "2026-12-21");
+  p.days[0].items = [{ exerciseId: "pengrip", reps: 10, level: 2, durationS: null }, { exerciseId: "grip", reps: 8, level: 1, durationS: null }];
+  D.load({ patients: [{ id: "p_x", name: "Spero Patient", side: "right" }], plans: { p_x: p }, sessions: [{ at: 1, id: "pengrip", patientId: "p_x", completed: true }], providers: [] });
+  assert.deepEqual(D.plan("p_x").days[0].items.map((x) => x.exerciseId), ["tripod", "grip"]);
+  assert.equal(D.plan("p_x").days[0].items[0].reps, 10);
+  assert.equal(D.sessions("p_x")[0].id, "tripod");
+});
+
 test("updateSession adds to one patient's saved session", () => {
   const D = data.createData(memStore(), NOW);
   D.resetDemo();
