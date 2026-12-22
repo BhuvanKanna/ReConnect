@@ -43,6 +43,7 @@ Cam.onFrame((f) => {
     }
   }
   status(f);
+  framingCheck(f);
 });
 // Hand-only exercises have no body frames: count and report from the hand readings instead.
 Cam.onHand((h) => {
@@ -50,6 +51,7 @@ Cam.onHand((h) => {
   const s = T.sess, main = h && h.hands.length ? h.hands : null;
   if (s) { s.frames++; if (main) s.seen++; if (lastInput && !lastInput.stale) track(s.cam, "game", lastInput.value); }
   status(main ? true : null);
+  framingCheck(main ? true : null);
 });
 // Hand exercises: ring the fingertips being measured.
 const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [2, 4], tlean: [2, 4], wave: [0, 9], circX: [5, 9, 13, 17] };
@@ -71,6 +73,30 @@ Cam.decorate = (g, f, X, Y, px) => {
   g.lineWidth = px * 1.6; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(s, x + r + px * 2, y);
   g.fillStyle = "#06d6a0"; g.fillText(s, x + r + px * 2, y);
 };
+
+// ---- a camera that zooms onto the face by itself (Windows Studio Effects automatic framing, Center Stage) crops
+// out the limb being trained. The browser cannot always turn that off (js/camframe.js), so when the face stays in
+// view without the limb, a tip beside the camera window says how to turn it off.
+const CF = RC.CamFrame;
+let frameWatch = null;
+function framingCheck(f) {
+  if (!CF || !frameWatch || !lastInput || lastInput.wrong || Cam.framing === "off") return; // the other hand in view is not a cropped picture
+  const handOnly = Cam.opts.pose === false;
+  const face = handOnly ? null : !!(f && f.lm && CF.faceSeen(f.lm, B.MIN_VIS));
+  const part = !!f && !lastInput.stale;
+  showTip(frameWatch.update(performance.now() / 1000, { face, part }));
+}
+function showTip(on) {
+  const box = $("camTip"); if (!box) return;
+  if (on && box.hidden) $("camTipText").textContent = CF.tip(CF.platform(navigator), lastInput && lastInput.what);
+  box.hidden = !on;
+}
+function resetFraming() {
+  const def = currentDef(), m = kindOf(def);
+  // Hand-only exercises have no face reading, so "no hand" alone has to last longer before it counts.
+  frameWatch = CF && m ? CF.watch({ after: wants(def).pose ? 4 : 8 }) : null;
+  showTip(false);
+}
 
 let lastStatus = 0;
 function status(f) {
@@ -114,7 +140,7 @@ async function startCam() {
   }
   T.starting = false;
 }
-async function stopCam() { await Cam.stop(); $("camPip").hidden = true; }
+async function stopCam() { await Cam.stop(); $("camPip").hidden = true; showTip(false); }
 function renderBtn() { const b = $("btnCam"); if (b) { b.textContent = T.on ? "Camera on" : "Camera off"; b.setAttribute("aria-pressed", String(T.on)); } }
 function applyView() { Cam.showVideo = T.view !== "stick"; $("camPip").classList.toggle("stick", T.view === "stick"); $("cpView").textContent = T.view === "stick" ? "Show video" : "Stick figure"; }
 const playVisible = () => !$("vPlay").hidden;
@@ -125,6 +151,7 @@ function init() {
   $("btnCam").addEventListener("click", () => { T.on = !T.on; store.set("mend.cam.on", T.on); renderBtn(); sync(); });
   $("cpView").addEventListener("click", () => { T.view = T.view === "stick" ? "video" : "stick"; store.set("mend.cam.view", T.view); applyView(); });
   $("cpSize").addEventListener("click", () => $("camPip").classList.toggle("big"));
+  if ($("camTipOk")) $("camTipOk").addEventListener("click", () => { if (frameWatch) frameWatch.dismiss(); showTip(false); });
   new MutationObserver(sync).observe($("vPlay"), { attributes: true, attributeFilter: ["hidden"] });
   renderBtn(); applyView();
 }
@@ -388,7 +415,7 @@ function disable() { T.on = false; store.set("mend.cam.on", false); renderBtn();
 function begin() {
   const w = wants(currentDef());
   if (T.on && Cam.running && !T.starting && !sameModels(w)) { T.sess = null; stopCam().then(() => sync()); return; } // startCam calls begin() again
-  handT = null; handCache.t = null; hst = {}; lock = null;
+  handT = null; handCache.t = null; hst = {}; lock = null; resetFraming();
   lastGood = null; drive = null; eased.v = null; mst = {}; glide = {}; counted.n = 0; counted.until = 0; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
 const R1 = (x) => Math.round(x);
 const range = (r) => (r ? [R1(r.min), R1(r.max)] : null);

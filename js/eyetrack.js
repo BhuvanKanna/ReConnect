@@ -53,6 +53,8 @@ async function start() {
     E.video.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
     document.body.appendChild(E.video);
   }
+  // A camera that zooms onto the face by itself would move the picture under the calibration: ask for it off.
+  if (RC.CamFrame) await RC.CamFrame.turnOff(E.stream.getVideoTracks()[0]);
   E.video.srcObject = E.stream;
   try {
     await E.video.play();

@@ -189,6 +189,9 @@ async function start(opts = {}) {
     video: Object.assign({ width: { ideal: Cam.opts.width }, height: { ideal: Cam.opts.height }, frameRate: { ideal: 30 } },
       Cam.opts.deviceId ? { deviceId: { exact: Cam.opts.deviceId } } : { facingMode: Cam.opts.facing || "user" }),
   });
+  // Some laptop cameras zoom onto the face by themselves (Windows Studio Effects automatic framing, Center Stage),
+  // which crops the limbs out. Ask the browser to turn that off where it can (js/camframe.js).
+  Cam.framing = RC.CamFrame ? await RC.CamFrame.turnOff(Cam.stream.getVideoTracks()[0]) : "unknown";
   Cam.video.srcObject = Cam.stream; Cam.video.playsInline = true; Cam.video.muted = true;
   await Cam.video.play();
   Cam.hand = null; Cam._handSlots = []; Cam._handBusy = false;
