@@ -43,6 +43,7 @@ privacy, known limits). Read it before larger changes.
 | `vendor/` | PeerJS 1.5.4, qrcode-generator 1.4.4, three.js r170 (all MIT), MediaPipe tasks-vision 0.10.21 with the lite/full/heavy pose models and the face landmarker model (Apache-2.0), ONNX Runtime Web 1.31.1 (MIT) and RTMPose-m (Apache-2.0; see `vendor/rtmpose/README.md` on its training data). Loaded by relative path; don't move them |
 | `brand/` | Logo, icon and favicons |
 | `docs/exercise-catalog.md` | Sources for every exercise |
+| `docs/hand-tracking/` | Research on webcam hand tracking (Dec 2026, not built yet): the recommendation, options and licences, accuracy evidence. Read its `README.md` before adding hand tracking |
 | `docs/superpowers/` | Design spec and implementation plan from the Oct 2026 plans/library redesign |
 | `tests/` | Node unit tests, engine test, Playwright end-to-end smoke test |
 
