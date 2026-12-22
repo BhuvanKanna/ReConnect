@@ -1,7 +1,6 @@
 // Arm & shoulder, part 4: shoulder-blade and shoulder exercises a neuro occupational therapist uses after a stroke.
-// Scaption is played with the camera like Side Raise (js/cammoves.js). Shrugs are counted by the camera, with Done
-// as a backup. Shoulder-blade squeezes and reach punches are small movements the camera can't measure reliably
-// yet, so the patient presses Done after each one.
+// Scaption is played with the camera like Side Raise (js/cammoves.js). Shrugs, shoulder-blade squeezes (elbows pulled
+// back) and reach punches are counted by the camera, with Done as a backup; a gauge shows the movement as it happens.
 (() => {
 "use strict";
 const RC = window.RC;
@@ -20,7 +19,6 @@ function Scaption(S) {
   });
 }
 
-const guided = (steps, opts) => (S) => Guided(S, Object.assign({ steps }, opts));
 
 [
   { id: "scaption", name: "Thumbs-Up Raise", movement: "Shoulder scaption · scapular plane", control: "tilt", pose: "handleHang",
@@ -32,15 +30,15 @@ const guided = (steps, opts) => (S) => Guided(S, Object.assign({ steps }, opts))
     desc: "Lift both shoulders up toward your ears, hold, then push them down and relax.",
     source: "Shoulder shrugs (scapular elevation and depression) from post-stroke shoulder programs.",
     // counted by the camera (js/cammoves.js sends each one as a tap); Done still works
-    make: (S) => Guided(S, { steps: ["Shoulders up to your ears", "Hold for two", "Push them down"], accel: true, cue: S.camera ? CAM_CUE : null }) }, REPS),
+    make: (S) => Guided(S, { steps: ["Shoulders up to your ears", "Hold for two", "Push them down"], accel: true, meter: "Shoulders up", cue: S.camera ? CAM_CUE : null }) }, REPS),
   Object.assign({ id: "bladesqueeze", name: "Shoulder Blade Squeeze", movement: "Scapular retraction", control: "guided", pad: "done", mount: "",
-    desc: "Squeeze your shoulder blades together behind you, hold, then relax.",
+    desc: "With your elbows bent at your sides, pull them back and squeeze your shoulder blades together. Hold, then relax.",
     source: "Scapular retraction (shoulder blade squeezes) from post-stroke shoulder programs.",
-    make: guided(["Squeeze your shoulder blades together", "Hold for five", "Relax"], { cue: "Press Done (or Space) after each squeeze." }) }, REPS),
+    make: (S) => Guided(S, { steps: ["Pull your elbows back and squeeze", "Hold for five", "Relax"], accel: true, meter: "Elbows back", cue: S.camera ? CAM_CUE : null }) }, REPS),
   Object.assign({ id: "scappunch", name: "Reach Punches", movement: "Scapular protraction · serratus anterior", control: "guided", pad: "done", mount: "",
     desc: "Hold your arm straight out in front. Push your fist a little further forward from your shoulder blade, then let it come back.",
     source: "Serratus anterior punches (scapular protraction) from post-stroke shoulder programs.",
-    make: guided(["Arm straight out in front", "Push your fist forward", "Let it come back"], { cue: "Press Done (or Space) after each punch." }) }, REPS),
+    make: (S) => Guided(S, { steps: ["Arm straight out in front", "Push your fist forward", "Let it come back"], accel: true, meter: "Fist forward", cue: S.camera ? CAM_CUE : null }) }, REPS),
 ].forEach((d) => RC.register(Object.assign({ section: "arm" }, d)));
 
 // Library icons (the setup sheet's "Move like this" pictures are in js/moveart.js).

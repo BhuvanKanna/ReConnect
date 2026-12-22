@@ -1,0 +1,113 @@
+// Unit tests for js/handmeasure.js (run: node --test "tests/*.test.js").
+// Synthetic hands in metres, palm facing the camera, fingers up (y down, so up is -y).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const H = require("../js/handmeasure.js");
+
+const P = (x, y, z = 0) => ({ x, y, z });
+// Knuckles across the top of the palm, wrist at the origin. Palm length (wrist to middle knuckle) is 0.09 m.
+const KNUCKLE = { 5: P(-0.03, -0.085), 9: P(-0.005, -0.09), 13: P(0.018, -0.085), 17: P(0.038, -0.075) };
+function hand({ curl = 0, thumbTo = null } = {}) {
+  const W = Array.from({ length: 21 }, () => P(0, 0));
+  W[0] = P(0, 0);
+  // fingers: straight up when curl = 0, folded back down toward the wrist when curl = 1
+  for (const k of [5, 9, 13, 17]) {
+    const b = KNUCKLE[k], seg = 0.03;
+    W[k] = b;
+    let x = b.x, y = b.y, z = 0, a = 0;
+    for (let j = 1; j <= 3; j++) { a += (curl * Math.PI * 0.75) / 3 * (j === 1 ? 1.4 : 1); y -= seg * Math.cos(a); z -= seg * Math.sin(a); W[k + j] = P(x, y, z); }
+  }
+  // thumb out to the side, or its tip moved onto a given point
+  W[1] = P(-0.035, -0.02); W[2] = P(-0.06, -0.035); W[3] = P(-0.08, -0.05); W[4] = P(-0.095, -0.065);
+  if (thumbTo) { const t = thumbTo(W); W[4] = P(t.x, t.y, t.z); W[3] = P((W[2].x + t.x) / 2, (W[2].y + t.y) / 2, t.z / 2); }
+  return W;
+}
+const wrap = (W) => ({ world: W, lm: W.map((p) => ({ x: 0.5 + p.x, y: 0.5 + p.y })) });
+
+test("openness: a straight hand reads far more open than a fist, whatever the hand's distance", () => {
+  const open = H.openness(hand()), fist = H.openness(hand({ curl: 1 }));
+  assert.ok(open > 170 && open < 210, `open ${open}`);
+  assert.ok(fist < 120, `fist ${fist}`);
+  // the same hand twice as big (or twice as near) reads the same
+  const big = hand().map((p) => P(p.x * 2, p.y * 2, p.z * 2));
+  assert.ok(Math.abs(H.openness(big) - open) < 0.01);
+});
+
+test("pinch gaps: each pinch closes its own gap", () => {
+  const apart = hand();
+  const tip = hand({ thumbTo: (W) => W[8] }), key = hand({ curl: 0.5, thumbTo: (W) => P(W[6].x - 0.008, W[6].y, W[6].z) });
+  const tri = hand({ thumbTo: (W) => P((W[8].x + W[12].x) / 2, W[8].y, 0) });
+  assert.ok(H.tipGap(apart) > 50 && H.tipGap(tip) < 3);
+  assert.ok(H.keyGap(apart) > 25 && H.keyGap(key) < 12, `${H.keyGap(apart)} ${H.keyGap(key)}`);
+  // tripod needs both index and middle near the thumb: the tip pinch alone leaves the middle finger away
+  assert.ok(H.tripodGap(tip) > 15, `${H.tripodGap(tip)}`);
+  const tri2 = hand({ thumbTo: (W) => W[8] }); tri2[12] = P(tri2[8].x + 0.008, tri2[8].y, 0);
+  assert.ok(H.tripodGap(tri2) < 12, `${H.tripodGap(tri2)}`);
+  assert.ok(H.tripodGap(tri) < H.tripodGap(apart));
+});
+
+test("pick: nearest the body's wrist when given, else the biggest hand in the picture", () => {
+  const a = wrap(hand()), b = wrap(hand().map((p) => P(p.x * 1.5, p.y * 1.5, 0)));
+  b.lm = b.lm.map((p) => ({ x: p.x + 0.3, y: p.y }));
+  assert.equal(H.pick([a, b], null), b);
+  assert.equal(H.pick([a, b], { x: 0.5, y: 0.5 }), a);
+  assert.equal(H.pick([a, b], { x: 0.05, y: 0.05 }), null); // nowhere near either: not a guess
+});
+
+test("axes: the hand points up and its thumb side is toward -x for this right hand", () => {
+  const q = H.axes(hand());
+  assert.ok(q.h[1] < -0.95);
+  assert.ok(q.r[0] < -0.9);
+});
+
+// Feed a sequence: [value, seconds] pairs at 20 readings a second.
+function run(ctr, seq) { for (const [v, s] of seq) for (let k = 0; k < Math.round(s * 20); k++) ctr.feed(v, 0.05); return ctr; }
+
+test("grip counter: learns the range, counts a held squeeze, not a short one, and ignores jitter", () => {
+  const c = H.gripCounter({ minSpan: 20, hold: 1 });
+  run(c, [[190, 1], [188, 0.5], [191, 0.5]]); // only jitter: no range yet
+  assert.equal(c.ready, false); assert.equal(c.count, 0);
+  run(c, [[100, 1.5], [190, 1]]); // first full squeeze, held 1.5 s
+  assert.equal(c.ready, true); assert.equal(c.count, 1);
+  run(c, [[100, 0.4], [190, 1]]); // too short
+  assert.equal(c.count, 1); assert.equal(c.short, 1);
+  run(c, [[120, 1.2], [128, 0.2], [118, 0.2], [190, 1]]); // trembling while closed: still one rep
+  assert.equal(c.count, 2);
+});
+
+test("grip counter: a weak hand counts against its own smaller range", () => {
+  const c = H.gripCounter({ minSpan: 20, hold: 0.5 });
+  for (let r = 0; r < 3; r++) run(c, [[160, 1], [132, 1]]); // only 28 points of movement
+  run(c, [[160, 1]]);
+  assert.equal(c.count, 3);
+});
+
+// A right hand in a thumbs-up fist, pointing at the camera (-z), turned by `deg` around its own axis
+// (+ = palm down, which turns the right thumb toward the picture's right, +x). curl: how closed the fingers are.
+function thumbsUp(deg, curl = 1, thumbBend = 0) {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  // in the hand's own frame: x across (thumb side = up when deg = 0), along = toward the camera
+  const pts = { 0: [0, 0, 0], 9: [0, 0, 0.09], 5: [0.02, 0, 0.085], 13: [-0.018, 0, 0.085], 17: [-0.035, 0, 0.075], 1: [0.03, 0.01, 0.02], 2: [0.045, 0.012, 0.04], 3: [0.065 - thumbBend * 0.01, 0.012, 0.045], 4: [0.085 - thumbBend * 0.02, 0.012, 0.05 + thumbBend * 0.01] };
+  for (const [k, tip] of [[5, 8], [9, 12], [13, 16], [17, 20]]) { const b = pts[k]; pts[tip - 2] = [b[0], -0.02 * curl, b[2] + 0.03 * (1 - curl)]; pts[tip - 1] = [b[0], -0.03 * curl, b[2] + 0.055 * (1 - curl)]; pts[tip] = [b[0], -0.025 * curl, b[2] + 0.08 * (1 - curl * 1.1)]; }
+  // hand frame -> camera: "up" in the hand (first value) is -y rotated toward +x by deg; along is -z
+  const W = [];
+  for (let i = 0; i < 21; i++) { const [u, w, al] = pts[i]; W[i] = P(u * s + w * c, -(u * c) + w * s, -al); }
+  return W;
+}
+
+test("thumb rotation: thumb up reads 0, palm down +, palm up -, on the right hand", () => {
+  for (const deg of [-60, -30, 0, 25, 50, 80]) {
+    const v = H.thumbRot(thumbsUp(deg), "r");
+    assert.ok(Math.abs(v - deg) < 6, `${deg}: ${v}`);
+  }
+});
+
+test("thumb rotation: the fingers' curl and a bent thumb tip don't change it", () => {
+  for (const curl of [0, 0.5, 1]) assert.ok(Math.abs(H.thumbRot(thumbsUp(30, curl), "r") - H.thumbRot(thumbsUp(30, 1), "r")) < 0.5, `curl ${curl}`);
+  assert.ok(Math.abs(H.thumbRot(thumbsUp(30, 1, 1), "r") - 30) < 10);
+});
+
+test("thumb rotation: the left hand reads the same turn the other way", () => {
+  const v = H.thumbRot(thumbsUp(40), "r"), w = H.thumbRot(thumbsUp(40), "l");
+  assert.ok(Math.abs(v + w) < 0.01);
+});

@@ -308,16 +308,17 @@ function frame(now) {
   smoothInput(dt);
   const a = angles();
   if (!$("vPlay").hidden) {
-    $("gP").textContent = (a.pitch >= 0 ? "+" : "") + Math.round(a.pitch) + "°";
+    $("gP").textContent = Game.current && Game.current.def.camera ? "–" : (a.pitch >= 0 ? "+" : "") + Math.round(a.pitch) + "°"; // camera: shown once playing
     $("gR").textContent = (a.roll >= 0 ? "+" : "") + Math.round(a.roll) + "°";
     if (Game.state === "play" && Game.inst) {
       // With the camera on, the measured body angle (camera + phone) drives the game where the exercise is a
       // body movement the camera can see (js/camtrack.js decides); otherwise the phone's own angles do.
       const body = RC.CamTrack ? RC.CamTrack.input(Game.current.def) : null;
       const ai = body ? Object.assign({}, forExercise(a), body.angles) : forExercise(a);
-      const cam = Game.current.def.camera, shown = cam && body ? body.shown : ai.pitch; // camera exercises show the real joint angle
+      const cam = Game.current.def.camera; // camera exercises show the real joint angle (hand exercises: how closed, from the game)
+      const shown = cam && body ? (Game.inst.camShown ? Game.inst.camShown() : body.shown) : ai.pitch;
       Game.camLost = !!(cam && RC.CamTrack.driving() && !body);
-      $("gP").textContent = (shown >= 0 && !cam ? "+" : "") + Math.round(shown) + "°";
+      $("gP").textContent = (shown >= 0 && !cam ? "+" : "") + Math.round(shown) + (cam && Game.current.def.camUnit != null ? Game.current.def.camUnit : "°");
       $("gR").textContent = (ai.roll >= 0 ? "+" : "") + Math.round(ai.roll) + "°";
       if (!Game.camLost) {
         Game.inst.update(dt, ai);

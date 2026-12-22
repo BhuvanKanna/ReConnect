@@ -100,15 +100,64 @@ function outward(f, s, a, b) {
   return Math.atan2(out, fwd) * D;
 }
 const forearmOut = (f, s) => outward(f, s, pick(s, L.EL_L), pick(s, L.WR_L));
+// The same turn (shoulder rotation with the elbow tucked in), for someone facing the camera, from the picture: the
+// forearm points at the camera, where the 3D estimate is weakest, but its sideways reach is easy to see. The wrist's
+// sideways distance from the elbow over the forearm's length (about 0.85 of the upper arm, which hangs straight
+// down and so shows its full length) is the sine of the turn. + = out to that arm's side. Side-on: the 3D estimate.
+function forearmTurn(f, s) {
+  if (sideOn(f)) return forearmOut(f, s);
+  const P = flat(f), sh = pick(s, L.SH_L), el = pick(s, L.EL_L), wr = pick(s, L.WR_L);
+  if (!all(P, sh, el, wr)) return null;
+  const upper = Math.hypot(P[el].x - P[sh].x, P[el].y - P[sh].y);
+  if (!(upper > 0.02)) return null;
+  const dx = P[wr].x - P[el].x, out = s === "r" ? -dx : dx; // the person's right side is the picture's left
+  return Math.asin(clamp(out / (upper * 0.85), -1, 1)) * D;
+}
+// Which way a side-on person faces in the picture: +1 = toward the picture's right. From the nose, which is ahead of
+// the ears.
+function facing(P) {
+  const e = ok(P, 7) && ok(P, 8) ? mid(P[7], P[8]) : ok(P, 7) ? P[7] : ok(P, 8) ? P[8] : null;
+  return e && ok(P, 0) ? Math.sign(P[0].x - e.x) || 1 : 1;
+}
+// Elbows pulled back (shoulder-blade squeeze with the elbows bent at the sides): angle of the upper arm behind the
+// trunk line, + = elbow behind the body. Side-on in the picture (best); facing the camera, the 3D estimate.
+function elbowBack(f, s) {
+  const sh = pick(s, L.SH_L), el = pick(s, L.EL_L);
+  if (sideOn(f)) {
+    const P = flat(f); if (!all(P, sh, el)) return null;
+    const down = all(P, 23, 24, 11, 12) ? norm(sub(mid(P[23], P[24]), mid(P[11], P[12]))) : [0, 1, 0];
+    const arm = norm(sub(P[el], P[sh])); if (!down || !arm) return null;
+    return Math.atan2(down[0] * arm[1] - down[1] * arm[0], dot(down, arm)) * D * facing(P);
+  }
+  const W = f.world; if (!all(W, sh, el)) return null;
+  return Math.atan2(W[el].z - W[sh].z, W[el].y - W[sh].y) * D;
+}
+// Fist pushed forward from the shoulder blade (serratus punch, arm straight out in front): how far the wrist is in
+// front of the trunk, as a share of the arm's length x 100. The trunk is the hips (or, seated at a table, the ears),
+// so leaning or reaching with the shoulder blade both count, which the repetition counter then sees as a change.
+// Side-on in the picture (best); facing the camera, the 3D estimate.
+function punchReach(f, s) {
+  const sh = pick(s, L.SH_L), el = pick(s, L.EL_L), wr = pick(s, L.WR_L), side = sideOn(f), P = side ? flat(f) : f.world;
+  if (!all(P, sh, el, wr)) return null;
+  const arm = Math.hypot(P[el].x - P[sh].x, P[el].y - P[sh].y, side ? 0 : P[el].z - P[sh].z) + Math.hypot(P[wr].x - P[el].x, P[wr].y - P[el].y, side ? 0 : P[wr].z - P[el].z);
+  if (!(arm > 0.02)) return null;
+  const ref = all(P, 23, 24) ? mid(P[23], P[24]) : all(P, 7, 8) ? mid(P[7], P[8]) : ok(P, 0) ? P[0] : null;
+  if (!ref) return null;
+  const fwd = side ? (P[wr].x - ref.x) * facing(P) : ref.z - P[wr].z;
+  return (fwd / arm) * 100;
+}
 const armOut = (f, s) => outward(f, s, pick(s, L.SH_L), pick(s, L.WR_L));
 
 // ---- wrist and forearm (3D; MediaPipe Pose's hand points are coarse, so these are approximate)
 // The hand's frame: f = forearm direction, h = hand direction (wrist -> knuckles), rad = toward the thumb side
 // (pinky -> index), n = out of the back of the hand.
-function handFrame(f, s) {
+// `ha` (optional): the hand's own directions from the hand tracker ({ h, r } from RC.HandMeasure.axes), which see
+// the knuckles far better than the body model's three hand points. The forearm always comes from the body model.
+function handFrame(f, s, ha) {
   const W = f.world, el = pick(s, L.EL_L), wr = pick(s, L.WR_L), pi = pick(s, L.PI_L), ix = pick(s, L.IN_L);
-  if (!all(W, el, wr, pi, ix)) return null;
-  const fa = norm(sub(W[wr], W[el])), h = norm(sub(mid(W[pi], W[ix]), W[wr])), r0 = norm(sub(W[ix], W[pi]));
+  if (!all(W, el, wr) || (!ha && !all(W, pi, ix))) return null;
+  const fa = norm(sub(W[wr], W[el]));
+  const h = ha ? ha.h : norm(sub(mid(W[pi], W[ix]), W[wr])), r0 = ha ? ha.r : norm(sub(W[ix], W[pi]));
   if (!fa || !h || !r0) return null;
   // radial direction, made square to the forearm
   const rad = norm(r0.map((x, i) => x - dot(r0, fa) * fa[i]));
@@ -119,13 +168,13 @@ function handFrame(f, s) {
   return { fa, h, rad, n };
 }
 // Wrist bend: + = extension (back of the hand up toward the forearm), - = flexion (curling the palm in).
-function wristFlex(f, s) { const q = handFrame(f, s); return q ? Math.atan2(dot(q.h, q.n), dot(q.h, q.fa)) * D : null; }
+function wristFlex(f, s, ha) { const q = handFrame(f, s, ha); return q ? Math.atan2(dot(q.h, q.n), dot(q.h, q.fa)) * D : null; }
 // Side-to-side wrist bend: + = toward the thumb (radial), - = toward the little finger (ulnar).
-function wristDev(f, s) { const q = handFrame(f, s); return q ? Math.atan2(dot(q.h, q.rad), dot(q.h, q.fa)) * D : null; }
+function wristDev(f, s, ha) { const q = handFrame(f, s, ha); return q ? Math.atan2(dot(q.h, q.rad), dot(q.h, q.fa)) * D : null; }
 // Forearm rotation from the handshake position (thumb up = 0): + = turning the palm down (pronation),
 // - = turning the palm up (supination). Measured as where the thumb side points, around the forearm.
-function forearmRot(f, s) {
-  const q = handFrame(f, s); if (!q) return null;
+function forearmRot(f, s, ha) {
+  const q = handFrame(f, s, ha); if (!q) return null;
   const up = [0, -1, 0], u = norm(up.map((x, i) => x - dot(up, q.fa) * q.fa[i]));
   if (!u) return null; // forearm pointing straight up or down
   const sgn = s === "r" ? 1 : -1; // pronation turns the right thumb toward the body's left, the left thumb toward its right
@@ -266,7 +315,7 @@ function swingCounter(size) {
   };
 }
 
-const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
+const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, forearmTurn, elbowBack, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
 if (typeof module === "object" && module.exports) module.exports = CamMeasure;
 else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

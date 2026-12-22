@@ -187,3 +187,44 @@ test("shoulder rise: a shrug reads bigger, by about 10 for shoulders lifted a qu
   const noShoulder = person(); noShoulder[11].v = 0;
   assert.equal(M.shoulderRise(frame(noShoulder)), null);
 });
+
+test("wrist angles from the hand tracker's directions match the body model's when they agree", () => {
+  // elbow bent, forearm pointing at the camera, hand a little bent and turned
+  const bend = (W) => { set(W, 16, -0.2, -0.22, -0.26); set(W, 18, -0.215, -0.2, -0.34); set(W, 20, -0.17, -0.21, -0.345); return W; };
+  const W = bend(person()), f = frame(W);
+  const n = (v) => { const L = Math.hypot(...v); return v.map((x) => x / L); };
+  const m = { x: (W[18].x + W[20].x) / 2, y: (W[18].y + W[20].y) / 2, z: (W[18].z + W[20].z) / 2 };
+  const ha = { h: n([m.x - W[16].x, m.y - W[16].y, m.z - W[16].z]), r: n([W[20].x - W[18].x, W[20].y - W[18].y, W[20].z - W[18].z]) };
+  for (const fn of ["wristFlex", "wristDev", "forearmRot"]) near(M[fn](f, "r", ha), M[fn](f, "r"), 0.5);
+  // with the hand tracker the body model's hand points aren't needed
+  const W2 = bend(person()); W2[18].v = 0; W2[20].v = 0;
+  assert.ok(M.wristFlex(frame(W2), "r") == null);
+  assert.ok(M.wristFlex(frame(W2), "r", ha) != null);
+});
+
+// The same person turned side-on, facing the picture's left: forward (-z) becomes -x.
+const sideways = (W) => W.map((p) => ({ x: p.z, y: p.y, z: -p.x, v: p.v }));
+
+test("forearm turn (facing the camera, from the picture): elbow tucked, forearm out reads +, in across the belly -", () => {
+  for (const deg of [-35, 0, 30, 60]) {
+    const W = person(), a = deg * R; // right elbow tucked at the side, forearm 0.85 of the upper arm
+    set(W, 16, -0.2 - Math.sin(a) * 0.238, -0.22, -Math.cos(a) * 0.238);
+    near(M.forearmTurn(frame(W), "r"), deg, 3);
+  }
+});
+
+test("elbows back (side-on): 0 with the upper arm down the trunk, + when the elbow goes behind", () => {
+  for (const deg of [0, 15, 30]) {
+    const W = person(), a = deg * R;
+    set(W, 14, -0.2, -0.5 + Math.cos(a) * 0.28, Math.sin(a) * 0.28); // right elbow swung back (+z, away from the camera)
+    near(M.elbowBack(frame(sideways(W)), "r"), deg, 2);
+  }
+});
+
+test("reach punch (side-on): pushing the straight arm 5 cm further forward adds about 5 / arm length x 100", () => {
+  // the shoulder blade carries the whole straight arm forward
+  const arm = (push) => { const W = person(); set(W, 12, -0.2, -0.5, -push); set(W, 14, -0.2, -0.5, -0.28 - push); set(W, 16, -0.2, -0.5, -0.54 - push); return frame(sideways(W)); };
+  const d = M.punchReach(arm(0.05), "r") - M.punchReach(arm(0), "r");
+  near(d, (0.05 / 0.54) * 100, 1.5);
+  assert.ok(M.punchReach(arm(0), "r") > 80); // the hand is well in front of the hips
+});

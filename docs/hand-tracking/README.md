@@ -1,7 +1,10 @@
 # Webcam hand tracking: what to use for ReConnect
 
-Researched 2026-12-22. Nothing here is built into the app yet, and none of these models has been run on ReConnect's
-own footage. Accuracy figures come from the linked papers.
+Researched 2026-12-22. **Built the same day** as recommended below: `js/hand-worker.js` (the worker),
+`js/handmeasure.js` (openness, pinch gaps, the counter), `js/games/hand4.js` (the game), wired in `js/camera.js` and
+`js/camtrack.js`. Built for Grip & Release, Fingertip Pinch, Key Pinch and a new Tripod Pinch, done with an empty hand,
+and for the wrist exercises' hand direction. It has not yet been checked against a person counting from video (see
+"Before patients rely on it"). Accuracy figures come from the linked papers.
 
 - [existing-tracker.md](existing-tracker.md): the desk hand tracker we already have, and what carries over
 - [options.md](options.md): every option compared, with licences

@@ -142,12 +142,14 @@ function Keypad(opts) {
 function Guided(S, opts) {
   const mode = opts.mode || (S.durationS ? "time" : "reps");
   const steps = opts.steps, G = base(S, mode === "reps" ? S.reps : steps.length);
-  let t = 0, step = 0, lastTap = -9, pulse = 0;
+  let t = 0, step = 0, lastTap = -9, pulse = 0, live = null;
+  const recent = []; // opts.meter with the camera on: the last few seconds of the movement, for the gauge
   const btn = { x: 0, y: 0, w: 0, h: 0 };
   const stepLen = () => (S.durationS || 60) / steps.length;
   function tap() {
-    if (G.done || t - lastTap < 0.35) return;
-    lastTap = t; pulse = 1; G.events.push("success");
+    const now = performance.now() / 1000; // real time: the game's clock stops while the camera can't see the patient
+    if (G.done || now - lastTap < 0.35) return;
+    lastTap = now; pulse = 1; G.events.push("success");
     if (mode === "reps") { G._reps++; if (G._reps >= S.reps) G.done = true; }
     else if (step >= steps.length - 1) t = S.durationS || 60; // Done on the last step finishes the session
     else { step = step + 1; t = Math.max(t, step * stepLen()); }
@@ -159,6 +161,12 @@ function Guided(S, opts) {
       G._reps = step + (t >= S.durationS ? 1 : 0);
       if (t >= S.durationS) { G._reps = steps.length; G.done = true; }
     } else if (opts.accel && a.acc > 4 && !a.demo) tap();
+    // the gauge: how far this movement has gone from its lowest point in the last 4 s, against the level's size
+    // (the same thing the camera's repetition counter looks for)
+    if (opts.meter && S.camera && !a.demo && Number.isFinite(a.pitch)) {
+      recent.push([t, a.pitch]); while (recent.length && t - recent[0][0] > 4) recent.shift();
+      live = clamp((a.pitch - Math.min(...recent.map((r) => r[1]))) / (S.amp || 1), 0, 1.3);
+    }
   };
   G.key = (k) => { if (k === " " || k === "Enter") tap(); };
   G.pad = () => tap();
@@ -178,13 +186,23 @@ function Guided(S, opts) {
       rr(g, lx, y, colW, 44, 12); g.fillStyle = on ? alpha(T.go, 0.14) : alpha(T.surface, 0.7); g.fill();
       txt(g, `${i + 1}.  ${s}`, lx + 16, y + 22, 17, on ? T.ink : T.muted, { align: "left", font: T.body, weight: on ? 700 : 400 });
     });
-    const cx = lx + colW + (W - lx - colW) / 2, cy = H * 0.42;
+    const pip = S.camera ? Math.min(280, W * 0.24) : 0; // keep clear of the camera window in the bottom-right corner
+    const cx = lx + colW + (W - lx - colW - pip) / 2, cy = H * 0.42;
     const big = mode === "reps" ? `${G._reps}/${S.reps}` : fmtTime(Math.max(0, (S.durationS || 60) - t));
     txt(g, big, cx, cy, Math.min(96, W * 0.09), T.ink, { font: T.body });
     btn.w = Math.min(280, W * 0.3); btn.h = 76; btn.x = cx - btn.w / 2; btn.y = cy + 70;
     rr(g, btn.x - pulse * 4, btn.y - pulse * 4, btn.w + pulse * 8, btn.h + pulse * 8, 18); g.fillStyle = T.go; g.fill();
     txt(g, mode === "reps" ? "Done" : "Next step", cx, btn.y + btn.h / 2, 26, T.surface, { font: T.body });
     txt(g, "or press Space", cx, btn.y + btn.h + 24, 14, T.muted, { font: T.body, weight: 400 });
+    if (live != null) { // the camera's view of the movement: fill to the line and the rep counts
+      const bw = Math.min(colW, 420), bx = lx, by = top + steps.length * 54 + 34, bh = 26;
+      txt(g, opts.meter, bx, by - 16, 15, T.ink, { align: "left", font: T.body, weight: 700 });
+      rr(g, bx, by, bw, bh, bh / 2); g.fillStyle = alpha(T.surface, 0.9); g.fill();
+      rr(g, bx + 3, by + 3, Math.max(0, (bw - 6) * Math.min(1, live / 1.3)), bh - 6, (bh - 6) / 2); g.fillStyle = live >= 1 ? T.go : alpha(T.accent, 0.85); g.fill();
+      const lx2 = bx + 3 + (bw - 6) / 1.3;
+      g.strokeStyle = T.ink; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(lx2, by - 4); g.lineTo(lx2, by + bh + 4); g.stroke(); g.setLineDash([]);
+      txt(g, "Reach the line, then come back", bx, by + bh + 18, 13, T.muted, { align: "left", font: T.body, weight: 500 });
+    }
   };
   return G;
 }
