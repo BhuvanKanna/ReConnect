@@ -4,7 +4,8 @@ Phone-controlled home stroke rehab prototype (Sling Health neuroscience team, UT
 30-day plan; the patient plays exercises on a computer using their phone as a motion controller or tap pad.
 Not a medical device.
 
-- **Live site:** https://bhuvankanna.github.io/ReConnect/ (GitHub Pages, `main` branch, repo root)
+- **Live site:** https://bhuvankanna.github.io/ReConnect/ (GitHub Pages, `main` branch, repo root). The root is the home
+  page (`index.html`); the app itself is `app.html`.
 - **Repo:** https://github.com/BhuvanKanna/ReConnect
 - Static files only, no build step. A push to `main` deploys automatically.
 
@@ -15,7 +16,8 @@ privacy, known limits). Read it before larger changes.
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | Computer app shell: sign-in screen, patient portal (library, Today bar), provider portal, pairing panel |
+| `index.html`, `css/site.css` | Public home page (what ReConnect is, how it works, sign-in and demo links). No app scripts. A browser that is already signed in (`mend.session` in localStorage) is sent straight to `app.html`; `index.html#home` skips that, and the app's logo links there. Don't put clinic names, logos, outcome numbers or compliance claims on it without Bhuvan's OK |
+| `app.html` | Computer app shell: sign-in screen, patient portal (library, Today bar), provider portal, pairing panel. `app.html#patient`, `#provider` and `#demo` open that step of sign-in (handled at the end of `js/app.js`) |
 | `phone.html` | Phone controller page opened from the QR code |
 | `css/app.css` | Theme (Fredoka font throughout, matches the logo) |
 | `js/` | Plain scripts sharing a `window.RC` namespace; no modules, no bundler |
@@ -47,7 +49,7 @@ privacy, known limits). Read it before larger changes.
 ## Develop and test
 
 ```bash
-python -m http.server 8000             # open http://localhost:8000
+python -m http.server 8000             # open http://localhost:8000 (home page) or /app.html (the app)
 node --test "tests/*.test.js"          # plan, storage, rep-counter unit tests
 python tests/engines_test.py           # plays every motion exercise at all three levels
 python tests/scene3d_test.py           # 3D stays on through slow frames, scene errors and a lost WebGL context

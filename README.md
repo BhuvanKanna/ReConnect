@@ -13,7 +13,7 @@ Built as a prototype for the Sling Health neuroscience team at UT Austin. Not a 
 
 ## Sign in: patient and provider portals
 
-The site opens on a sign-in screen: choose **I'm a patient** or **I'm a provider**. The header then shows who is
+The site opens on a home page that explains ReConnect and links to sign-in and the demo. The app (`app.html`) opens on a sign-in screen: choose **I'm a patient** or **I'm a therapist**. The header then shows who is
 signed in and a **Sign out** button; there is no switch between the two portals.
 
 ### Accounts on any device (accounts server)
@@ -114,7 +114,7 @@ hand, holding the mouse button stands in for a push, and touch exercises work wi
 | Language (5) | Name It, Word to Picture, Word Web, Finish the Sentence, Spell It |
 
 The 169 motion-tracked exercises were cut to 74 in October 2026: each one left is a distinct phone movement
-in a distinct phone position, and the rest were the same movement under a different name. In the library, a search box finds exercises by name, movement, body area or description (every word typed must match), and **How you play** filters by Phone motion, Touch or Follow along. Every exercise has three levels and an assignable amount (reps,
+in a distinct phone position, and the rest were the same movement under a different name. In the library, a search box finds exercises by name, movement, body area or description (every word typed must match), and **How you play** filters by Movement, Touch or Follow along. Every exercise has three levels and an assignable amount (reps,
 rounds or time).
 
 Before each exercise starts, a setup sheet explains it in plain words for older stroke patients and
@@ -153,7 +153,9 @@ app, and [`docs/exercise-catalog.md`](docs/exercise-catalog.md), list the progra
 
 The whole app is static files, which is why it can run on GitHub Pages.
 
-- `index.html` is the shell; `css/app.css` the theme; `js/` the app, loaded as plain scripts sharing a `window.RC`
+- `index.html` is the public home page (`css/site.css`); it links into the app at `app.html#patient`,
+  `#provider` or `#demo`, and sends a browser that is already signed in straight to `app.html`.
+- `app.html` is the app shell; `css/app.css` the theme; `js/` the app, loaded as plain scripts sharing a `window.RC`
   namespace. `js/plan.js` (plan rules) and `js/data.js` (accounts, sign-in, storage, and the sample data used by the tests) are pure and unit-tested in Node.
   Each library section is one file in `js/games/`; shared building blocks (rep counter, tilt cursor, answer cards,
   keypad, guided session) are in `js/kit.js`.
@@ -244,7 +246,7 @@ HIPAA-eligible backend.
 ## Develop and test
 
 ```bash
-python3 -m http.server 8000            # then open http://localhost:8000
+python3 -m http.server 8000            # then open http://localhost:8000 (home page) or /app.html
 node --test "tests/*.test.js"          # plan, storage and rep-counter unit tests
 python3 tests/engines_test.py          # plays every motion-library exercise to the end at all three levels
 python3 -m pip install playwright && python3 -m playwright install chromium

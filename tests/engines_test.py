@@ -85,7 +85,7 @@ def main():
         b = p.chromium.launch()
         pg = b.new_page()
         pg.on("pageerror", lambda e: page_errors.append(str(e)))
-        pg.goto(f"http://localhost:{srv.server_address[1]}/")
+        pg.goto(f"http://localhost:{srv.server_address[1]}/app.html")
         have = set(pg.evaluate("RC.EXERCISES.map(d => d.id)"))
         missing = [i for i in ids if i not in have]
         if missing:

@@ -105,10 +105,10 @@ function view() {
       </form>
       <p class="login-alt">Already have an account? <button class="linkbtn" type="button" data-step="provider">Sign in</button></p>`;
   }
-  return `<h1>Welcome to ReConnect</h1><p class="muted">Home stroke rehab with your phone as the controller. Who are you?</p>${err()}
+  return `<a class="login-back" href="index.html#home">‹ ReConnect home</a><h1>Sign in to ReConnect</h1><p class="muted">Home rehab on the plan your therapist sets. Who is signing in?</p>${err()}
     <div class="login-roles">
       <button class="login-role" id="loginAsPatient" data-step="patient"><b>I'm a patient</b><span>Do today's exercises</span></button>
-      <button class="login-role" id="loginAsProvider" data-step="provider"><b>I'm a provider</b><span>Build plans and check progress</span></button>
+      <button class="login-role" id="loginAsProvider" data-step="provider"><b>I'm a therapist</b><span>Build plans and check progress</span></button>
     </div>
     <button class="btn alt login-wide login-demo" id="loginDemo" type="button">Try the demo</button>
     <p class="login-hint login-demo-hint">See and play every exercise, without an account. Nothing is saved.</p>
