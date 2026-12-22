@@ -39,15 +39,15 @@ G.reach = { unit: "window",
   tip: "Move from your shoulder, not just your wrist." };
 G.cupmouth = { unit: "sip",
   goal: "Lift the hot cocoa to your mouth for a sip. Then put it back down.",
-  ready: "Sit at a table. Rest your arm on the table. Hold a light, empty cup, or make a fist.",
-  steps: ["<b>Rest your arm</b> on the table. Let the camera see your whole arm.", "<b>Bend your elbow.</b> Bring the cup up to your mouth.", "<b>Hold it there</b> until the green bar is full.", "<b>Put it back down</b> on the table slowly."],
+  ready: "Sit at a table, facing the camera. Rest your {side} arm on the table. Hold a light, empty cup, or make a fist.",
+  steps: ["<b>Face the camera.</b> It needs to see your whole face and your {side} hand.", "<b>Rest your {side} hand</b> on the table.", "<b>Bring the cup up</b> to your mouth.", "<b>Hold it there</b> until the green bar is full.", "<b>Put it back down</b> on the table slowly."],
   rep: "Up to your mouth, hold, back down.",
-  tip: "Sit back in the chair. Bring the cup to you." };
+  tip: "Sit tall. Bring the cup to you, not your head to the cup." };
 G.push = { unit: "push",
   goal: "Push the curling stone across the ice. The penguins sweep in front of it!",
-  ready: "Sit up tall. Hold your hand close to your chest.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Keep still</b> for a moment.", "<b>Push your hand straight out</b> in front of you.", "Make your arm straight.", "<b>Bring your hand back</b> to your chest. Keep still again."],
-  rep: "Push out and come back.",
+  ready: "Sit side-on, with your {side} arm nearest the camera. Hold your {side} hand close to your chest.",
+  steps: ["Check the camera can see your <b>{side} shoulder, elbow and hand</b>.", "Start with your <b>hand at your chest</b>.", "<b>Push your hand straight out</b> in front of you.", "Make your arm straight. <b>Hold</b> a moment.", "<b>Bring your hand back</b> to your chest."],
+  rep: "Push out, then back to your chest.",
   tip: "Sit back in the chair. Only your arm moves." };
 G.trace = { unit: "shape",
   goal: "Fly the little plane along the dotted line in the sky. It draws as it flies!",
@@ -57,7 +57,7 @@ G.trace = { unit: "shape",
   tip: "Go slowly. If you slip off, just come back to the line." };
 G.gate = { unit: "swing",
   goal: "Open the farm gate with your arm, then close it. The sheep walks through!",
-  ready: "Sit up tall. Put your elbow against your side. Bend it so your hand points forward.",
+  ready: "Sit up tall. Put your {side} elbow against your side. Bend it so your hand points forward.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "Keep your <b>elbow against your side</b>.", "<b>Swing your hand out</b> to the side, like opening a gate. Hold.", "<b>Swing your hand in</b> across your belly to close it. Hold.", "Come back to the front. Do it again."],
   rep: "Out and hold, then in and hold.",
   tip: "Your elbow stays touching your side the whole time." };
@@ -98,17 +98,17 @@ G.scaption = { unit: "raise",
   rep: "Up at an angle, hold, down.",
   tip: "Keep your thumb pointing up the whole time." };
 G.shrugs = { unit: "shrug",
-  goal: "Lift your shoulders up to your ears. Then push them down.",
-  ready: "Sit up tall. Let your arms hang down by your sides.",
-  steps: ["Check the camera can see your <b>face and both shoulders</b>.", "<b>Lift both shoulders</b> up toward your ears.", "<b>Hold.</b> Count: 1, 2.", "<b>Push your shoulders down</b>, then relax.", "The camera counts it. Do it again."],
-  rep: "Up, hold, down.",
-  tip: "Keep your head still. Only your shoulders move." };
+  goal: "Lift your {side} shoulder up to your ear. Then let it drop.",
+  ready: "Sit up tall, facing the camera. Let your arms hang down by your sides.",
+  steps: ["Check the camera can see your <b>face and both shoulders</b>.", "<b>Sit still</b> for a moment, shoulders down.", "<b>Lift your {side} shoulder</b> toward your ear, up to the green line.", "<b>Hold</b> until the ring is full.", "<b>Let it drop</b> all the way down. Do it again."],
+  rep: "Up, hold, all the way down.",
+  tip: "Keep your head still and level. Only your {side} shoulder counts." };
 G.bladesqueeze = { unit: "squeeze|squeezes",
-  goal: "Pull your elbows back and squeeze your shoulder blades together. Then relax.",
-  ready: "Sit up tall on a stool or the front of a chair. Bend your elbows and keep them at your sides.",
-  steps: ["Check the camera can see your <b>shoulder, elbow and hip</b> in the corner window.", "<b>Pull your elbows back.</b> Squeeze your shoulder blades together.", "Fill the bar to the line. <b>Hold.</b> Count to five.", "<b>Relax</b> and let your elbows come forward.", "The camera counts it. Do it again."],
-  rep: "Elbows back, squeeze, hold, relax.",
-  tip: "Keep your shoulders down, away from your ears." };
+  goal: "Pull your elbows back and squeeze your shoulder blades together. Your fists split apart as you do it.",
+  ready: "Sit up tall on a stool or the front of a chair, facing the camera. Bend both elbows.",
+  steps: ["Check the camera can see your <b>shoulders, elbows and fists</b>.", "<b>Put your fists together</b> in front of your belly.", "<b>Pull your elbows back.</b> Your fists split apart, out to your sides.", "<b>Squeeze</b> your shoulder blades. Hold until the rings are full.", "<b>Bring your fists together</b> in front again. That is one."],
+  rep: "Fists together, split apart and hold, together again.",
+  tip: "Keep your elbows bent and your shoulders down, away from your ears." };
 G.scappunch = { unit: "punch|punches",
   goal: "Push your fist forward from your shoulder blade. Then let it come back.",
   ready: "Sit up tall. Lift your arm straight out in front of you, at shoulder height.",
@@ -166,10 +166,10 @@ G.spotlight = { unit: "bow",
 // ---------------------------------------------------------------- Wrist & forearm
 G.pour = { unit: "cup",
   goal: "Pour the tea! Fill each cup up to the green line.",
-  ready: "Sit at a table. Rest your forearm on the table. Make a loose fist with your <b>thumb pointing up</b>.",
-  steps: ["Start with your <b>thumb up</b>. Check the camera can see your <b>hand</b> in the corner window.", "<b>Turn your hand slowly</b>, like tipping a teapot.", "The tea pours into the cup.", "<b>Stop at the green line.</b>", "<b>Turn your hand back.</b> A new cup comes."],
+  ready: "Sit at a table. Rest your {side} forearm on the table. Make a loose fist with your <b>thumb pointing up</b>.",
+  steps: ["Start with your <b>thumb up</b>. Check the camera can see your <b>hand</b> in the corner window.", "<b>Turn your hand</b> the way the arrow points. The teapot tips with it.", "The tea pours into the cup.", "<b>Stop at the green line.</b>", "<b>Turn your hand back</b>, thumb up. A new cup comes."],
   rep: "Fill one cup and turn back.",
-  tip: "Pour slowly, or the tea splashes!" };
+  tip: "Any speed is fine on Easy and Medium. On Hard, pour slowly or the tea splashes!" };
 G.lock = { unit: "code",
   goal: "Open the safe! Remember the numbers. Then turn your wrist to dial each one.",
   ready: "Sit at a table. Rest your forearm on the table. Make a loose fist with your <b>thumb pointing up</b>.",
@@ -185,15 +185,15 @@ G.maze = { unit: "maze|mazes",
 G.wristbend = { unit: "strike",
   goal: "Ring the gong! Bend your wrist up, then down. The fish jump!",
   ready: "Rest your arm on the table. Your hand hangs over the edge, palm down.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Bend your wrist up.</b>", "<b>Bend your wrist down.</b> That rings the gong.", "Keep going: up, then down.", "The box at the top shows which way is next."],
+  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Bend your wrist up.</b>", "<b>Bend your wrist down.</b> That rings the gong.", "A small bend is fine. Go slowly: up, then down.", "The box at the top shows which way is next."],
   rep: "Wrist up, then down.",
   tip: "Keep your arm on the table. Only your hand moves." };
 G.wiper = { unit: "wipe",
-  goal: "Clear the rain off the car window. Move your hand side to side, like a wiper.",
-  ready: "Get in view of the camera.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Slide your hand</b> to one side.", "Stop in the green and <b>hold</b> a moment.", "<b>Slide your hand</b> to the other side.", "Keep going, side to side."],
+  goal: "Clear the rain off the car window. Tip your hand side to side, like a wiper.",
+  ready: "Rest your {side} elbow on the table. Hold your {side} hand up, fingers pointing up, palm toward the camera.",
+  steps: ["Check the camera can see your <b>hand</b> in the corner window.", "Hold your hand <b>straight up</b> for a moment.", "<b>Tip your hand to one side</b> at the wrist, to the green ring.", "<b>Tip it to the other side.</b>", "Keep going, side to side. The wiper moves with your hand."],
   rep: "One wipe to each side.",
-  tip: "Your arm stays still. Only your hand slides." };
+  tip: "Keep your arm still, like a post. Only your hand tips." };
 G.steady = { unit: "",
   goal: "Carry the lemonade without spilling! Keep your hand flat and still.",
   ready: "Sit at a table. Rest your arm on the table.",
@@ -218,11 +218,11 @@ G.wheel = { unit: "arch|arches",
   rep: "Drive under one green arch.",
   tip: "Turn with both hands together." };
 G.wristcircle = { unit: "circle",
-  goal: "Turn the merry-go-round! Make circles with your hand.",
-  ready: "Rest your arm on the table. Your hand hangs over the edge, palm down.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Tip your hand</b> until the dot reaches the ring.", "<b>Circle all the way round</b> the way the arrow points.", "Keep making slow circles.", "When the arrow turns around, <b>circle the other way</b>."],
-  rep: "One full circle.",
-  tip: "Big, slow circles. Keep your arm still." };
+  goal: "Light up the big wheel! Draw circles with your hand.",
+  ready: "Rest your {side} arm on the table. Your hand is past the edge and points <b>straight at the camera</b>.",
+  steps: ["Check the camera can see your <b>hand</b> in the corner window.", "<b>Point your fingers at the camera.</b> Hold still for a moment.", "Move your hand until the light reaches the <b>cabins</b>.", "<b>Go all the way round</b>, the way the green arrow turns.", "When the arrow turns around, <b>go the other way</b>."],
+  rep: "One full circle, all 8 cabins lit.",
+  tip: "Big, slow circles. Keep your arm still. Up and down doesn't count, only round." };
 G.water = { unit: "plant",
   goal: "Water the plants! Turn to the plant, then tip the can. The plant grows!",
   ready: "Sit at a table. Rest your arm on the table.",
@@ -284,7 +284,7 @@ G.pinch = { unit: "item",
   tip: "Go slowly. Careful is better than fast." };
 G.grip = { unit: "squeeze|squeezes",
   goal: "Make a tight fist and hold it. Then open your hand wide. Each squeeze fills the lemonade jug!",
-  ready: "Rest your elbow on the table. Hold your hand up, palm toward the camera. Keep your hand empty.",
+  ready: "Rest your {side} elbow on the table. Hold your {side} hand up, palm toward the camera. Keep your hand empty.",
   steps: ["Check the camera can see your <b>hand</b> in the corner window.", "<b>Open your hand wide</b>, then <b>make a fist</b>. The camera learns your hand.", "<b>Squeeze</b> and hold until the ring is full.", "<b>Open your fingers wide.</b>", "The camera counts it. Do it again."],
   rep: "Fist, hold, open wide.",
   tip: "Open all the way each time. A half fist is fine if that is all you can do." };
@@ -308,7 +308,7 @@ G.thumbs = { unit: "round",
   tip: "Make a round 'O' shape each time." };
 G.tippinch = { unit: "pinch|pinches",
   goal: "Touch your thumb tip to your index fingertip. Each pinch picks a berry for the bowl!",
-  ready: "Rest your elbow on the table. Hold your hand up, palm toward the camera. Keep your hand empty.",
+  ready: "Rest your {side} elbow on the table. Hold your {side} hand up, palm toward the camera. Keep your hand empty.",
   steps: ["Check the camera can see your <b>hand</b> in the corner window.", "<b>Spread</b> your thumb and index finger apart.", "<b>Pinch</b> the two tips together, like a round O. Hold.", "<b>Open</b> them again.", "The camera counts it. Do it again."],
   rep: "Pinch the tips, hold, open.",
   tip: "Make a round O, not a flat one. Keep the other fingers relaxed." };
@@ -319,11 +319,11 @@ G.keypinch = { unit: "pinch|pinches",
   rep: "Press, hold, lift away.",
   tip: "Press with the flat of your thumb, not the tip." };
 G.tripod = { unit: "pinch|pinches",
-  goal: "Bring your thumb, index and middle fingertips together, like holding a pencil. Each one draws a star!",
-  ready: "Rest your elbow on the table. Hold your hand up, palm toward the camera. Keep your hand empty.",
-  steps: ["Check the camera can see your <b>hand</b> in the corner window.", "<b>Spread</b> your fingers apart.", "Bring the tips of your <b>thumb, index and middle finger</b> together. Hold.", "<b>Spread</b> them again.", "The camera counts it. Do it again."],
-  rep: "Three tips together, hold, spread.",
-  tip: "Your ring and little fingers can rest curled." };
+  goal: "Open and close your thumb, index and middle finger. When the tips touch, you pick up a pencil!",
+  ready: "Rest your {side} elbow on the table. Hold your {side} hand up, palm toward the camera. Keep your hand empty.",
+  steps: ["Check the camera can see your <b>hand</b> in the corner window.", "<b>Open your three fingers wide</b>: thumb, index and middle.", "<b>Close them</b> so all three tips <b>touch at one point</b>.", "<b>Hold</b> until the ring is full.", "<b>Open them wide</b> again. Do it again."],
+  rep: "Tips touch, hold, open wide.",
+  tip: "This is the grip that holds a pencil. Your ring and little fingers can rest curled." };
 G.clothespin = { unit: "",
   goal: "Squeeze clothespins open and clip them onto a box.",
   ready: "Put a box or cup and some clothespins on the table.",
@@ -395,12 +395,6 @@ G.shake = { unit: "shake",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Shake it up and down.</b> Short, quick shakes.", "Watch the snow swirl.", "Keep shaking!", "Stop when the village is finished."],
   rep: "Each shake.",
   tip: "Hold on tight. Shake from your elbow." };
-G.pengrip = { unit: "drawing",
-  goal: "Hold a pen in your fist and draw the picture in the air.",
-  ready: "Sit at a table. Rest your arm on the table.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Tip it</b> to move the pencil.", "Go to the <b>orange dot</b>. That is the start.", "<b>Follow the dotted line</b> slowly.", "Get to the end. Your drawing goes on the wall!"],
-  rep: "From the orange dot to the end of the line.",
-  tip: "Hold it with your fingertips, like a pen." };
 
 // ---------------------------------------------------------------- Trunk & legs
 G.lean = { unit: "lean",

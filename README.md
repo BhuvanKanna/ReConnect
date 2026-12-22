@@ -98,13 +98,13 @@ plans, sessions tagged with `patientId` and `assigned`) is built so that move do
 No phone? Tick **Use the mouse instead of a phone** in the same panel: the pointer stands in for the tilt of the
 hand, holding the mouse button stands in for a push, and touch exercises work with the mouse or a touchscreen.
 
-## The 135 exercises
+## The 134 exercises
 
 | Section | Exercises |
 | --- | --- |
 | Arm & shoulder (24) | Lantern Lift, Side Raise, Reach Targets, Cup to Mouth, Push Away, Trace It, Swing the Gate, Paint the Fence, Follow the Moon, Stir the Pot, Pendulum Swing, Fruit Catch, Quick Reach, Reach and Turn, Draw the Sword, Bowling, Press Down, Aim the Spotlight, Tennis Swing, Airplane Arms, Thumbs-Up Raise (scaption); camera-counted Shoulder Shrugs, Shoulder Blade Squeeze, Reach Punches |
 | Wrist & forearm (16) | Pour the Tea, Combination Lock, Tilt Maze, Wrist Bend, Wrist Wiper, Steady Cup, Turn the Key, Raise the Drawbridge, Steering Wheel, Wrist Circles, Water the Plants, Open the Jar, Scoop and Hold, Fill to the Line, Spoon the Soup, Sail the Boat |
-| Hand & fingers (25) | Finger Tap, Finger Rhythm, Dial a Number, Pinch & Place, Whack-a-Mole, Piano Scales, Drum Roll, Tap the Beat, Number Hunt, Type the Word, Count the Taps, Peg Board, Shake the Bottle, Pen Grip Drawing; counted by webcam hand tracking: Grip & Release, Fingertip Pinch, Key Pinch, Tripod Pinch; follow-along Putty Squeeze, Finger Curls, Thumb Touches, Clothespins, Coins, Buttons, Knife & Fork |
+| Hand & fingers (24) | Finger Tap, Finger Rhythm, Dial a Number, Pinch & Place, Whack-a-Mole, Piano Scales, Drum Roll, Tap the Beat, Number Hunt, Type the Word, Count the Taps, Peg Board, Shake the Bottle; counted by webcam hand tracking: Grip & Release, Fingertip Pinch, Key Pinch, Tripod Pinch; follow-along Putty Squeeze, Finger Curls, Thumb Touches, Clothespins, Coins, Buttons, Knife & Fork |
 | Trunk & legs (38) | Lean & Shift, Trunk Twist, Sit to Stand, Balance Hold, Seated March, Reach to the Floor, Side Reach, Forward and Back, Trunk Circles, Knee Straighten, Knees Apart, Foot Lift, Ankle Trace, Toe Taps, Bridges, Standing Weight Shift, Mini Squats, Lean Forward and Hold, Reach Across, Head Turns, Yes Nods, Gaze Stabilization, Ear to Shoulder, Side Bend Hold, Knee Lift Hold, Penalty Kick, Ankle Circles, Ankle In and Out, Gas Pedal, Seated Cycling, Side-Lying Leg Lift, Knee Rolls, Ski Slalom, Heel-Toe Rock, Sit Up Tall, Toes Up Hold, Heel Raises, Ankle Pumps (these two counted by the camera; Done still works) |
 | Therapy sessions (2) | Mirror Therapy, Mental Practice |
 | Visual scanning (5) | Cancel It, Look Left Search, Find the Middle; eye movements: Quick Looks (saccades), Follow the Dot (smooth pursuit) |
@@ -115,7 +115,11 @@ hand, holding the mouse button stands in for a push, and touch exercises work wi
 
 The 169 motion-tracked exercises were cut to 74 in October 2026: each one left is a distinct phone movement
 in a distinct phone position, and the rest were the same movement under a different name. In the library, a search box finds exercises by name, movement, body area or description (every word typed must match), and **How you play** filters by Movement, Touch or Follow along. Every exercise has three levels and an assignable amount (reps,
-rounds or time).
+rounds or time). On the setup sheet, − and + set any number of repetitions or degrees in between, also for assigned
+work (the sheet says when less than the plan was picked, which won't tick it off).
+
+The camera follows only the side being trained. It never switches to the other arm, hand or leg because it is easier to
+see; when the trained side is out of view, the game waits and says so.
 
 Before each exercise starts, a setup sheet explains it in plain words for older stroke patients and
 children: the goal and what happens in the game, today's amount, a picture of how to hold the phone, a
@@ -199,7 +203,7 @@ The whole app is static files, which is why it can run on GitHub Pages.
       friend waves), Draw the Sword (pull the sword from the stone; banners rise on the castle), Bowling (stop the
       ball on the green mat to knock the pins flying) and Aim the Spotlight (keep the light on the acrobat).
     - **Wrist and forearm:** Turn the Key (a treasure chest opens), Raise the Drawbridge, Open the Jar, Wrist
-      Circles (an animal carousel that turns with you), Water the Plants (aim, then pour; the plants grow), Wrist
+      Circles (light up a Ferris wheel, going the way the arrow shows), Water the Plants (aim, then pour; the plants grow), Wrist
       Bend (strike the garden gong; the koi jump), Wrist Wiper (wipe the rain off the windscreen), Steady Cup
       (carry lemonade on a tray with a bubble level), Scoop and Hold (scoop ice cream onto cones for the queue),
       Fill to the Line (pour lemonade for thirsty animals), Spoon the Soup, Sail the Boat (stay between the buoys),
@@ -219,8 +223,9 @@ The whole app is static files, which is why it can run on GitHub Pages.
       (match the speed on the sign), Seated Cycling, Side-Lying Leg Lift (raise the toll gate for the cars), Knee
       Rolls (paint a rainbow), Ski Slalom, Heel-Toe Rock (a playground seesaw), Sit Up Tall (a sunflower stands
       up to the sun) and Toes Up Hold (reel in a fish).
-    - **Hand and brain:** Shake the Bottle (a snow globe; each shake builds the village inside), Pen Grip Drawing
-      (draw the shape in crayon), Memory Moves (four bell flowers round a frog ring in order; repeat the pattern)
+    - **Hand and brain:** Shake the Bottle (a snow globe; each shake builds the village inside), Grip & Release
+      (squeeze lemons), Fingertip Pinch (pick blueberries), Key Pinch (turn the key of a chest), Tripod Pinch (pick up
+      a pencil with three fingertips), Memory Moves (four bell flowers round a frog ring in order; repeat the pattern)
       and Sort It (turn toward the basket whose sign names the word's group).
 - The computer registers a 6-digit code (`mend-rehab-<code>`) with the free [PeerJS](https://peerjs.com) broker and
   shows it as a QR code. `phone.html` connects by that code and the two talk over a WebRTC data channel.
@@ -251,6 +256,8 @@ node --test "tests/*.test.js"          # plan, storage and rep-counter unit test
 python3 tests/engines_test.py          # plays every motion-library exercise to the end at all three levels
 python3 -m pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke_test.py            # end to end: pairing, phone pad, all games, Today flow, provider, every exercise
+python3 tests/settings_test.py         # every setting on every exercise works and reaches the game
+python3 tests/camgames_test.py         # camera games played from made-up readings
 python3 tests/smoke_test.py --families memory,language   # just some exercise groups
 python3 tests/smoke_test.py --site https://<user>.github.io/<repo>/
 (cd relay && npm install && npx wrangler dev)                          # local relay on :8787

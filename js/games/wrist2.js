@@ -124,6 +124,61 @@ function Drive(S) {
   return G;
 }
 
+// ---- Wrist Circles: the hand points at the camera, so the camera sees where the fingertips go: a.roll = right, a.pitch =
+// up, both on the mirrored screen and for the patient. The circle is cut into eight parts that have to be visited one
+// after another, the way the arrow turns, away from the middle. Going up and down, or side to side, crosses the middle
+// and never gets past two of them, so only a real circle counts. Half the circles go each way.
+function WristCircles(S) {
+  const G = { S, events: [], done: false, _reps: 0, reps() { return this._reps; }, goal() { return S.reps; } };
+  const minR = S.amp * 0.55, SIDE = 1.35; // the wrist bends less to the side than up and down: count side movement for more
+  let x = 0, y = 0, lit = [], last = null, back = 0, wrongT = 0, across = 0, acrossT = 0, aim = true, rs = [], t = 0;
+  const dir = () => (G._reps < Math.ceil(S.reps / 2) ? 1 : -1), mod = (k) => ((k % 8) + 8) % 8;
+  const clear = () => { lit = []; last = null; back = 0; };
+  G.update = function (dt, a) {
+    t += dt; wrongT = Math.max(0, wrongT - dt); acrossT = Math.max(0, acrossT - dt);
+    aim = a.aim !== false; if (!aim) return; // hand turned away from the camera: wait
+    x = a.roll * SIDE; y = a.pitch;
+    const r = Math.hypot(x, y); if (r < minR) return;
+    rs.push(r);
+    const k = mod(Math.round(Math.atan2(y, x) / (Math.PI / 4)));
+    if (last == null) { last = k; lit[k] = true; return; }
+    const step = mod((k - last) * dir()); // 1: the next part; 2: one skipped by a quick hand; 7 and 6: backwards
+    if (step === 0) return;
+    if (step <= 2) {
+      if (step === 2) lit[mod(k - dir())] = true;
+      lit[k] = true; last = k; back = 0; across = 0;
+      if (lit.filter(Boolean).length >= 8) {
+        const d = dir(); this._reps++; this.events.push("success"); clear();
+        if (this._reps >= S.reps) this.done = true; else if (dir() === d) last = k;
+      }
+    } else if (step >= 6) { back++; last = k; lit = []; lit[k] = true; if (back >= 2) { wrongT = 2; back = 0; } }
+    else { clear(); last = k; lit[k] = true; if (++across >= 2) { acrossT = 3; across = 0; } } // straight over the middle
+  };
+  const way = () => (dir() > 0 ? "to the left at the top ↺" : "to the right at the top ↻");
+  const share = () => Math.min(1, lit.filter(Boolean).length / 8);
+  G.status = () => {
+    if (!aim) return { title: "Point your hand at the camera", text: "Fingertips toward the screen, like pointing at it.", tone: "warn" };
+    if (wrongT > 0) return { title: `Other way round: ${way()}`, text: "Follow the green arrow.", tone: "warn" };
+    if (acrossT > 0) return { title: "Go around the edge", text: "Not straight across. Draw a big, round circle.", tone: "warn" };
+    if (Math.hypot(x, y) < minR) return { title: "Make a bigger circle", text: "Move the light out to the cabins." };
+    return { title: `Round you go, ${way()}`, text: `${G._reps} of ${S.reps} circles` };
+  };
+  G.stats = () => [["Circles", `${G._reps} / ${S.reps}`], ["Average size", rs.length ? `${Math.round(rs.reduce((p, q) => p + q, 0) / rs.length)}°` : "–"], ["Active time", RC.fmtTime(t)]];
+  G.debug = () => ({ kind: "circles", dir: dir(), sum: dir() * share() * Math.PI * 2, r: minR, lit: lit.filter(Boolean).length, wrong: wrongT > 0, across: acrossT > 0 });
+  // x, y and minR as a share of the exercise's range; rimR: where the light sits on the wheel; lit, next: the eight parts
+  G.view = () => ({ type: "circles", x: x / S.amp, y: y / S.amp, minR: 0.55, rimR: 0.9, dir: dir(), sum: dir() * share() * Math.PI * 2, prog: share(), wrong: wrongT > 0 || acrossT > 0 || !aim, lit: Array.from({ length: 8 }, (_, i) => !!lit[i]), next: last == null ? -1 : mod(last + dir()), reps: G._reps, goal: S.reps });
+  G.draw = function (g, W, H) {
+    const { T, TAU, alpha, clamp } = RC, cx = W * 0.45, cy = H * 0.57, R = Math.min(W * 0.28, (H - 210) * 0.46), v = G.view();
+    RC.kit.bg(g, W, H); RC.kit.dots(g, W, S.reps, G._reps);
+    g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.strokeStyle = alpha(T.ink, 0.15); g.lineWidth = 6; g.stroke();
+    v.lit.forEach((on, i) => { const A = (i * TAU) / 8; g.beginPath(); g.arc(cx + Math.cos(A) * R, cy - Math.sin(A) * R, i === v.next ? 20 : 16, 0, TAU); g.fillStyle = on ? T.go : i === v.next ? alpha(T.go, 0.4) : alpha(T.ink, 0.2); g.fill(); });
+    RC.txt(g, v.dir > 0 ? "↺" : "↻", cx, cy, 64, T.go, { font: T.body });
+    const k = Math.min(1.15, Math.hypot(v.x, v.y) / v.rimR) / (Math.hypot(v.x, v.y) || 1);
+    g.beginPath(); g.arc(cx + clamp(v.x * k, -1.3, 1.3) * R, cy - clamp(v.y * k, -1.3, 1.3) * R, 13, 0, TAU); g.fillStyle = T.accent; g.fill();
+  };
+  return G;
+}
+
 const WRIST = [
   { id: "key", name: "Turn the Key", movement: "Forearm supination · turning", pose: "handleTable", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Rest your forearm on the table.",
     desc: "Turn your hand as if turning a key in a lock, hold, then turn back.", source: "Wolf Motor Function Test (turning a key in a lock); mRehab unlock with key.",
@@ -136,8 +191,8 @@ const WRIST = [
     desc: "Drive down a country road. Turn the wheel to steer through the green arches.", source: "Bilateral steering tasks (driving simulation in stroke rehab).",
     make: Drive }, { params: { reps: [10, 15, 20], level: [1, 2, 3], durationS: null }, defaults: { reps: 10, level: 1, durationS: null } }),
   Object.assign({ id: "wristcircle", name: "Wrist Circles", movement: "Wrist circumduction", pose: "edgeDown", mount: "Rest your forearm on the table with your wrist just past the edge. Palm down, grip the phone flat against your palm: screen facing the floor, top edge toward your fingertips.",
-    desc: "Make slow circles with your hand at the wrist, one way and then the other.", source: "Fugl-Meyer upper-extremity item (wrist circumduction).",
-    make: (S) => in3D(M.Circles(S, { emoji: "✋", cue: "Circle your hand at the wrist" }), "wristcircle") }, { params: { reps: [4, 6, 10], level: [1, 2, 3], durationS: null }, defaults: { reps: 4, level: 1, durationS: null } }),
+    desc: "Point your hand at the camera and draw slow circles with it, one way and then the other.", source: "Fugl-Meyer upper-extremity item (wrist circumduction).",
+    make: (S) => in3D(WristCircles(S), "wristcircle") }, { params: { reps: [4, 6, 10], level: [1, 2, 3], durationS: null }, defaults: { reps: 4, level: 1, durationS: null } }),
   { id: "water", name: "Water the Plants", movement: "Aim, then pour", pose: "handleTable", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Rest your forearm on the table.",
     desc: "Turn toward each plant, then tip the can to water it.", source: "Daily-activity task practice (pouring); mRehab slow pour.",
     make: (S) => in3D(M.Seq(S, { steps: (S, k) => { const s = k % 2 ? -1 : 1; return [{ axis: "yaw", target: s * S.amp, hold: 0.5, cue: `Turn toward the ${s > 0 ? "right" : "left"} plant`, short: "Aim", emoji: "🪴" }, { axis: "pitch", target: -S.amp * 0.8, hold: 1.5, cue: "Tip the spout down to pour", short: "Pour", emoji: "💧" }]; }, restCue: "Back to the middle" }), "water") },

@@ -21,7 +21,7 @@ with sync_playwright() as p:
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/app.html"); pg.wait_for_timeout(800)
     def start(ex):
-        pg.evaluate(f"RC.openActivity(RC.exercise('{ex}'))"); pg.wait_for_timeout(300); pg.click("#goMouse")
+        pg.evaluate(f"RC.openActivity(RC.exercise('{ex}'))"); pg.wait_for_timeout(300); pg.evaluate("RC.CamTrack.enable = () => {}"); pg.click("#goStart")  # no camera needed here
         pg.wait_for_function(VIEW + " === '3d'", timeout=30000)
     def stop():
         pg.click("#btnBack"); pg.wait_for_timeout(300)

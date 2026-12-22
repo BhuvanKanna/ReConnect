@@ -1,8 +1,8 @@
 """End-to-end smoke test for ReConnect.
 
 Opens the computer page and a simulated phone in headless Chromium, pairs them through
-PeerJS, plays one full Lantern Lift session with simulated phone tilt, then plays every
-activity to completion in mouse mode, then walks the patient Today flow.
+PeerJS, plays one full Lantern Lift session, then plays every activity to completion
+with a pretend camera or the mouse, then walks the patient Today flow.
 
 Usage:
     pip install playwright && python -m playwright install chromium
@@ -26,6 +26,7 @@ ap.add_argument("--skip-games", action="store_true", help="Only test phone pairi
 ap.add_argument("--no-phone", action="store_true", help="Skip the phone pairing section.")
 ap.add_argument("--quick", action="store_true", help="Skip the free-play run of every exercise (faster iteration).")
 ap.add_argument("--families", help="Comma list: only run these exercise-family checks (implies --no-phone --quick).")
+ap.add_argument("--no-families", action="store_true", help="Everything except the exercise-family checks (run those beside it with --families).")
 args = ap.parse_args()
 if args.families:
     args.no_phone = args.quick = True
@@ -63,6 +64,21 @@ if args.broker:
     init += "window.MEND_PEER_OPTS = " + json.dumps({"host": host, "port": int(port), "path": "/", "secure": False}) + ";"
 if args.relay:
     init += "window.MEND_RELAY_URL = " + json.dumps(args.relay) + ";"
+
+# Movement exercises are played with the camera. Here a pretend one: window.__ang = { pitch, roll } in degrees on a
+# scale where 30 is the exercise's target, whatever its level asks for (tests/camgames_test.py tests the measuring).
+init += """
+document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
+  if (!window.RC || !RC.CamTrack) return;
+  RC.CamTrack.enable = () => {};
+  RC.CamTrack.input = (def) => {
+    const G = RC.Game, S = G && G.inst && G.inst.S; if (!def || !def.camera || !window.__ang || !S) return null;
+    const mv = RC.CamMoves.MOVES[def.id], k = (S.amp || 30) / 30, keys = mv ? Object.keys(mv.axes) : ["pitch"], a = window.__ang;
+    const out = { pitch: a.pitch * k, roll: a.roll * k, yaw: a.roll * k, acc: 0, demo: false }, v = out[keys[0]] || 0;
+    return { angles: out, value: v, shown: v, unit: "" };
+  };
+}, 0));
+"""
 
 AMP = 30
 errors = []
@@ -119,6 +135,8 @@ with sync_playwright() as p:
     check(con.is_visible("#demoBar") and con.inner_text("#signOut") == "Exit demo" and con.locator("#library .tile").count() == con.evaluate("RC.EXERCISES.length"), "Try the demo opens every exercise, and a reload stays in the demo")
     missing_part = con.evaluate("RC.EXERCISES.filter(d => !RC.partOf(d.id)).map(d => d.id)")
     check(not missing_part, f"every exercise has a body part in js/bodyparts.js (missing: {missing_part})")
+    missing = con.evaluate("RC.EXERCISES.filter((d) => d.id[0] !== '_' && !(RC.GUIDES[d.id] && RC.GUIDES[d.id].goal && RC.GUIDES[d.id].steps.length >= 3)).map((d) => d.id)")
+    check(not missing, f"every exercise has setup instructions in js/guides.js (missing: {missing})")
     n_saved = con.evaluate("window.__mend.data.sessions().length")
 
     def set_reps(n):
@@ -127,7 +145,9 @@ with sync_playwright() as p:
             btn.click()
 
     # ---- simulated phone
-    if not args.no_phone:
+    if not args.no_phone and not con.is_visible("#conn"):
+        print("SKIP pairing a phone: switched off in the app (PHONE in js/app.js)")
+    elif not args.no_phone:
         con.wait_for_function("/^\\d{6}$/.test(document.getElementById('pCode').textContent.trim())", timeout=20000)
         code = con.inner_text("#pCode").strip()
         check(True, f"computer registered pairing code {code}")
@@ -156,24 +176,19 @@ with sync_playwright() as p:
 
         con.click(".tile[data-id='lift']")
         set_reps(6)
-        con.wait_for_selector("#goPhone:not([disabled])", timeout=5000)
-        con.click("#goPhone")
-        t_end = time.time() + 3.6
-        while time.time() < t_end:
-            orient(10, 0); time.sleep(0.05)
-
+        con.click("#goStart")
         def ramp(a, b_, dur):
             n = int(dur / 0.04)
             for i in range(n + 1):
-                orient(a + (b_ - a) * (0.5 - 0.5 * math.cos(math.pi * i / n)), 0); time.sleep(0.04)
+                con.evaluate(f"window.__ang = {{ pitch: {a + (b_ - a) * (0.5 - 0.5 * math.cos(math.pi * i / n))}, roll: 0 }}"); time.sleep(0.04)
 
-        for _ in range(9):  # 6 reps needed; spare cycles absorb relay lag
-            ramp(10, 10, 0.7); ramp(10, 48, 1.2); ramp(48, 48, 1.8); ramp(48, 8, 1.2)
+        for _ in range(9):  # 6 reps needed; spare cycles
+            ramp(0, 0, 0.7); ramp(0, 34, 1.2); ramp(34, 34, 1.8); ramp(34, 0, 1.2)
             if con.is_visible("#again"):
                 break
-        ramp(8, 8, 1.0)
+        ramp(0, 0, 1.0)
         done = con.is_visible("#again") or con.wait_for_selector("#again", timeout=6000)
-        check(bool(done), "phone-controlled Lantern Lift session completed")
+        check(bool(done), "Lantern Lift completes while a phone is paired")
         check("Session complete" in ph.inner_text("#stTitle"), "phone shows the session result")
         con.click("#home")
 
@@ -183,9 +198,7 @@ with sync_playwright() as p:
             make: (S) => { const G = RC.kit.base(S, 1); G.update = () => {}; G.status = () => ({ title: "Cursor test", text: "" }); G.stats = () => []; G.draw = () => {}; return G; } }); RC.patient.render()""")
         con.click(".tile[data-id='__cursortest']")
         check("Hold the phone" in con.inner_text("#sheet"), "tilt-cursor exercises say how to hold the phone")
-        missing = con.evaluate("RC.EXERCISES.filter((d) => d.id[0] !== '_' && !(RC.GUIDES[d.id] && RC.GUIDES[d.id].goal && RC.GUIDES[d.id].steps.length >= 3)).map((d) => d.id)")
-        check(not missing, f"every exercise has setup instructions in js/guides.js (missing: {missing})")
-        con.click("#goPhone")
+        con.click("#goStart")
         con.wait_for_function("window.__mend.Game.state === 'play'", timeout=3000)
         check(True, "tilt-cursor exercises start straight away (angles are absolute, no centering step)")
         con.evaluate("window.__mend.Game.finishNow()")
@@ -199,7 +212,7 @@ with sync_playwright() as p:
               G.draw = (g, W, H) => { g.fillStyle = RC.T.stage; g.fillRect(0, 0, W, H); kp.place({ x: W * 0.3, y: H * 0.2, w: W * 0.4, h: H * 0.7 }); kp.draw(g, last); };
               G.debug = () => ({ last, rects: kp.rects }); return G; } }); RC.patient.render()""")
         con.click(".tile[data-id='__padtest']")
-        con.click("#goPhone")
+        con.click("#goStart")
         ph.wait_for_selector("#pad:not([hidden]) button", timeout=8000)
         check(ph.locator("#pad button").count() == 12, "phone shows a 12-key touch pad")
         ph.click("#pad button[data-key='5']")
@@ -215,14 +228,16 @@ with sync_playwright() as p:
 
     if not args.skip_games:
         # ---- helpers for mouse-mode play
-        con.click("#conn")  # pairing drawer holds the mouse toggle
-        if con.is_enabled("#useMouse") and not con.is_checked("#useMouse"):
-            con.click("#useMouse")
-        con.keyboard.press("Escape")
+        if con.is_visible("#conn"):  # pairing drawer holds the mouse toggle
+            con.click("#conn")
+            if con.is_enabled("#useMouse") and not con.is_checked("#useMouse"):
+                con.click("#useMouse")
+            con.keyboard.press("Escape")
         BX = {}
 
         def setang(pitch, roll):
             bx = BX.get("b") or con.locator("#stageWrap").bounding_box(); BX["b"] = bx
+            con.evaluate(f"window.__ang = {{ pitch: {pitch}, roll: {roll} }}")
             con.mouse.move(bx["x"] + (roll / 120 + 0.5) * bx["width"], bx["y"] + (0.5 - pitch / 120) * bx["height"])
 
         def mramp(p0, r0, p1, r1, dur):
@@ -237,7 +252,7 @@ with sync_playwright() as p:
         def run(gid, step, limit, label=None):
             """The setup sheet is open: start in mouse mode and play until results."""
             set_reps(6)
-            con.click("#goMouse")
+            con.click("#goStart")
             setang(0, 0); time.sleep(0.3)
             t0 = time.time()
             while state() != "results" and time.time() - t0 < limit:
@@ -430,7 +445,7 @@ with sync_playwright() as p:
             if con.is_visible("#btnBack"):
                 con.click("#btnBack")
             con.click(f".tile[data-id='{gid}']")
-            con.click("#goMouse")
+            con.click("#goStart")
             time.sleep(1.5)
             t, st = title(), state()
             con.evaluate("window.__mend.Game.finishNow()")
@@ -438,7 +453,7 @@ with sync_playwright() as p:
 
         def family(name, rep_id, rep_step, limit=120):
             """Every exercise registered in this section opens and runs; rep_id plays to the end."""
-            if ONLY and name not in ONLY:
+            if args.no_families or (ONLY and name not in ONLY):
                 return
             for gid in con.evaluate(f"RC.EXERCISES.filter(d => d.section === '{name}' && !d.id.startsWith('__')).map(d => d.id)"):
                 tile_opens(gid)

@@ -25,7 +25,7 @@ P3.create = function (id, S) {
   const def = build(K, THREE, cam, S) || {};
   const tmp = new THREE.Vector3();
   return {
-    gauge: def.gauge || "h", flip: !!def.flip,
+    gauge: def.gauge || "h", flip: !!def.flip, pad: def.pad !== false,
     lowQuality(on) { if (K.sun && K.sun.castShadow === on) K.sun.castShadow = !on; },
     frame(W, H, pr, v, t, dt) {
       cam.aspect = W / H; cam.fov = W / H < 1.2 ? (def.fovTall || (def.fov || 55) + 14) : (def.fov || 55); cam.updateProjectionMatrix();
@@ -170,7 +170,8 @@ P3.wrap = function (G, id, opts) {
     const pr = (g.getTransform ? g.getTransform().a : 1) * (q >= 1 ? 0.6 : 1);
     g.drawImage(world.frame(W, H, pr, v, t, dt), 0, 0, W, H);
     drawDots(g, W, H, v);
-    if (v.type === "circles" || v.type === "direction" || v.type === "steady") drawPad(g, W, H, v);
+    if (!world.pad) { /* the scene itself shows where the hand is */ }
+    else if (v.type === "circles" || v.type === "direction" || v.type === "steady") drawPad(g, W, H, v);
     else if (world.gauge !== "none") drawGauge(g, W, H, v, world.gauge === "v", o.flip || world.flip);
     if (v.type === "seq") drawSteps(g, W, H, v);
     if (v.fresh && !RC.reduceMotion) {

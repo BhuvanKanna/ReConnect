@@ -161,10 +161,10 @@ L3.create = function (opts) {
   cam.position.set(0.02 * side, 1.3, 0.12); cam.rotation.set(-0.16, 0, 0, "YXZ");
 
   // Arm angle from the lift amount: 0 = resting on the rail, 1 = at the level's range target.
-  const REST = -0.27, SPAN = 0.72;
-  const phiOf = (f) => REST + Math.max(0, Math.min(1.45, f)) * SPAN;
-  // From the real shoulder angle (camera): 90 = arm straight ahead, level with the shoulder. Below the rail it rests there.
-  const phiDeg = (d) => Math.max(REST, Math.min(1.25, ((d - 90) * Math.PI) / 180));
+  // The whole movement is spread over the height of the picture, whatever the target in real degrees: the lantern starts
+  // at the bottom, the ring is near the top, and there is a little room to go past it.
+  const REST = -0.3, SPAN = 0.84;
+  const phiOf = (f) => REST + Math.max(-0.05, Math.min(1.25, f)) * SPAN;
   const tipAt = (phi, out) => { rig.rotation.x = phi; rig.updateMatrixWorld(true); return hand.localToWorld(out.copy(TIP)); };
   const HANG = 0.155; // bail top to the middle of the glass
 
@@ -178,9 +178,8 @@ L3.create = function (opts) {
     frame(W, H, pr, st, t, dt) {
       cam.aspect = W / H; cam.fov = W / H < 1.2 ? 76 : 66; cam.updateProjectionMatrix();
       // target ring sits where the lantern hangs at the goal angle
-      const gk = st.goalDeg != null ? st.goalDeg + 1000 : st.goalF;
-      if (gk !== goalF) { goalF = gk; tipAt(st.goalDeg != null ? phiDeg(st.goalDeg) : phiOf(st.goalF), goalPos); goalPos.y -= HANG; }
-      tipAt(st.deg != null ? phiDeg(st.deg) : phiOf(st.f), tip);
+      if (st.goalF !== goalF) { goalF = st.goalF; tipAt(phiOf(goalF), goalPos); goalPos.y -= HANG; }
+      tipAt(phiOf(st.f), tip);
       // lantern pendulum, pushed by the pole tip's acceleration
       if (!primed) { lastTip.copy(tip); primed = true; }
       if (dt > 0) {

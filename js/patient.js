@@ -27,7 +27,7 @@ let filter = "all", kind = "all", query = "";
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ");
 const hay = new Map();
 // The pre-exercise instructions (js/guides.js) count too, without their <b> marks.
-const guideText = (d) => { const g = RC.GUIDES && RC.GUIDES[d.id]; return g ? [g.goal, ...(g.steps || [])].join(" ").replace(/<[^>]+>/g, "") : ""; };
+const guideText = (d) => { const g = RC.GUIDES && RC.GUIDES[d.id]; return g ? [g.goal, ...(g.steps || [])].join(" ").replace(/<[^>]+>/g, "").replace(/\{side\} /g, "") : ""; };
 const matches = (d) => {
   const words = norm(query).split(" ").filter(Boolean);
   if (!words.length) return true;

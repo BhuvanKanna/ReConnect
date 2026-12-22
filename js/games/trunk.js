@@ -44,7 +44,7 @@ function LeanShift(S) {
 // turns the view, and an animal waits on one side to be found. Hold still on it for a moment, then turn
 // to the other side for the next one. Right then left is one repetition. Draws flat until 3D is ready.
 function TrunkTwist(S) {
-  const G = base(S, S.reps), tgt = { 1: 20, 2: 30, 3: 40 }[S.level] || 30, GAIN = 2.4, HOLD = 1;
+  const G = base(S, S.reps), tgt = S.amp || 30, GAIN = 2.4, HOLD = 1;
   const TW = RC.Twist3D, scn = TW ? TW.sceneOf(S.scene) : { id: "jungle", name: "Jungle" };
   const quality = RC.Scene3D ? RC.Scene3D.quality() : { sample: () => 2 };
   if (TW) TW.ensure();

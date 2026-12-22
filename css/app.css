@@ -274,6 +274,13 @@ a.login-back { display: inline-flex; align-items: center; text-decoration: none;
 .mp-day[data-status="today"] i { box-shadow: inset 0 0 0 2.5px var(--primary); background: var(--surface); }
 .mp-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 16px; }
 .mp-recent li { display: flex; justify-content: space-between; gap: 8px; }
+/* a row of quick choices with a - / + stepper beside it: any amount can be set, not only the choices */
+.segrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stepper { display: inline-flex; align-items: center; background: var(--sunk); border-radius: 12px; padding: 4px; }
+.stepper button { border: 0; width: 44px; height: 44px; border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 1.4rem; font-weight: 700; line-height: 1; box-shadow: 0 1px 2px rgba(14, 42, 43, .12); }
+.stepper button:active:not(:disabled) { transform: scale(0.95); }
+.stepper button:disabled { opacity: .4; box-shadow: none; }
+.stepper b { min-width: 58px; text-align: center; font-size: 1.05rem; }
 .setctl { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 .note.assigned { color: var(--primary); font-weight: 700; }
 

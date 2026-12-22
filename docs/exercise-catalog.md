@@ -242,8 +242,8 @@ that list was already in the library (see the Fugl-Meyer rows below and the moti
 | --- | --- | --- |
 | Shoulder scaption (raise in the scapular plane, thumb up) | Thumbs-Up Raise | Camera: shoulder raise, as in Side Raise. The camera doesn't check the plane |
 | Shoulder internal rotation | Swing the Gate (now out, then in across the belly) | Camera: forearm turn, + out and - in |
-| Scapular elevation and depression (shrugs) | Shoulder Shrugs | Camera counts each shrug (shoulders toward the ears); Done also works |
-| Scapular retraction (shoulder blades together) | Shoulder Blade Squeeze | Done after each one |
+| Scapular elevation and depression (shrugs) | Shoulder Shrugs | Camera measures the trained shoulder only (toward the ear); Done also works |
+| Scapular retraction (shoulder blades together) | Shoulder Blade Squeeze | Camera: fists together in front, then split apart as the elbows go back; Done also works |
 | Serratus anterior (scapular punches, protraction) | Reach Punches | Done after each one |
 | Tip pinch | Fingertip Pinch | Done after each one |
 | Lateral (key) pinch | Key Pinch | Done after each one |
@@ -365,7 +365,6 @@ rehab exercise, assessment item or game.
 | Fill to the Line | Forearm rotation · steady pour | Tilt | Pouring tasks from ADL training and the mRehab slow-pour exercise. |
 | Spoon the Soup | Scoop, then lift to mouth | Tilt | Feeding practice (eating with a spoon) from task-oriented ADL training. |
 | Sail the Boat | Smooth forearm rotation · tracking | Tilt | Pursuit-tracking tasks from robot-assisted wrist therapy. |
-| Pen Grip Drawing | Tripod grip · fine control | Tilt pointer | Handwriting retraining with a tripod (pen) grip from occupational therapy. |
 | Lean Forward and Hold | Trunk flexion · sustained | Tilt | Forward weight shift practice before sit-to-stand training. |
 | Reach Across | Seated trunk rotation | Tilt | Seated trunk rotation from the Trunk Impairment Scale and trunk training programs. |
 | Head Turns | Neck rotation | Tilt | Cervical range-of-motion exercises from physiotherapy home programs. |

@@ -35,8 +35,8 @@ function toSegment(P, A, B) {
 const tipGap = (W) => gap(W, 4, 8);
 // Lateral (key) pinch: thumb tip to the side of the index finger, between its knuckle and its last joint.
 function keyGap(W) { const p = palm(W); if (!(p > 0.01)) return null; return (Math.min(toSegment(W[4], W[5], W[6]), toSegment(W[4], W[6], W[7])) / p) * 100; }
-// Tripod pinch: thumb tip to both the index and middle fingertips (the larger of the two gaps, so both must close).
-function tripodGap(W) { const a = gap(W, 4, 8), b = gap(W, 4, 12); return a == null || b == null ? null : Math.max(a, b); }
+// Tripod pinch: the largest gap between the thumb, index and middle fingertips, so all three have to meet at one point.
+function tripodGap(W) { const a = gap(W, 4, 8), b = gap(W, 4, 12), c = gap(W, 8, 12); return a == null || b == null || c == null ? null : Math.max(a, b, c); }
 const READ = { open: openness, tip: tipGap, key: keyGap, tripod: tripodGap };
 function read(kind, hand) { return hand && hand.world && READ[kind] ? READ[kind](hand.world) : null; }
 
@@ -66,6 +66,31 @@ function thumbRot(W, s) {
   if (!u || !th) return null;
   return (s === "l" ? -1 : 1) * Math.atan2(dot(cross(th, u), fa), dot(th, u)) * 180 / Math.PI;
 }
+// The same turn as thumbRot, as it looks to the patient instead of by its medical name: + = the thumb leaning toward the
+// patient's right, on either hand. For games where something on the screen tips or steers the way the hand does.
+function thumbLean(W, s) { const v = thumbRot(W, s); return v == null ? null : s === "l" ? v : -v; }
+
+const DEG = 180 / Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// Hand pointing at the camera (wrist circles): how far the knuckles sit to the side of the wrist and above it, in
+// degrees of wrist movement. x + = the patient's right, y + = up, which is also right and up on the mirrored screen.
+// aim: 1 = pointing straight at the camera, 0 = side-on or straight up.
+function pointing(W) {
+  const q = axes(W); if (!q) return null;
+  return { x: Math.asin(clamp(-q.h[0], -1, 1)) * DEG, y: Math.asin(clamp(-q.h[1], -1, 1)) * DEG, aim: -q.h[2] };
+}
+// Hand held up, palm to the camera, tipping side to side like a windscreen wiper: the lean of the wrist -> middle
+// knuckle line in the picture, + = toward the patient's right. Leaning the whole forearm would tip the hand too, but it
+// also carries the wrist sideways, so that much is taken off (`st`: one per session; a forearm is about 2.9 palms long).
+// The wrist's own middle place follows slowly, so moving the chair doesn't matter for long.
+function wave(hand, aspect, st, t) {
+  const A = hand.lm, k = aspect || 16 / 9, dx = (A[9].x - A[0].x) * k, up = A[0].y - A[9].y, p = Math.hypot(dx, up);
+  if (!(p > 0.02) || up < p * 0.3) return null; // too small, or the hand isn't up
+  const x = A[0].x * k, dt = st.wt == null ? 0 : clamp(t - st.wt, 0, 0.5); st.wt = t;
+  st.palm = Math.max(p, (st.palm || 0) * 0.995);
+  st.wx = st.wx == null ? x : st.wx + (x - st.wx) * (1 - Math.exp(-dt / 4));
+  const arm = Math.asin(clamp((x - st.wx) / (st.palm * 2.9), -0.7, 0.7)) * DEG;
+  return -(Math.atan2(dx, up) * DEG - arm);
+}
 // Size of the hand in the picture (palm length, in picture heights), for picking the main hand.
 function sizeInPicture(hand, aspect) { const L = hand.lm, k = aspect || 16 / 9; return Math.hypot((L[0].x - L[9].x) * k, L[0].y - L[9].y); }
 // The hand to measure: the one nearest the body model's wrist for that side when there is one, else the biggest.
@@ -77,6 +102,32 @@ function pick(hands, wrist, aspect) {
     return best;
   }
   return hands.reduce((a, b) => (sizeInPicture(b, aspect) > sizeInPicture(a, aspect) ? b : a));
+}
+
+// Keeps hold of one hand: the side being trained ("l" or "r"), never whichever is bigger or nearer. The tracker names
+// each hand "Left" or "Right" (the patient's own, in an unmirrored picture: checked on this version, see
+// docs/hand-tracking/README.md), but a single name can be wrong, more so in a fist. So it follows one hand from reading
+// to reading and lets the names vote: a hand is turned away once they keep saying it is the other one, and taken back
+// if they change their mind. `lock.wrong` is true while the only hand in view is the other hand.
+function sideLock(side) {
+  const want = side === "l" ? "Left" : "Right", lock = { wrong: false };
+  let at = null, vote = 0;
+  const says = (h) => (!h.label ? 0 : h.label === want ? 1 : -1);
+  lock.pick = (hands, aspect, t) => {
+    if (at && t - at.t > 1) { at = null; vote = 0; }
+    if (!hands || !hands.length) { lock.wrong = false; return null; }
+    const dist = (h) => Math.hypot(h.lm[0].x - at.x, h.lm[0].y - at.y);
+    let h = null;
+    if (at) { h = hands.reduce((a, b) => (dist(b) < dist(a) ? b : a)); if (dist(h) > 0.25) h = null; }
+    const right = hands.filter((x) => says(x) > 0);
+    if ((!h || (says(h) < 0 && vote < 0.5)) && right.length) { h = pick(right, null, aspect); vote = Math.max(vote, 0.2); }
+    if (!h) { h = pick(hands, null, aspect); vote = 0; }
+    if (!at || t !== at.t) vote = clamp(vote + says(h) * 0.1, -1, 1);
+    at = { x: h.lm[0].x, y: h.lm[0].y, t };
+    lock.wrong = vote <= -0.6 || (lock.wrong && vote < 0);
+    return lock.wrong ? null : h;
+  };
+  return lock;
 }
 
 // Counting grasps and pinches against the patient's own range (docs/hand-tracking/README.md). Feed it the score
@@ -112,7 +163,7 @@ function gripCounter(opts) {
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, thumbLean, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

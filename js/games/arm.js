@@ -17,8 +17,13 @@ function LanternLift(S) {
   let state = "rest", hold = 0, target = rc.target, sparkle = [], flare = 0, idle = 0, lastT = null, world = null, lastPitch = 0;
   const quality = RC.Scene3D ? RC.Scene3D.quality() : { sample: () => 2 };
   const L3 = RC.Lift3D; if (L3) L3.ensure();
+  // The picture runs from where this patient's arm rests (bottom) to the target (the ring, near the top), so the
+  // lantern moves the whole way up. `low` is the resting angle: the lowest seen, at most a third of the target.
+  let low = null;
+  const height = (deg) => (deg - (low || 0)) / Math.max(1, amp - (low || 0));
   G.update = function (dt, a) {
-    const before = rc.state;
+    const before = rc.state, floor = clamp(a.pitch, 0, amp * 0.33);
+    low = low == null ? floor : Math.min(low, lerp(low, floor, clamp(dt * 5, 0, 1)));
     if (rc.update(dt, a.pitch) === "rep") { this._reps++; this.events.push("success"); burst(); flare = 1; }
     if (before === "return" && rc.state === "rest") { if (this._reps >= S.reps) this.done = true; else rc.target = newTarget(); }
     state = NAMES[rc.state]; hold = rc.holdT; target = rc.target;
@@ -45,7 +50,7 @@ function LanternLift(S) {
     if (!world) return drawFlat(g, W, H, a);
     const pr = (g.getTransform ? g.getTransform().a : 1) * (q >= 1 ? 0.6 : 1);
     const holdP = state === "raise" ? clamp(hold / HOLD, 0, 1) : 0;
-    const cv = world.frame(W, H, pr, { f: a.pitch / amp, goalF: target / amp, deg: a.pitch, goalDeg: target, holdP, lit: G._reps, flare, showGoal: state !== "lower" || flare > 0 }, t, dt);
+    const cv = world.frame(W, H, pr, { f: height(a.pitch), goalF: height(target), holdP, lit: G._reps, flare, showGoal: state !== "lower" || flare > 0 }, t, dt);
     g.drawImage(cv, 0, 0, W, H);
     const L = world.toScreen(world.lantern, W, H), R = world.toScreen(world.goal, W, H);
     const unit = Math.min(W, H) / 600, rpx = world.ringPx(W, H) + 14 * unit;
@@ -127,13 +132,13 @@ function SideRaise(S) {
 }
 
 // ---- Cup to Mouth: elbow flexion, lifting a cup to drink and holding
-const CUP_BEND = { 1: 115, 2: 122, 3: 130 }; // elbow bend to reach at each level, degrees
 function CupToMouth(S) {
   return Reach(S, {
-    signal: (a) => a.pitch, target: (S) => Math.min(S.amp * 1.5, 55), rest: (S) => S.amp * 0.4, hold: 1.5, label: "Elbow bend",
-    // Camera: how far the hand has come from the table toward the mouth, 0 to 100% (js/cammoves.js). The elbow angle
-    // was tried first, but a camera facing the patient reads the drinking bend too small, so the mug never rose.
-    body: { key: "body", zero: 0, rest: 25, target: (S) => RC.CamMoves.MOVES.cupmouth.deg[S.level] || 80 },
+    signal: (a) => a.pitch, target: (S) => Math.min(S.amp * 1.5, 55), rest: (S) => S.amp * 0.4, hold: 1.5, label: "Cup to mouth", unit: "%",
+    // Camera: how far the hand has come from the table toward the mouth, 0 to 100% (js/cammeasure.js works out where
+    // the mouth is from the eyes and nose). The elbow angle was tried first, but a camera facing the patient reads the
+    // drinking bend too small, so the mug never rose.
+    body: { key: "body", zero: 0, rest: 25, target: (S) => S.amp },
     title: "Bring the cup to your mouth", restTitle: "Lower the cup to the table", restText: "Rest your forearm, then lift again.",
     draw: (g, W, H, o) => {
       const x = W * 0.36, top = 190, bottom = H - 90, y = lerp(bottom, top, clamp(o.val / Math.max(1, o.target), 0, 1.05));
@@ -184,41 +189,27 @@ function ReachTargets(S) {
   return G;
 }
 
-// ---- Push Away: a forward push shows up as an acceleration spike, then the arm settles back
+// ---- Push Away: from the hand at the chest to a straight arm, a short hold, and back. Counted from where the hand is
+// (a.pitch: how far in front of the shoulder, as a share of the arm's length), with a clear line for "pushed" and
+// another for "back at the chest". It used to listen for a burst of speed, which the camera reads too roughly.
 function PushAway(S) {
-  const G = base(S, S.reps), thr = { 1: 2, 2: 3, 3: 4 }[S.level] || 3;
-  let phase = "ready", still = 0, peak = 0, peaks = [], ball = 0, accNow = 0;
-  G.update = function (dt, a) {
-    accNow = a.acc;
-    if (phase === "ready" && a.acc > thr) { phase = "push"; peak = a.acc; this.events.push("tick"); }
-    else if (phase === "push") {
-      peak = Math.max(peak, a.acc);
-      if (a.acc < 1) { still += dt; if (still > 0.6) { phase = "ready"; still = 0; peaks.push(peak); this._reps++; this.events.push("success"); if (this._reps >= S.reps) this.done = true; } } else still = 0;
-    }
-    ball = phase === "push" ? Math.min(1, ball + dt * 3) : Math.max(0, ball - dt * 1.5);
-  };
-  G.status = () => (phase === "ready" ? { title: "Push your hand forward", text: "Straighten your arm in one smooth push." } : { title: "Now bring it back and rest", text: "Hold still for a moment." });
-  G.stats = () => [["Pushes", `${G._reps} / ${S.reps}`], ["Strongest push", peaks.length ? `${Math.max(...peaks).toFixed(1)} m/s²` : "–"]];
-  G.debug = () => ({ phase, accNow });
-  // For the 3D scene (bursts-style gauge): a is the push as a share of the threshold; ball runs 0..1 with the push.
-  G.view = () => ({ type: "bursts", a: accNow / thr, armed: phase === "ready", phase, ball, beat: G._reps * 2 + (phase === "push" ? 1 : 0), reps: G._reps, goal: S.reps });
-  G.draw = function (g, W, H) {
-    bg(g, W, H); dots(g, W, S.reps, this._reps);
-    const y = H * 0.58, x0 = W * 0.15, x1 = W * 0.8;
-    rr(g, x0, y - 6, x1 - x0, 12, 6); g.fillStyle = alpha(T.ink, 0.1); g.fill();
-    g.fillStyle = alpha(T.go, 0.25); g.fillRect(x1 - 10, y - 50, 10, 100);
-    const bx = lerp(x0 + 30, x1 - 40, ball);
-    g.beginPath(); g.arc(bx, y, 30, 0, TAU); g.fillStyle = T.accent; g.fill();
-    const m = clamp(accNow / (thr * 2), 0, 1);
-    rr(g, x0, y + 70, (x1 - x0) * m, 14, 7); g.fillStyle = accNow > thr ? T.go : alpha(T.ink, 0.25); g.fill();
-    txt(g, "Push strength", x0, y + 100, 14, T.muted, { align: "left", font: T.body, weight: 400 });
-  };
+  const G = Reach(S, {
+    signal: (a) => a.pitch, target: (S) => S.amp, rest: (S) => Math.min(45, S.amp * 0.7), hold: 0.3, label: "Arm reach", unit: "%",
+    title: "Push your hand forward", cue: "Straighten your arm, away from your chest.", restTitle: "Bring your hand back to your chest", restText: "Then push again.",
+    draw: (g, W, H, o) => {
+      const y = H * 0.58, x0 = W * 0.15, x1 = W * 0.8, share = clamp(o.val / Math.max(1, o.target), 0, 1.2);
+      rr(g, x0, y - 6, x1 - x0, 12, 6); g.fillStyle = alpha(T.ink, 0.1); g.fill();
+      const at = (u) => lerp(x0 + 30, x1 - 40, clamp(u / 1.2, 0, 1));
+      g.fillStyle = alpha(T.go, 0.25); g.fillRect(at(0.9), y - 50, x1 - at(0.9), 100);
+      g.beginPath(); g.arc(at(share), y, 30, 0, TAU); g.fillStyle = o.state === "return" ? T.go : T.accent; g.fill();
+    },
+  });
   return G;
 }
 
 // ---- Trace It: steer a cursor along a shape; score is how much of the path stayed on the line
 function TraceIt(S) {
-  const shapesGoal = Math.max(1, Math.round(S.reps / 5)), G = base(S, shapesGoal), cur = Cursor({ amp: S.amp });
+  const shapesGoal = S.reps, G = base(S, shapesGoal), cur = Cursor({ amp: S.amp });
   let path = [], idx = 0, onT = 0, total = 0, scores = [], W0 = 0, H0 = 0;
   function build(W, H) {
     const cx = W / 2, cy = H * 0.56, R = Math.min(W * 0.26, (H - 200) * 0.42), pts = [], N = 120;
@@ -267,15 +258,15 @@ const ARM = [
   { id: "reach", name: "Reach Targets", movement: "Diagonal reach · aiming", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Point it at the screen and move your whole arm to steer.",
     desc: "Reach toward the lit circle on a 3×3 board and hold still on it.", source: "GRASP target board; FitMi diagonal reach.",
     make: (S) => in3D(ReachTargets(S), "reach") },
-  { id: "cupmouth", name: "Cup to Mouth", movement: "Elbow flexion · drinking", control: "tilt", camera: true, levelDeg: CUP_BEND, camName: "Elbow", camLabel: "elbow bend", mount: "Sit so the camera sees your shoulder, elbow and hand. Turn a little so your cup arm is closest to it.",
+  { id: "cupmouth", name: "Cup to Mouth", movement: "Elbow flexion · drinking", control: "tilt", camName: "To mouth", mount: "",
     desc: "Lift the cup to your mouth, hold for a sip, then lower it.", source: "mRehab Sip from Mug; FitMi bicep curl.",
     make: (S) => in3D(CupToMouth(S), "cupmouth") },
-  { id: "push", name: "Push Away", movement: "Elbow extension · forward push", control: "accel", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up.",
-    desc: "Push your hand forward in one smooth movement, then bring it back.", source: "FitMi straight push and forward punches.",
+  { id: "push", name: "Push Away", movement: "Elbow extension · forward push", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up.",
+    desc: "Push your hand forward until your arm is straight, then bring it back to your chest.", source: "FitMi straight push and forward punches.",
     make: (S) => in3D(PushAway(S), "push") },
   { id: "trace", name: "Trace It", movement: "Controlled multi-direction reaching", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Point it at the screen and move your whole arm to steer.",
     desc: "Steer the dot along a circle, a square or a figure-8.", source: "Penumbra REAL range-of-motion activities; RAPAEL house painting.",
-    params: { reps: [5, 10, 15], level: [1, 2, 3], durationS: null }, defaults: { reps: 5, level: 1, durationS: null },
+    params: { reps: [1, 2, 3], level: [1, 2, 3], durationS: null }, defaults: { reps: 1, level: 1, durationS: null }, maxReps: 4,
     make: (S) => in3D(TraceIt(S), "trace") },
 ];
 ARM.forEach((d) => RC.register(Object.assign({ section: "arm" }, d)));

@@ -10,6 +10,12 @@ and for the wrist exercises' hand direction. It has not yet been checked against
 - [options.md](options.md): every option compared, with licences
 - [accuracy.md](accuracy.md): how accurate webcam hand tracking is, including after stroke, and how to test ours
 
+## Which hand is which
+
+The tracker's "Left"/"Right" name was checked in this app: with our unmirrored camera picture it is the patient's own
+hand. A single reading can get it wrong, more so for a fist, so `HandMeasure.sideLock` follows one hand from reading to
+reading and lets the names outvote it over about half a second.
+
 ## Recommendation
 
 **Use MediaPipe Hand Landmarker, in its own worker, to count movements. Don't report finger angles as measurements.**

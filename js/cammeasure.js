@@ -20,6 +20,7 @@ const sub = (a, b) => [a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0)];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => { const n = Math.hypot(a[0], a[1], a[2]); return n ? [a[0] / n, a[1] / n, a[2] / n] : null; };
+const norm3 = (a) => Math.hypot(a[0], a[1], a[2]);
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: ((a.z || 0) + (b.z || 0)) / 2 });
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const wrap = (d) => ((d + 540) % 360) - 180;
@@ -71,18 +72,34 @@ function hand(f, s) {
   const cx = P[sh].x * 0.6 + (P[11].x + P[12].x) / 2 * 0.4, cy = P[sh].y + sw * 0.55;
   return { x: -(h.x - cx) / arm, y: -(h.y - cy) / arm }; // picture x is mirrored on screen
 }
-// Hand height from the table to the mouth: 0 = at rest (restY, the lowest the hand has been lately), 1 = at the mouth.
-function handToMouth(f, s, restY) {
-  const P = flat(f), wr = pick(s, L.WR_L), ix = pick(s, L.IN_L);
-  if (!ok(P, wr) || !(ok(P, 9) || ok(P, 10) || ok(P, 0))) return null;
-  const h = ok(P, ix) ? mid(P[wr], P[ix]) : P[wr];
-  const mouthY = ok(P, 9) && ok(P, 10) ? (P[9].y + P[10].y) / 2 : ok(P, 9) ? P[9].y : ok(P, 10) ? P[10].y : P[0].y + 0.03;
-  const lo = restY == null ? h.y : Math.max(restY, h.y);
-  if (!(lo - mouthY > 0.05)) return 0;
-  return clamp((lo - h.y) / (lo - mouthY), 0, 1.2);
+// Where the mouth is in the picture, worked out from the eyes and the nose: a cup or a hand in front of the lips hides
+// the mouth's own points long before it hides those. The mouth sits below the nose, in line with the eyes' middle and
+// the nose, about three quarters as far again (so it follows a tilted head). Without the eyes: just under the nose.
+// With the face covered for a moment: where it was, carried along by the shoulders (`st`, one object per session).
+function mouthAt(f, st) {
+  const P = flat(f), sh = all(P, 11, 12), eyes = all(P, 2, 5);
+  const sw = sh ? Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y) : eyes ? Math.hypot(P[2].x - P[5].x, P[2].y - P[5].y) * 5.7 : 0;
+  if (!(sw > 0.02)) return null;
+  const sm = sh ? mid(P[11], P[12]) : null;
+  let m = null;
+  if (ok(P, 0) && eyes) { const e = mid(P[2], P[5]); m = { x: P[0].x + (P[0].x - e.x) * 0.75, y: P[0].y + (P[0].y - e.y) * 0.75 }; }
+  else if (ok(P, 0)) m = { x: P[0].x, y: P[0].y + sw * 0.08 };
+  if (m && sm && st) st.face = { x: (m.x - sm.x) / sw, y: (m.y - sm.y) / sw };
+  else if (!m && sm && st && st.face) m = { x: sm.x + st.face.x * sw, y: sm.y + st.face.y * sw };
+  return m && { x: m.x, y: m.y, sw };
 }
-// Picture y of the hand (for tracking where "rest" is).
-function handY(f, s) { const P = flat(f), wr = pick(s, L.WR_L), ix = pick(s, L.IN_L); if (!ok(P, wr)) return null; return ok(P, ix) ? (P[wr].y + P[ix].y) / 2 : P[wr].y; }
+// Hand from its resting place to the mouth, facing the camera: 0 = resting, 1 = at the mouth. Measured as the distance
+// between the hand and the mouth in shoulder widths, so it works whatever path the hand takes. Resting is the furthest
+// the hand has been (easing in slowly, in case one reading was wrong); "at the mouth" leaves room for the cup.
+const AT_MOUTH = 0.4;
+function handToMouth(f, s, st) {
+  const P = flat(f), wr = pick(s, L.WR_L), ix = pick(s, L.IN_L), m = mouthAt(f, st);
+  if (!m || !ok(P, wr)) return null;
+  const h = ok(P, ix) ? mid(P[wr], P[ix]) : P[wr], d = Math.hypot(h.x - m.x, h.y - m.y) / m.sw, t = f.t || 0;
+  const dt = st.cupT == null ? 0 : clamp(t - st.cupT, 0, 0.5); st.cupT = t;
+  st.cupRest = Math.max(d, 1, (st.cupRest || 1.1) - 0.02 * dt);
+  return clamp((st.cupRest - d) / (st.cupRest - AT_MOUTH), 0, 1.2);
+}
 // Arm swinging side to side while hanging (pendulum): angle of the shoulder->wrist line from straight down, in
 // the picture. + = toward the right of the (mirrored) screen.
 function armSwing(f, s) {
@@ -104,8 +121,9 @@ const forearmOut = (f, s) => outward(f, s, pick(s, L.EL_L), pick(s, L.WR_L));
 // forearm points at the camera, where the 3D estimate is weakest, but its sideways reach is easy to see. The wrist's
 // sideways distance from the elbow over the forearm's length (about 0.85 of the upper arm, which hangs straight
 // down and so shows its full length) is the sine of the turn. + = out to that arm's side. Side-on: the 3D estimate.
-function forearmTurn(f, s) {
-  if (sideOn(f)) return forearmOut(f, s);
+// `side`: whether the person is side-on, when the caller already knows (so one odd reading can't change the method).
+function forearmTurn(f, s, side = sideOn(f)) {
+  if (side) return forearmOut(f, s);
   const P = flat(f), sh = pick(s, L.SH_L), el = pick(s, L.EL_L), wr = pick(s, L.WR_L);
   if (!all(P, sh, el, wr)) return null;
   const upper = Math.hypot(P[el].x - P[sh].x, P[el].y - P[sh].y);
@@ -119,18 +137,38 @@ function facing(P) {
   const e = ok(P, 7) && ok(P, 8) ? mid(P[7], P[8]) : ok(P, 7) ? P[7] : ok(P, 8) ? P[8] : null;
   return e && ok(P, 0) ? Math.sign(P[0].x - e.x) || 1 : 1;
 }
-// Elbows pulled back (shoulder-blade squeeze with the elbows bent at the sides): angle of the upper arm behind the
-// trunk line, + = elbow behind the body. Side-on in the picture (best); facing the camera, the 3D estimate.
-function elbowBack(f, s) {
-  const sh = pick(s, L.SH_L), el = pick(s, L.EL_L);
-  if (sideOn(f)) {
-    const P = flat(f); if (!all(P, sh, el)) return null;
-    const down = all(P, 23, 24, 11, 12) ? norm(sub(mid(P[23], P[24]), mid(P[11], P[12]))) : [0, 1, 0];
-    const arm = norm(sub(P[el], P[sh])); if (!down || !arm) return null;
-    return Math.atan2(down[0] * arm[1] - down[1] * arm[0], dot(down, arm)) * D * facing(P);
-  }
-  const W = f.world; if (!all(W, sh, el)) return null;
-  return Math.atan2(W[el].z - W[sh].z, W[el].y - W[sh].y) * D;
+// Pushing the hand away from the chest: how far the wrist is in front of its own shoulder, as a share of the arm's
+// length x 100. About 10 to 35 with the hand at the chest, 100 with the arm straight out at shoulder height, 0 with the
+// arm hanging. A place, not a speed, so it can't jump the way a speed worked out from two readings does. Side-on
+// (best): in the picture, where the arm's length is the longest it has looked lately. Facing: the 3D estimate.
+function pushReach(f, s, side, st) {
+  const sh = pick(s, L.SH_L), el = pick(s, L.EL_L), wr = pick(s, L.WR_L), P = side ? flat(f) : f.world;
+  if (!all(P, sh, el, wr)) return null;
+  const len = norm3(sub(P[el], P[sh])) + norm3(sub(P[wr], P[el]));
+  // an elbow held out to the side looks shorter than it is: the arm is never shorter than the trunk (shoulder to hip)
+  const hip = sh + 12, trunk = ok(P, hip) ? norm3(sub(P[hip], P[sh])) : 0;
+  const k = side ? "arm2" : "arm3", arm = (st[k] = Math.max(len, (st[k] || 0) * 0.9995, trunk));
+  if (!(arm > 0.02)) return null;
+  if (!side) return clamp((P[sh].z - P[wr].z) / arm, -0.2, 1.1) * 100;
+  // which way the person faces settles over several readings, so a badly seen face can't turn the push around
+  st.face2 = clamp((st.face2 || 0) + facing(P) * 0.2, -1, 1);
+  return clamp(((P[wr].x - P[sh].x) * (Math.sign(st.face2) || 1)) / arm, -0.2, 1.1) * 100;
+}
+// Shoulder-blade squeeze, facing the camera with the elbows bent: how far the fists have come apart, 0 = together in
+// front of the belly (elbows forward), 100 = beside the body (elbows back). A camera in front can't see an elbow go
+// behind the back, but it sees the fists part as the elbows go. Both hands are tracked; the slower side holds the score
+// back, and the side being trained has to do at least its share. Arms hanging straight down score 0: elbows stay bent.
+function fistsApart(f, s) {
+  const P = flat(f); if (!all(P, 11, 12, 15, 16)) return null;
+  const sw = Math.abs(P[11].x - P[12].x), mx = (P[11].x + P[12].x) / 2; if (!(sw > 0.05)) return null;
+  const out = (k) => {
+    const wr = pick(k, L.WR_L), el = pick(k, L.EL_L);
+    if (ok(P, el) && P[wr].y - P[el].y > sw * 0.5) return 0;
+    const h = ((k === "l" ? 1 : -1) * (P[wr].x - mx)) / (sw / 2); // 0 = the body's middle, 1 = under the shoulder
+    return clamp((h - 0.35) / 0.75, 0, 1.3) * 100;
+  };
+  const own = out(s), other = out(s === "l" ? "r" : "l");
+  return Math.min((own + other) / 2, own / 0.6, other / 0.4);
 }
 // Fist pushed forward from the shoulder blade (serratus punch, arm straight out in front): how far the wrist is in
 // front of the trunk, as a share of the arm's length x 100. The trunk is the hips (or, seated at a table, the ears),
@@ -242,16 +280,30 @@ function headTilt(f) {
   return Math.atan2(P[b].y - P[a].y, P[a].x - P[b].x) * D; // the right eye (b) is on the picture's left
 }
 
-// Shrug: how high the shoulders sit, as the gap from the shoulders up to the ears (or eyes) in the picture, in
-// shoulder widths, negated and x 100: raising the shoulders toward the ears makes it bigger. The number itself
-// depends on the face and neck, so use it as a change (the repetition counter counts the change, not the zero).
-function shoulderRise(f) {
-  const P = flat(f); if (!all(P, 11, 12)) return null;
-  const [a, b] = all(P, 7, 8) ? [7, 8] : all(P, 2, 5) ? [2, 5] : [null, null];
-  if (a == null) return null;
+// Shrug: how high one shoulder sits, as the gap from it up to the head in the picture, in shoulder widths, negated and
+// x 100: raising that shoulder makes it bigger. The number itself depends on the face and neck, so it is only used as a
+// change. `ref` is the pair of head points to measure from ("ears" or "eyes"); keep to one pair, as they differ.
+function shoulderRise(f, s, ref = "ears") {
+  const P = flat(f), sh = pick(s, L.SH_L), [a, b] = ref === "eyes" ? [2, 5] : [7, 8];
+  if (!all(P, 11, 12, a, b)) return null;
   const w = Math.abs(P[11].x - P[12].x); if (!(w > 0.05)) return null;
-  const gap = mid(P[11], P[12]).y - mid(P[a], P[b]).y;
-  return (-gap / w) * 100;
+  return (-(P[sh].y - mid(P[a], P[b]).y) / w) * 100;
+}
+// One shoulder's shrug from where it rests (0), for the side being trained. The other shoulder can't earn it: when it
+// rises further than the trained one, the difference is taken off (the body model drags both up a little together).
+// The resting place follows the patient: down at once when they settle lower, up slowly.
+function shrugOf(f, s, st) {
+  const ref = (st.headRef = st.headRef || (shoulderRise(f, s) != null ? "ears" : "eyes")), t = f.t || 0;
+  const own = shoulderRise(f, s, ref), other = shoulderRise(f, s === "l" ? "r" : "l", ref);
+  if (own == null || other == null) return null;
+  const dt = st.shT == null ? 0 : clamp(t - st.shT, 0, 0.5); st.shT = t;
+  const q = (st.shQ = st.shQ || []);
+  if (q.length < 12) { // starting: the middle of the first readings is rest
+    q.push([own, other]); const m = (i) => q.map((x) => x[i]).sort((a, b) => a - b)[q.length >> 1];
+    st.sh0 = [m(0), m(1)]; return 0;
+  }
+  const rise = [own, other].map((v, i) => { const d = v - st.sh0[i]; st.sh0[i] += d * (1 - Math.exp(-dt / (d < 0 ? 0.7 : 25))); return v - st.sh0[i]; });
+  return rise[0] - Math.max(0, rise[1] - rise[0]);
 }
 
 // ---- legs and feet
@@ -315,7 +367,7 @@ function swingCounter(size) {
   };
 }
 
-const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, forearmTurn, elbowBack, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
+const CamMeasure = { sideOn, elevation, elbow, hand, mouthAt, handToMouth, armSwing, forearmOut, forearmTurn, pushReach, fistsApart, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, shrugOf, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
 if (typeof module === "object" && module.exports) module.exports = CamMeasure;
 else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -228,7 +228,8 @@ function dots(g, W, n, done, y = 122) {
 function Reach(S, spec) {
   const G = base(S, S.reps), tgt = () => spec.target(S);
   let rc = RepCounter({ target: tgt(), rest: spec.rest(S), hold: spec.hold || 1, reps: S.reps });
-  let val = 0, zero = 0, onBody = false;
+  let val = 0, zero = 0, onBody = false, lastTap = -9;
+  const unit = spec.unit == null ? "°" : spec.unit;
   // spec.body { key, zero, rest, target(S) }: with the camera on, a[key] is the measured body angle in real degrees
   // and has its own rest and target. The counter runs on degrees above `zero`; the patient sees the real angle.
   const body = spec.body || S.body; // S.body: from js/camlegs.js
@@ -249,13 +250,24 @@ function Reach(S, spec) {
     if (rc.update(dt, val) === "rep") { this._reps++; this.events.push("success"); }
     if (before === "return" && rc.state === "rest" && this._reps >= S.reps) this.done = true;
   };
+  // spec.done: a Done button (or Space) also counts one, for when the camera can't see the patient. Real time, because
+  // the game's clock stops then. Returns the button's place for the drawing.
+  if (spec.done) {
+    const btn = (G.doneBtn = { x: 0, y: 0, w: 0, h: 0 }), tap = () => {
+      const now = performance.now() / 1000; if (G.done || now - lastTap < 0.35) return;
+      lastTap = now; G._reps++; G.events.push("success"); if (G._reps >= S.reps) G.done = true;
+    };
+    G.key = (k) => { if (k === " " || k === "Enter") tap(); };
+    G.pad = tap; G.padLabels = () => ["Done"];
+    G.pointer = (ev) => { if (ev.type === "down" && inRect(ev.x, ev.y, btn)) tap(); };
+  }
   G.status = function () {
     if (rc.state === "rest") return { title: spec.restTitle || "Back to rest", text: spec.restText || "Relax to start the next one." };
-    if (rc.state === "move") return rc.holdT > 0.05 ? { title: "Hold it there", text: `${Math.max(0, (spec.hold || 1) - rc.holdT).toFixed(1)} s`, tone: "good" } : { title: spec.title, text: spec.cue || `Target ${Math.round(Math.abs(rc.target) + zero)}°` };
+    if (rc.state === "move") return rc.holdT > 0.05 ? { title: "Hold it there", text: `${Math.max(0, (spec.hold || 1) - rc.holdT).toFixed(1)} s`, tone: "good" } : { title: spec.title, text: spec.cue || `Target ${Math.round(Math.abs(rc.target) + zero)}${unit}` };
     return { title: "Good. Back to rest.", text: `${this._reps} of ${S.reps} done`, tone: "good" };
   };
   const best = () => (rc.peaks.length ? Math.round(Math.max(...rc.peaks.map(Math.abs)) + zero) : null);
-  G.stats = () => [["Best", best() == null ? "–" : `${best()}°`], ["Average", rc.peaks.length ? `${Math.round(rc.peaks.reduce((s, x) => s + Math.abs(x), 0) / rc.peaks.length + zero)}°` : "–"]].concat(spec.stats ? spec.stats() : []);
+  G.stats = () => [["Best", best() == null ? "–" : `${best()}${unit}`], ["Average", rc.peaks.length ? `${Math.round(rc.peaks.reduce((s, x) => s + Math.abs(x), 0) / rc.peaks.length + zero)}${unit}` : "–"]].concat(spec.stats ? spec.stats() : []);
   G.debug = () => ({ state: rc.state, target: rc.target + zero, val: val + zero, body: onBody });
   // What a 3D scene needs to draw this exercise (see js/play3d.js). u: share of the way to the target.
   // deg / tdeg: the movement and the target in real degrees (or the measurement's own unit), for scenes that draw
@@ -264,7 +276,13 @@ function Reach(S, spec) {
   G.draw = function (g, W, H, a, t) {
     bg(g, W, H);
     dots(g, W, S.reps, this._reps);
-    spec.draw(g, W, H, { val, target: rc.target, prog: rc.progress(), state: rc.state, a, t });
+    spec.draw(g, W, H, { val, target: rc.target, reps: G._reps, prog: rc.progress(), state: rc.state, a, t });
+    if (G.doneBtn) {
+      const b = G.doneBtn; b.w = 130; b.h = 48; b.x = 28; b.y = H - b.h - 24;
+      rr(g, b.x, b.y, b.w, b.h, 14); g.fillStyle = T.surface; g.fill(); g.strokeStyle = alpha(T.ink, 0.2); g.lineWidth = 1.5; g.stroke();
+      txt(g, "Done", b.x + b.w / 2, b.y + b.h / 2, 19, T.ink, { font: T.body, weight: 700 });
+      txt(g, "if the camera misses one", b.x + b.w + 12, b.y + b.h / 2, 13, T.muted, { font: T.body, weight: 500, align: "left" });
+    }
     if (spec.gauge !== false) drawGonio(g, W - 200, H - 24, Math.min(100, W * 0.11), onBody ? val + zero : Math.abs(val), Math.abs(rc.target) + zero, spec.label);
   };
   return G;

@@ -31,10 +31,15 @@
     return plan.days[i].items;
   }
 
+  // Trace It, Ankle Trace and Tilt Maze used to offer 5, 10, 15 (or 6, 10, 15) "repetitions" and play a few shapes or
+  // mazes for them. They now offer the real number; older plans and saved settings are read as what they meant.
+  const OLD_REPS = { trace: { 5: 1, 10: 2, 15: 3 }, ankletrace: { 5: 1, 10: 2, 15: 3 }, maze: { 6: 2, 10: 3, 15: 4 } };
+  const realReps = (id, reps) => (OLD_REPS[id] && OLD_REPS[id][reps]) || reps;
+
   function meets(session, item) {
     if (!session.completed || session.id !== item.exerciseId) return false;
     // targetReps is the reps setting the session ran at; some exercises count rounds, not reps.
-    if (item.reps && !((session.targetReps != null ? session.targetReps : session.reps) >= item.reps)) return false;
+    if (item.reps && !(realReps(session.id, session.targetReps != null ? session.targetReps : session.reps) >= realReps(item.exerciseId, item.reps))) return false;
     if (item.level && !(session.level >= item.level)) return false;
     if (item.durationS && !(session.seconds >= item.durationS * 0.9)) return false;
     return true;
@@ -135,5 +140,5 @@
     return [...by.values()].sort((a, b) => b.count - a.count || (a.lastAt < b.lastAt ? 1 : -1));
   }
 
-  return { DAYS, FEELS, dateKey, addDays, diffDays, sessionDay, emptyPlan, dayIndex, itemsFor, meets, matchDay, dayStatus, today, progress, copyWeek, streak, bests };
+  return { DAYS, FEELS, dateKey, addDays, diffDays, sessionDay, emptyPlan, dayIndex, itemsFor, realReps, meets, matchDay, dayStatus, today, progress, copyWeek, streak, bests };
 });

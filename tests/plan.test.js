@@ -45,6 +45,9 @@ test("sessions that count rounds (not reps) match by the reps setting they were 
   const maze = { exerciseId: "maze", reps: 10, level: 2, durationS: null };
   assert.deepEqual(plan.matchDay([maze], [S("maze", 3, 2, "a", { targetReps: 10 })]).done, [true]);
   assert.deepEqual(plan.matchDay([maze], [S("maze", 2, 2, "a", { targetReps: 6 })]).done, [false]);
+  // plans from before the choice became the real number of mazes: 10 meant 3
+  assert.equal(plan.realReps("maze", 10), 3); assert.equal(plan.realReps("lift", 10), 10);
+  assert.deepEqual(plan.matchDay([maze], [S("maze", 3, 2, "a", { targetReps: 3 })]).done, [true]);
 });
 
 test("guided items need about the assigned duration", () => {

@@ -217,8 +217,8 @@ P3.add("reach", (K, THREE, cam) => {
   };
 });
 
-// ================================================================ 59. Push Away (accel push)
-// Curling on the frozen lake. Each smooth push slides a stone down the ice toward the rings while two
+// ================================================================ 59. Push Away (reach: hand from the chest to a straight arm)
+// Curling on the frozen lake. The stone moves out with the hand, and a full push slides a stone down the ice toward the rings while two
 // penguins sweep ahead of it; the stones gather in the house.
 P3.add("push", (K, THREE, cam, S) => {
   K.sky(0x4a8ae0, 0xc8e4f8, 0xf4f8fc, { sunDir: [0.4, 0.35, -1], sun: 1.0, sunColor: 0xfff6e0, horizon: 0.14 });
@@ -237,23 +237,24 @@ P3.add("push", (K, THREE, cam, S) => {
   const sweepers = [-0.55, 0.55].map((x) => { const p = bare(K, "penguin", [1, 2], 0.6); p.g.position.set(x, 0, -6); const br = K.group(p.g, [0, 0.4, 0.25], [0.6, 0, 0]); K.part(br, K.cyl(0.015, 0.015, 0.7, 4), K.M(0x5a3a2a), [0, -0.3, 0]); K.part(br, K.box(0.2, 0.05, 0.08), K.M(0xe84a5a), [0, -0.65, 0]); return { p, br }; });
   // your gloves on the handle
   const hands = K.group(null); for (const s of [-1, 1]) K.part(hands, K.sph(0.07, 10, 8), K.S(0x2a6ad8, { roughness: 0.8 }), [s * 0.08, 0, 0]);
-  let cur = stone(COL[0]), slide = null, n = 0, lastBeat = null, house = [], sz = 0.8;
+  let cur = stone(COL[0]), slide = null, n = 0, house = [], sz = 0.8, wait = false;
+  // where the stone sits for a push of this size: beside you at the chest, at the release line with a straight arm
+  const at = (u) => 0.8 - clamp(u, 0, 1.1) * 2.6;
   cur.position.set(0, 0, 0.8);
   cam.position.set(0, 1.4, 2.6); cam.lookAt(0, 0.1, -8);
   return {
     fov: 50, fovTall: 70, gauge: "h",
     update(v, t, dt) {
-      if (lastBeat == null) lastBeat = v.beat;
-      if (v.beat !== lastBeat && v.phase === "push" && !slide) { slide = { t: 0, to: HZ + K.R(-0.6, 0.6), x: K.R(-0.5, 0.5), g: cur }; }
-      lastBeat = v.beat;
+      if (v.fresh && !slide) { slide = { t: 0, from: sz, to: HZ + K.R(-0.6, 0.6), x: K.R(-0.5, 0.5), g: cur }; wait = true; }
+      if (v.state !== "return") wait = false; // the next stone comes to the hand once it is back at the chest
       if (slide) {
-        slide.t += dt; const k = clamp(slide.t / 2.4, 0, 1), z = lerp(0.8, slide.to, 1 - Math.pow(1 - k, 2.4));
+        slide.t += dt; const k = clamp(slide.t / 2.4, 0, 1), z = lerp(slide.from, slide.to, 1 - Math.pow(1 - k, 2.4));
         slide.g.position.set(lerp(0, slide.x, k), 0, z); slide.g.rotation.y += dt * 1.5 * (1 - k);
         sweepers.forEach((s, i) => { s.p.g.position.set((i ? 0.55 : -0.55) + slide.g.position.x, 0, z - 1.2); s.br.rotation.z = Math.sin(t * 16 + i * 2) * 0.5; s.p.g.rotation.y = PI; });
         if (k >= 1) { house.push(slide.g); slide = null; n++; cur = stone(COL[n % 2]); cur.position.set(0, 0, 3); sz = 3; }
       } else sweepers.forEach((s, i) => { s.p.g.position.z = damp(s.p.g.position.z, -6, 1.5, dt); s.br.rotation.z = 0; s.p.g.rotation.y = PI; });
-      if (!slide) { sz = damp(sz, 0.8 - (v.phase === "push" ? 0 : 0) + clamp(v.a, 0, 1) * -0.25, 4, dt); cur.position.z = sz; }
-      hands.position.set(cur.position.x, 0.25, (slide ? 0.8 : cur.position.z) + 0.15); hands.visible = !slide || slide.t < 0.4;
+      if (!slide) { sz = damp(sz, wait ? 0.8 : at(v.u), 10, dt); cur.position.z = sz; }
+      hands.position.set(slide ? 0 : cur.position.x, 0.25, (slide || wait ? at(v.u) : cur.position.z) + 0.15);
     },
     focus(p) { p.set(0, 0.5, slide ? slide.g.position.z : HZ); },
   };
@@ -450,7 +451,7 @@ P3.add("wristbend", (K, THREE, cam, S) => {
   return {
     fov: 52, fovTall: 72, gauge: "v",
     update(v, t, dt) {
-      ang = damp(ang, clamp(v.x, -1.2, 1.15), 12, dt); piv.rotation.x = rOf(ang);
+      ang = damp(ang, clamp(v.x, -1.2, 1.15), 7, dt); piv.rotation.x = rOf(ang);
       const plus = v.targets[v.side] > 0;
       rings.forEach((r, i) => r((i === 0) === plus, t).lookAt(cam.position));
       if (v.reps > lastReps) { lastReps = v.reps; ring = 1; for (let i = 0; i < 3; i++) waves.push({ m: K.part(null, K.tor(0.8, 0.02, 4, 40), K.E(0xffe08a, { emissiveIntensity: 0.8, transparent: true, opacity: 0.8 }), [-0.3, 1.3, -0.9], null, null, true), t: -i * 0.2 }); koi.forEach((k, i) => { k.jump = 1 + i * 0.25; }); }
@@ -463,7 +464,7 @@ P3.add("wristbend", (K, THREE, cam, S) => {
 });
 
 // ================================================================ 64. Wrist Wiper (swing, side to side)
-// Driving in the rain. Sweep your hand side to side and the wiper clears the windscreen; reach each end
+// Driving in the rain. Tip your raised hand side to side and the wiper clears the windscreen; reach each end
 // and hold, and the road ahead comes into view.
 P3.add("wiper", (K, THREE, cam, S) => {
   K.sky(0x4a5a78, 0x8a9ab0, 0xb8c4d0, { sunDir: [0, 0.3, -1], sun: 0, horizon: 0.14 });
@@ -493,7 +494,7 @@ P3.add("wiper", (K, THREE, cam, S) => {
   return {
     fov: 60, fovTall: 80, gauge: "h",
     update(v, t, dt) {
-      prevA = ang; ang = damp(ang, clamp(v.x, -1.2, 1.2) * 0.95, 10, dt); wip.rotation.z = -ang;
+      prevA = ang; ang = damp(ang, clamp(v.x, -1.2, 1.2) * 0.95, 12, dt); wip.rotation.z = -ang;
       const lo = Math.min(prevA, ang) - 0.04, hi = Math.max(prevA, ang) + 0.04;
       drops.forEach((d, i) => {
         if (d.on && d.a >= lo && d.a <= hi) d.on = 0;

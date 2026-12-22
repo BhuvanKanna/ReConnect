@@ -9,7 +9,9 @@ const in3D = (G, id) => (RC.Play3D ? RC.Play3D.wrap(G, id) : G);
 // Drawn as a 3D kitchen table (js/pour3d.js); a flat 2D view stands in until three.js loads or without WebGL.
 function PourTea(S) {
   const amp = S.amp, G = base(S, S.reps);
-  const thr = amp * 0.55, vmax = { 1: 55, 2: 70, 3: 85 }[S.level];
+  // Easy and Medium are about turning the hand far enough and back: any speed is fine and nothing spills. Hard adds the
+  // careful part: pouring too fast, or leaving the pot tipped over a full cup, spills.
+  const careful = S.level === 3, thr = amp * (careful ? 0.55 : 0.45), upright = amp * (careful ? 0.35 : 0.4), vmax = 90;
   let cup = 0, fill = 0, state = "pour", prevR = 0, vel = 0, spills = 0, overT = 0, drops = [], spillFlash = 0, pourTime = 0;
   let world = null, lastT = null, tipNow = 0, idle = 0;
   const quality = RC.Scene3D ? RC.Scene3D.quality() : { sample: () => 2 };
@@ -23,42 +25,44 @@ function PourTea(S) {
     spillFlash = Math.max(0, spillFlash - dt);
     if (state === "pour") {
       if (tip > thr) {
-        if (Math.abs(vel) > vmax && tip < amp * 1.2) { spills++; state = "spilled"; spillFlash = 1; this.events.push("error"); return; }
-        const rate = clamp((tip - thr) / (amp * 0.5), 0.15, 1) * 0.32; fill += rate * dt; pourTime += dt;
+        if (careful && Math.abs(vel) > vmax && tip < amp * 1.2) { spills++; state = "spilled"; spillFlash = 1; this.events.push("error"); return; }
+        const rate = pourRate(tip) * 0.32; fill += rate * dt; pourTime += dt;
         if (!reduceMotion && Math.random() < 0.6) drops.push({ k: 0 });
         if (fill >= 1) { fill = 1; state = "return"; overT = 0; this.events.push("success"); }
       }
     } else if (state === "return") {
-      if (tip > thr && vel * dir() > -3) { overT += dt; if (overT > 1.5) { spills++; overT = -99; spillFlash = 1; this.events.push("error"); } }
-      if (Math.abs(r) < amp * 0.25) { this._reps++; cup++; fill = 0; state = "pour"; if (this._reps >= S.reps) this.done = true; }
+      if (careful && tip > thr && vel * dir() > -3) { overT += dt; if (overT > 2) { spills++; overT = -99; spillFlash = 1; this.events.push("error"); } }
+      if (tip < upright) { this._reps++; cup++; fill = 0; state = "pour"; if (this._reps >= S.reps) this.done = true; }
     } else if (state === "spilled") {
-      if (Math.abs(r) < amp * 0.25) state = "pour";
+      if (tip < upright) state = "pour";
     }
     drops.forEach((d) => (d.k += dt * 2.4)); drops = drops.filter((d) => d.k < 1);
   };
   const pouring = () => (state === "pour" || state === "return") && tipNow > thr;
-  const overflowing = () => state === "return" && tipNow > thr;
-  const tooFast = () => Math.abs(vel) > vmax * 0.8;
-  // Short words: one instruction at a time; the cup, line and speed meter show the rest.
+  const overflowing = () => careful && state === "return" && tipNow > thr;
+  const tooFast = () => careful && Math.abs(vel) > vmax * 0.8;
+  // The tea runs faster the further the pot tips, and never slower than a steady pour on Easy and Medium.
+  function pourRate(tip) { return clamp((tip - thr) / (amp * 0.5), careful ? 0.2 : 0.55, 1); }
+  // Short words: one instruction at a time; the cup, line and (on Hard) speed meter show the rest.
   G.status = function () {
     const side = dir() > 0 ? "right" : "left", n = `Cup ${Math.min(this._reps + 1, S.reps)} of ${S.reps}`;
     if (state === "spilled") return { title: "Too fast! It spilled", text: "Turn the pot back up. Then go slower.", tone: "warn" };
     if (state === "return") return overflowing() ? { title: "Stop! Turn the pot back up", text: "The cup is overflowing", tone: "warn" } : { title: "Full! Turn the pot back up", text: n, tone: "good" };
-    if (pouring()) return { title: `Turn your hand to the ${side} to pour`, text: tooFast() ? "Slow down" : "Slow and steady", tone: tooFast() ? "warn" : undefined };
+    if (pouring()) return { title: `Turn your hand to the ${side} to pour`, text: tooFast() ? "Slow down" : careful ? "Slow and steady" : "Keep it tipped until the green line", tone: tooFast() ? "warn" : undefined };
     if (tipNow < -thr) return { title: `Turn your hand to the ${side} to pour`, text: "Other way: the cup is on the " + side, tone: "warn" };
     return { title: `Turn your hand to the ${side} to pour`, text: n };
   };
-  G.stats = () => [["Spills", String(spills)], ["Pour time", `${pourTime.toFixed(1)} s`]];
+  G.stats = () => [...(careful ? [["Spills", String(spills)]] : []), ["Pour time", `${pourTime.toFixed(1)} s`]];
   G.dispose = () => { if (world) { world.dispose(); world = null; } };
   G.debug = () => ({ state, val: prevR, fill, cup, view: world ? "3d" : "2d", quality: quality.level });
   G.draw = RC.Scene3D.guard(G, function (g, W, H, a, t) {
     const raw = lastT == null ? 0 : t - lastT, dt = Math.min(0.05, Math.max(0, raw)); lastT = t;
     const q = world ? quality.sample() : 0;
     if (!world && P3 && P3.ready()) world = P3.create({ count: S.reps, dir: dir(), calm: reduceMotion });
-    if (!world) { drawFlat(g, W, H, a, t); drawSpeed(g, W, H, 1); return; }
+    if (!world) { drawFlat(g, W, H, a, t); if (careful) drawSpeed(g, W, H, 1); return; }
     world.lowQuality(q >= 1);
     const pr = (g.getTransform ? g.getTransform().a : 1) * (q >= 1 ? 0.6 : 1), tip = a.roll * dir();
-    const st = { roll: a.roll, dir: dir(), cup: G._reps, fill, pouring: pouring(), rate: clamp((tip - thr) / (amp * 0.5), 0.15, 1), full: state === "return", spills, overflow: overflowing() };
+    const st = { roll: a.roll, dir: dir(), cup: G._reps, fill, pouring: pouring(), rate: pourRate(tip), full: state === "return", spills, overflow: overflowing() };
     g.drawImage(world.frame(W, H, pr, st, t, dt), 0, 0, W, H);
     const unit = Math.min(W, H) / 600;
     // "Fill to here" tag beside the cup's green line
@@ -77,7 +81,7 @@ function PourTea(S) {
     const c = world.toScreen(world.pot, W, H), rad = 190 * unit;
     if (state === "pour" && tip < thr * 0.9) turnArrow(g, c.x, c.y, rad, -90 + dir() * 62, -90 + dir() * 112, unit, t, idle > 3);
     else if ((state === "return" || state === "spilled") && Math.abs(a.roll) > amp * 0.3) turnArrow(g, c.x, c.y, rad, -90 + Math.sign(a.roll) * 112, -90 + Math.sign(a.roll) * 62, unit, t, false);
-    drawSpeed(g, W, H, unit);
+    if (careful) drawSpeed(g, W, H, unit);
   });
   // Arrow along an arc (angles in degrees; -90 is straight up, positive turns clockwise on screen).
   function turnArrow(g, cx, cy, r, a0, a1, unit, t, strong) {
@@ -216,7 +220,7 @@ function ComboLock(S) {
 
 // ---- 4. Tilt Maze: 2-axis wrist control --------------------------------------
 function TiltMaze(S) {
-  const amp = S.amp, G = base(S, Math.max(2, Math.min(4, Math.round(S.reps / 4))));
+  const amp = S.amp, G = base(S, S.reps);
   const dims = { 1: [5, 3], 2: [7, 4], 3: [9, 5] }[S.level];
   let maze, ball, hits = 0, hitCool = 0, mazeT = 0, times = [], win = 0, tilt = { x: 0, y: 0 };
   function build() {
@@ -330,6 +334,7 @@ RC.register(Object.assign({ section: "wrist" }, {
     brain: true, pose: "handleTable", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Rest your forearm on the table.",
     desc: "Tilt your hand like a tray to roll the ball to the flag without bumping the walls.",
     source: "RAPAEL Smart Glove wrist flexion/extension and radial/ulnar deviation games.",
+    params: { reps: [2, 3, 4], level: [1, 2, 3], durationS: null }, defaults: { reps: 2, level: 2, durationS: null }, maxReps: 5,
     make: (S) => in3D(TiltMaze(S), "maze"),
   }));
 
@@ -343,7 +348,7 @@ function Alternate(S, spec) {
   G.update = function (dt, a) {
     val = spec.signal(a);
     ranges = [Math.max(ranges[0], val), Math.min(ranges[1], val)];
-    const tgt = spec.targets(S)[side], reached = tgt > 0 ? val >= tgt * 0.9 : val <= tgt * 0.9;
+    const tgt = spec.targets(S)[side], near = spec.near || 0.9, reached = tgt > 0 ? val >= tgt * near : val <= tgt * near;
     if (reached) { dwell += dt; if (dwell >= spec.hold) { dwell = 0; this.events.push("tick"); if (side === 1) { this._reps++; this.events.push("success"); if (this._reps >= S.reps) this.done = true; } side = 1 - side; } }
     else dwell = Math.max(0, dwell - dt * 2);
   };
@@ -361,7 +366,7 @@ function Alternate(S, spec) {
 
 function WristBend(S) {
   return Alternate(S, {
-    signal: (a) => a.pitch, targets: (S) => [S.amp, -S.amp * 0.6], hold: 0.4,
+    signal: (a) => a.pitch, targets: (S) => [S.amp, -S.amp * 0.5], hold: 0.3, near: 0.85,
     cues: ["Bend your wrist up", "Now bend it down"], rangeLabels: ["Up", "Down"],
     draw: (g, W, H, o) => {
       const px = W * 0.34, py = H * 0.56, L = Math.min(W * 0.3, 240);
@@ -377,8 +382,9 @@ function WristBend(S) {
 
 function WristWiper(S) {
   return Alternate(S, {
-    signal: (a) => a.yaw, targets: (S) => [S.amp, -S.amp], hold: 0.4,
-    cues: ["Sweep your hand to the right", "Now sweep it to the left"], rangeLabels: ["Right", "Left"],
+    // a.yaw: how far the raised hand tips at the wrist, right +, in the same direction as the wiper on the screen
+    signal: (a) => a.yaw, targets: (S) => [S.amp, -S.amp], hold: 0.25, near: 0.85,
+    cues: ["Tip your hand to the right", "Now tip it to the left"], rangeLabels: ["Right", "Left"],
     draw: (g, W, H, o) => {
       // a windscreen wiper sweeping an arc
       const cx = W / 2, cy = H - 70, R = Math.min(W * 0.36, H - 200);
@@ -423,7 +429,7 @@ function SteadyCup(S) {
     desc: "Bend your wrist up to the top line, then down to the bottom one.", source: "FitMi wrist bend; RAPAEL wrist flexion and extension.",
     make: (S) => in3D(WristBend(S), "wristbend") },
   { id: "wiper", name: "Wrist Wiper", movement: "Radial and ulnar deviation", pose: "palmDown", mount: "Put your hand on top of the phone, palm down, and grip its sides: screen facing the table, top edge toward your fingertips. Rest your forearm on the table.",
-    desc: "Sweep your hand side to side like a windscreen wiper.", source: "RAPAEL radial and ulnar deviation; GRASP wrist range of motion.",
+    desc: "Hold your hand up and tip it side to side at the wrist, like a windscreen wiper.", source: "RAPAEL radial and ulnar deviation; GRASP wrist range of motion.",
     make: (S) => in3D(WristWiper(S), "wiper") },
   { id: "steady", name: "Steady Cup", movement: "Holding still · steadiness", pose: "palm", mount: "Lay the phone flat on your open palm, screen up, top edge toward your fingertips. Rest your forearm on the table.",
     desc: "Keep the dot inside the circle as it slowly gets smaller.", source: "mRehab Walk with Mug (keeping a cup level).",

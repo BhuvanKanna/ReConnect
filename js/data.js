@@ -14,8 +14,10 @@
   const MAX_SESSIONS = 2000;
   const NAMES = { lift: "Lantern Lift", pour: "Pour the Tea", lock: "Combination Lock", maze: "Tilt Maze", sort: "Sort It", simon: "Memory Moves",
     pairs: "Card Pairs", wiper: "Wrist Wiper", trail: "Trail Connect", cancel: "Cancel It", reach: "Reach Targets" };
+  // Pen Grip Drawing went in December 2026: holding a pencil is practised as Tripod Pinch.
   // Exercises removed in October 2026 because they repeated another's phone movement, and the one kept.
   const REPLACED = {
+    pengrip: "tripod",
     shelf: "lift", comb: "lift", curl: "lift", zipper: "lift", bowl: "lift", wandlift: "lift", ladder: "lift",
     lever: "pressdown", torch: "drawbridge", wallslide: "drawbridge", griphold: "drawbridge", curtains: "gate",
     slide: "gate", cointurn: "key", doorknob: "key", pancake: "key", nose: "wristbend", hitchhike: "wristbend",
@@ -163,6 +165,7 @@
       let plansChanged = false;
       for (const p of Object.values(pl)) for (const d of (p && Array.isArray(p.days) ? p.days : [])) for (const it of (d && Array.isArray(d.items) ? d.items : [])) {
         if (it && REPLACED[it.exerciseId]) { it.exerciseId = REPLACED[it.exerciseId]; plansChanged = true; }
+        if (it && it.reps && plan.realReps(it.exerciseId, it.reps) !== it.reps) { it.reps = plan.realReps(it.exerciseId, it.reps); plansChanged = true; }
       }
       if (plansChanged) set(K.plans, pl);
       const l = log();

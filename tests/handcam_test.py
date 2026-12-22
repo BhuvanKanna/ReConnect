@@ -38,7 +38,8 @@ with sync_playwright() as p:
     pg.wait_for_function("RC.Camera.running && RC.Camera.hand !== null", timeout=60000)
     check(pg.evaluate("RC.Camera.opts.pose === false && RC.Camera.opts.hands === true"), "Grip & Release runs the hand tracker without the body model")
     # headless Chromium draws the GPU in software: a few readings a second at best here, about 20 on a laptop
-    pg.evaluate("window.__n = 0; RC.Camera.onHand(() => window.__n++)"); pg.wait_for_timeout(6000)
+    # (the "; 0": Playwright calls a function that a script returns, and onHand returns the one that unsubscribes)
+    pg.evaluate("window.__n = 0; RC.Camera.onHand(() => window.__n++); 0"); pg.wait_for_timeout(6000)
     n = pg.evaluate("window.__n")
     check(n >= 3, f"hand readings keep coming ({n} in 6 s)")
     check(pg.evaluate("!!window.__mend.Game.camLost"), "with no hand in view the game waits")

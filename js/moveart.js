@@ -25,12 +25,15 @@ const dirSide = (a) => P(Math.sin(a * D), Math.cos(a * D)); // 0 = down, 90 = fo
 const seg = (a, b, w, col) => `<line x1="${f1(a.x)}" y1="${f1(a.y)}" x2="${f1(b.x)}" y2="${f1(b.y)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
 const circ = (c, r, col, extra = "") => `<circle cx="${f1(c.x)}" cy="${f1(c.y)}" r="${r}" fill="${col}" ${extra}/>`;
 // Phone seen edge-on along direction `ang` (degrees, 0 = pointing right), screen side up (s = -1) or down (1).
+let noPhone = false; // exercises played with the camera: the same pictures, empty-handed
 function phoneBar(c, ang, len = 26, s = -1) {
+  if (noPhone) return "";
   return `<g transform="translate(${f1(c.x)} ${f1(c.y)}) rotate(${f1(ang)})"><rect x="${-len / 2}" y="-3.5" width="${len}" height="7" rx="2.5" fill="${C.phone}"/>` +
     `<rect x="${-len / 2 + 2.5}" y="${s < 0 ? -3.5 : 1.5}" width="${len - 5}" height="2" rx="1" fill="${C.screen}"/><rect x="${len / 2 - 3.5}" y="-3.5" width="3.5" height="7" rx="1.2" fill="${C.top}"/></g>`;
 }
 // Phone seen face-on, centre c, rotated `ang`.
 function phoneFace(c, w, h, ang = 0) {
+  if (noPhone) return "";
   return `<g transform="translate(${f1(c.x)} ${f1(c.y)}) rotate(${f1(ang)})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${w * 0.14}" fill="${C.phone}"/>` +
     `<rect x="${-w / 2 + 3}" y="${-h / 2 + 5}" width="${w - 6}" height="${h - 10}" rx="2" fill="${C.screen}"/><rect x="${-w / 6}" y="${-h / 2 + 1.4}" width="${w / 3}" height="2.4" rx="1" fill="${C.top}"/></g>`;
 }
@@ -90,7 +93,7 @@ const standing = (o) => Object.assign({ hip: [110, 82], tr: 0, sh: 2, el: 2, fsh
 // picture (lying on your side).
 function front(p) {
   const H = P(p.hip[0] + (p.shift || 0), p.hip[1]), up = P(Math.sin(p.tr * D), -Math.cos(p.tr * D)), perp = P(Math.cos(p.tr * D), Math.sin(p.tr * D));
-  const S = add(H, up, 46), SR = add(add(S, perp, 15), up, -4), SL = add(add(S, perp, -15), up, -4);
+  const S = add(H, up, 46), SR = add(add(S, perp, 15), up, -4 + (p.lift || 0)), SL = add(add(S, perp, -15), up, -4);
   const hdA = p.tr + (p.hd || 0), head = add(S, P(Math.sin(hdA * D), -Math.cos(hdA * D)), 16);
   const arm = (Sx, a, e, side) => { const E = add(Sx, P(side * Math.sin(a * D), Math.cos(a * D)), 27); return { E, Hd: add(E, P(side * Math.sin(e * D), Math.cos(e * D)), 25) }; };
   const R = arm(SR, p.ra ?? 8, p.re ?? (p.ra ?? 8), 1), Lf = arm(SL, p.la ?? 8, p.le ?? (p.la ?? 8), -1);
@@ -160,8 +163,9 @@ function hand(p) {
   }
   s += `<circle cx="${c.x}" cy="${c.y + 4}" r="24" fill="${C.shirt}"/>`;
   s += `<g transform="rotate(${a} ${c.x} ${c.y})">`;
-  if (p.up) s += phoneFace(P(c.x, c.y - 40), 26, 50) + `<rect x="${c.x - 18}" y="${c.y - 22}" width="36" height="34" rx="12" fill="${C.skin}"/>`;
-  else s += `<rect x="${c.x - 40}" y="${c.y - 5}" width="80" height="10" rx="3" fill="${C.phone}"/><rect x="${c.x - 37}" y="${c.y - 5}" width="74" height="3" rx="1.5" fill="${C.screen}"/>` +
+  if (p.bare) s += `<rect x="${c.x - 27}" y="${c.y - 14}" width="54" height="26" rx="12" fill="${C.skin}"/>` + [-19, -6.5, 6, 18].map((x, i) => circ(P(c.x + x, c.y + 1), i > 0 && i < 3 ? 7 : 6.2, C.skinD)).join("") + seg(P(c.x - 24, c.y + 8), P(c.x - 30, c.y + 18), 9, C.skin); // fingertips toward you
+  else if (p.up) s += phoneFace(P(c.x, c.y - 40), 26, 50) + `<rect x="${c.x - 18}" y="${c.y - 22}" width="36" height="34" rx="12" fill="${C.skin}"/>`;
+  else s += (noPhone ? "" : `<rect x="${c.x - 40}" y="${c.y - 5}" width="80" height="10" rx="3" fill="${C.phone}"/><rect x="${c.x - 37}" y="${c.y - 5}" width="74" height="3" rx="1.5" fill="${C.screen}"/>`) +
     `<rect x="${c.x - 17}" y="${c.y - 14}" width="34" height="32" rx="12" fill="${C.skin}"/><ellipse cx="${c.x}" cy="${c.y - 15}" rx="7" ry="5" fill="${C.skinD}"/>`;
   s += `</g>`;
   return { svg: s, pts: { c } };
@@ -193,6 +197,16 @@ function wtop(p) {
   const T = add(W, dir, 40);
   s += phoneFace(add(W, dir, 22), 26, 48, p.w || 0) + seg(W, add(W, dir, 30), 22, C.skin) + circ(add(W, dir, 34), 10, C.skin);
   return { svg: s, pts: { tip: T, w: W } };
+}
+
+// ---------------------------------------------------------------- hand held up, palm to you, elbow on the table
+// w: the hand's lean at the wrist (+ to the right).
+function palm(p) {
+  const W = P(120, 96), w = p.w || 0;
+  let s = `<path d="M10 152 H230" stroke="${C.wood}" stroke-width="9" stroke-linecap="round"/>` + seg(P(120, 146), P(120, 126), 24, C.shirt) + seg(P(120, 128), W, 18, C.skin);
+  s += `<g transform="rotate(${w} ${W.x} ${W.y})"><rect x="103" y="54" width="34" height="42" rx="12" fill="${C.skin}"/>` +
+    [[108, 28], [116, 22], [124, 24], [132, 32]].map(([x, y]) => seg(P(x, 60), P(x, y), 7.4, C.skin)).join("") + seg(P(108, 82), P(92, 62), 8.5, C.skin) + seg(P(108, 70), P(132, 70), 1.4, C.skinD) + `</g>`;
+  const a = (w - 90) * D; return { svg: s, pts: { w: W, tip: P(W.x + Math.cos(a) * 74, W.y + Math.sin(a) * 74) } };
 }
 
 // ---------------------------------------------------------------- lower leg and foot from the side
@@ -262,7 +276,7 @@ const tag = (x, y, s) => `<text x="${x}" y="${y}" text-anchor="middle" font-size
 // ---------------------------------------------------------------- the exercises
 // a: start pose, b: end pose (same view), arrow(A, B): the arrow drawn on panel 2 from the two poses' points,
 // props: what to draw behind, still: no panel 2 (hold still).
-const V = { side, front, top, hand, wrist, wtop, foot, footf, knees };
+const V = { side, front, top, palm, hand, wrist, wtop, foot, footf, knees };
 const chair = (s) => chairSide(P(s.hip[0], s.hip[1]));
 // Chair plus a table whose top is just under the start pose's elbow (or hand), so the arm rests on it.
 const deskAt = (k, dy = 9) => (s, A) => chair(s) + tableSide(Math.min(A.pts.elbow.x, A.pts.hand.x) - 6, A.pts[k].y + dy);
@@ -274,6 +288,8 @@ const ART = {
   scaption: { v: "front", a: sitF({ ra: 4 }), b: sitF({ ra: 100 }), arrow: orbit("sr", "hand", 14) },
   reach: { t: ["Point at the screen", "Point up, down, left, right"], v: "side", a: seated({ sh: 88, el: 90, ph: "hand" }), b: seated({ sh: 88, el: 90, ph: "hand" }), arrow: (A) => burst(add(A.pts.hand, P(16, 0)), 22, 16), props: chair },
   cupmouth: { v: "side", a: seated({ sh: 12, el: 90, ph: "cup" }), b: seated({ sh: 30, el: 168, ph: "cup" }), arrow: orbit("elbow", "hand", 22), props: deskAt("elbow") },
+  shrugs: { v: "front", a: sitF({ ra: 6 }), b: sitF({ ra: 6, lift: 13 }), arrow: (A, B) => arc(add(A.pts.sr, P(24, 4)), add(B.pts.sr, P(24, -10)), 0, false, 0) },
+  bladesqueeze: { t: ["Fists together", "Elbows back, fists apart"], v: "front", a: sitF({ ra: 14, re: -68, la: 14, le: -68 }), b: sitF({ ra: 36, re: 60, la: 36, le: 60 }), arrow: (A, B) => arc(add(A.pts.hand, P(6, 16)), add(B.pts.hand, P(0, 16)), 8, false, 0) + arc(add(A.pts.lhand, P(-6, 16)), add(B.pts.lhand, P(0, 16)), -8, false, 0) },
   push: { v: "side", a: seated({ sh: -12, el: 115, ph: "hand" }), b: seated({ sh: 86, el: 88, ph: "hand" }), arrow: (A, B) => arc(add(A.pts.hand, P(4, 18)), add(B.pts.hand, P(10, 18)), 0, false, 0), props: chair },
   trace: { t: ["Point at the screen", "Draw the shape"], v: "side", a: seated({ sh: 88, el: 92, ph: "hand" }), b: seated({ sh: 88, el: 92, ph: "hand" }), arrow: (A) => circleArrow(add(A.pts.hand, P(22, 0)), 24), props: chair },
   gate: { v: "top", a: { arm: 0, elbow: true }, b: { arm: 65, elbow: true }, arrow: orbit("base", "hand", 14) },
@@ -295,19 +311,18 @@ const ART = {
   lock: { t: ["Turn one way", "Turn to each number"], v: "hand", a: { rot: -40 }, b: { rot: 40 }, arrow: rotArrow(-40, 40, true) },
   maze: { v: "wrist", a: { w: 22, edge: true }, b: { w: -22, edge: true }, arrow: orbit("w", "tip", 14, true) },
   wristbend: { v: "wrist", a: { w: 40, edge: true }, b: { w: -40, edge: true }, arrow: orbit("w", "tip", 14, true) },
-  wiper: { v: "wtop", a: { w: -30 }, b: { w: 30 }, arrow: orbit("w", "tip", 14, true) },
+  wiper: { t: ["Hand up, tip one way", "Tip the other way"], v: "palm", a: { w: -26 }, b: { w: 26 }, arrow: orbit("w", "tip", 8, true) },
   steady: { v: "wrist", a: { flat: true }, still: "Keep it flat and still" },
   key: { t: ["Thumb on top", "Turn your palm up"], v: "hand", a: { rot: 0 }, b: { rot: 85 }, arrow: rotArrow(0, 85) },
   drawbridge: { v: "wrist", a: { w: 0, edge: true }, b: { w: 40, edge: true }, arrow: orbit("w", "tip", 14) },
   wheel: { t: ["Hold it like a wheel", "Turn left and right"], v: "hand", a: { two: true, rot: -32 }, b: { two: true, rot: 32 }, arrow: rotArrow(-32, 32, true) },
-  wristcircle: { t: ["Wrist over the edge", "Make circles"], v: "wrist", a: { w: 0, edge: true }, b: { w: 0, edge: true }, arrow: (A) => circleArrow(add(A.pts.tip, P(12, 0)), 22) },
+  wristcircle: { t: ["Point at the camera", "Draw circles"], v: "hand", a: { rot: 0, bare: true }, b: { rot: 0, bare: true }, arrow: (A) => circleArrow(add(A.pts.c, P(0, -4)), 52) },
   water: { v: "wtop", a: { w: 0 }, b: { w: 32 }, arrow: orbit("w", "tip", 14) },
   jar: { t: ["Twist one way", "Twist back and forth"], v: "hand", a: { rot: -38 }, b: { rot: 38 }, arrow: rotArrow(-38, 38, true) },
   scoophold: { v: "wrist", a: { w: 0, edge: true }, b: { w: -45, edge: true }, arrow: orbit("w", "tip", 14) },
   fill: { t: ["Phone upright", "Tip it to pour"], v: "hand", a: { up: true, rot: 0 }, b: { up: true, rot: 50 }, arrow: rotArrow(0, 50) },
   soup: { v: "side", a: seated({ sh: 16, el: 84, ph: "hand" }), b: seated({ sh: 30, el: 165, ph: "hand" }), arrow: (A, B) => turn(add(A.pts.hand, P(14, 6)), 14, 160, 380) + orbit("elbow", "hand", 22)(A, B), props: deskAt("elbow") },
   sail: { t: ["Hand in the middle", "Turn left and right"], v: "hand", a: { rot: -30 }, b: { rot: 30 }, arrow: rotArrow(-30, 30, true) },
-  pengrip: { t: ["Hold it like a pen", "Draw the shape"], v: "wrist", a: { up: true }, b: { up: true }, arrow: (A) => circleArrow(add(A.pts.tip, P(0, -4)), 22) },
   shake: { t: ["Hold tight", "Shake up and down"], v: "side", a: seated({ sh: 8, el: 92, ph: "hand" }), b: seated({ sh: 8, el: 92, ph: "hand" }), arrow: (A) => arc(add(A.pts.hand, P(34, -30)), add(A.pts.hand, P(34, 26)), 0, true, 0), props: chair },
   // trunk and legs
   lean: { v: "front", a: sitF({ ph: "chest" }), b: sitF({ tr: 24, ph: "chest", ra: 14 }), arrow: (A, B) => orbit("hip", "head", 14)(A, B) + turn(A.pts.hip, 78, -98, -122) },
@@ -359,6 +374,7 @@ const panel = (n, title, body) => `<figure class="mv-panel"><figcaption><span cl
 function svg(id) {
   const e = ART[id];
   if (!e) return "";
+  const d = RC.exercise && RC.exercise(id); noPhone = !!(d && d.camera);
   const view = V[e.v], A = view(e.a);
   const base = (e.props ? e.props(e.a, A) : "") + (e.v === "side" || e.v === "front" ? floor() : "");
   if (e.still) return `<div class="mv">${panel(1, e.still, base + A.svg)}</div>`;

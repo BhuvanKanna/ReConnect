@@ -737,7 +737,7 @@ const SHAPES = {
   triangle: [[0, -0.9], [0.85, 0.8], [-0.85, 0.8], [0, -0.9]],
 };
 function Path(S, spec) {
-  const goal = Math.max(1, Math.round(S.reps / 5)), G = pointerGame(S, goal), tol = lvl(S, { 1: 40, 2: 32, 3: 24 });
+  const goal = S.reps, G = pointerGame(S, goal), tol = lvl(S, { 1: 40, 2: 32, 3: 24 });
   let name = null, pts = [], idx = 0, onT = 0, total = 0, scores = [], W0 = 0, H0 = 0;
   const pool = () => Object.keys(spec.set === "letters" ? LETTERS : SHAPES);
   function load(W, H) {

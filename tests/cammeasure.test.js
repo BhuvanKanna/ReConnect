@@ -51,14 +51,26 @@ test("hand position: right hand moving to the patient's right moves right on the
   assert.ok(M.hand(frame(W3), "r").y > h0.y + 0.3);
 });
 
-test("hand to mouth: 0 at rest, 1 at the mouth, in between halfway", () => {
-  const W = person(), restY = frame(W).lm[16].y; // hand hanging is the rest position here
-  near(M.handToMouth(frame(W), "r", restY), 0, 0.02);
-  const mouthY = (W[9].y + W[10].y) / 2;
-  for (const share of [0.5, 1]) {
-    const W2 = person(), y = W[16].y + (mouthY - W[16].y) * share;
-    set(W2, 16, -0.05, y, -0.1); set(W2, 20, -0.05, y, -0.1);
-    near(M.handToMouth(frame(W2), "r", restY), share, 0.03);
+test("hand to mouth, facing the camera: 0 at rest, 1 at the mouth, halfway in between, whatever the path", () => {
+  const st = {}, at = (x, y) => { const W = person(); set(W, 16, x, y, -0.2); set(W, 20, x, y, -0.25); return W; };
+  const read = (W, t) => { const f = frame(W); f.t = t; return M.handToMouth(f, "r", st); };
+  const mouthY = (person()[9].y + person()[10].y) / 2;
+  near(read(at(-0.25, -0.05), 0), 0, 0.02); // hand on the table
+  const half = read(at(-0.18, mouthY + 0.3), 0.1); assert.ok(half > 0.3 && half < 0.75, `${half}`);
+  assert.ok(read(at(-0.04, mouthY + 0.05), 0.2) > 0.95); // cup at the lips
+  assert.ok(read(at(-0.25, -0.05), 0.3) < 0.05);
+  assert.ok(read(at(-0.5, -0.4), 0.4) < 0.45, "lifting the hand out to the side is not drinking");
+  // the cup hides the mouth, then the whole face: the eyes and nose, then the shoulders, still say where it is
+  const lips = at(-0.04, mouthY + 0.05); lips[9].v = lips[10].v = 0; assert.ok(read(lips, 0.5) > 0.95);
+  for (const i of [0, 2, 5, 7, 8]) lips[i].v = 0; assert.ok(read(lips, 0.6) > 0.95);
+});
+
+test("mouth from the eyes and nose is close to the real one, also with the head tilted", () => {
+  for (const deg of [0, 20, -20]) {
+    const W = person(), a = deg * R;
+    for (const i of [0, 2, 5, 7, 8, 9, 10]) { const x = W[i].x, y = W[i].y + 0.6; W[i] = { ...W[i], x: x * Math.cos(a) - y * Math.sin(a), y: -0.6 + x * Math.sin(a) + y * Math.cos(a) }; }
+    const f = frame(W), m = M.mouthAt(f, {}), r = { x: (f.lm[9].x + f.lm[10].x) / 2, y: (f.lm[9].y + f.lm[10].y) / 2 };
+    assert.ok(Math.hypot(m.x - r.x, m.y - r.y) < m.sw * 0.12, `${deg}`);
   }
 });
 
@@ -177,15 +189,26 @@ test("forearm out: swinging the right forearm in across the belly reads - (inwar
   near(M.forearmOut(frame(G), "r"), -40);
 });
 
-test("shoulder rise: a shrug reads bigger, by about 10 for shoulders lifted a quarter of the ear gap", () => {
-  const W = person(), start = M.shoulderRise(frame(W));
+test("shoulder rise: a shrug reads bigger, by about 10 for a shoulder lifted 4 cm", () => {
+  const W = person(), start = M.shoulderRise(frame(W), "r");
   assert.ok(start != null && start < 0, "the shoulders sit below the ears");
-  const up = person(); for (const i of [11, 12]) up[i] = Object.assign({}, up[i], { y: up[i].y - 0.04 });
-  near(M.shoulderRise(frame(up)) - start, 10, 1.5);
-  const noEars = person(); noEars[7].v = 0; noEars[8].v = 0;
-  assert.ok(M.shoulderRise(frame(noEars)) != null, "falls back to the eyes when the ears are hidden");
+  const up = person(); up[12] = Object.assign({}, up[12], { y: up[12].y - 0.04 });
+  near(M.shoulderRise(frame(up), "r") - start, 10, 1.5);
+  near(M.shoulderRise(frame(up), "l") - start, 0, 0.5);
   const noShoulder = person(); noShoulder[11].v = 0;
-  assert.equal(M.shoulderRise(frame(noShoulder)), null);
+  assert.equal(M.shoulderRise(frame(noShoulder), "r"), null);
+});
+
+test("shrug: only the side being trained counts", () => {
+  const run = (own, other) => {
+    const st = {}; let v = 0;
+    for (let i = 0; i < 40; i++) { const W = person(), k = i < 20 ? 0 : 1; W[12] = { ...W[12], y: W[12].y - own * k }; W[11] = { ...W[11], y: W[11].y - other * k }; const f = frame(W); f.t = i / 15; v = M.shrugOf(f, "r", st); }
+    return v;
+  };
+  near(run(0.04, 0), 10, 1.5);       // the right shoulder alone
+  near(run(0.04, 0.04), 10, 1.5);    // both together
+  assert.ok(run(0, 0.04) <= 0);      // the left alone
+  assert.ok(run(0.012, 0.04) < 1);   // the left, dragging the right up a little
 });
 
 test("wrist angles from the hand tracker's directions match the body model's when they agree", () => {
@@ -213,12 +236,24 @@ test("forearm turn (facing the camera, from the picture): elbow tucked, forearm 
   }
 });
 
-test("elbows back (side-on): 0 with the upper arm down the trunk, + when the elbow goes behind", () => {
-  for (const deg of [0, 15, 30]) {
-    const W = person(), a = deg * R;
-    set(W, 14, -0.2, -0.5 + Math.cos(a) * 0.28, Math.sin(a) * 0.28); // right elbow swung back (+z, away from the camera)
-    near(M.elbowBack(frame(sideways(W)), "r"), deg, 2);
-  }
+test("fists apart: together in front 0, beside the body about 100, one hand alone or hanging arms don't score", () => {
+  const W = (r, l, y = -0.2) => { const P = person(); set(P, 14, -0.24, -0.24, 0.05); set(P, 13, 0.24, -0.24, 0.05); set(P, 16, -r, y, -0.2); set(P, 15, l, y, -0.2); return frame(P); };
+  near(M.fistsApart(W(0.04, 0.04), "r"), 0, 2);
+  assert.ok(M.fistsApart(W(0.24, 0.24), "r") > 95);
+  const mid = M.fistsApart(W(0.14, 0.14), "r"); assert.ok(mid > 25 && mid < 65, `${mid}`);
+  assert.ok(M.fistsApart(W(0.04, 0.26), "r") < 15, "the trained side has to move");
+  assert.ok(M.fistsApart(W(0.26, 0.04), "r") < 15, "and so does the other");
+  near(M.fistsApart(frame(person()), "r"), 0, 0.1);
+});
+
+test("push (side-on): the hand's place in front of the shoulder, as a share of the arm", () => {
+  const st = {}, arm = (fwd, elbowDown) => { const W = person(); set(W, 14, -0.2, -0.5 + elbowDown, -fwd * 0.5); set(W, 16, -0.2, -0.5, -fwd); return frame(sideways(W)); };
+  let v; for (let i = 0; i < 10; i++) v = M.pushReach(arm(0.54, 0.02), "r", true, st);
+  assert.ok(v > 95 && v < 105, `straight arm ${v}`);
+  v = M.pushReach(arm(0.14, 0.26), "r", true, st); assert.ok(v > 15 && v < 35, `hand at the chest ${v}`);
+  // a badly seen face for one frame can't turn the push around
+  const odd = arm(0.54, 0.02); for (const i of [0]) odd.lm[i] = { ...odd.lm[i], x: 1 - odd.lm[i].x };
+  assert.ok(M.pushReach(odd, "r", true, st) > 90);
 });
 
 test("reach punch (side-on): pushing the straight arm 5 cm further forward adds about 5 / arm length x 100", () => {

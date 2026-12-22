@@ -15,7 +15,9 @@ const REPS = { params: { reps: [8, 12, 16], level: [1, 2, 3], durationS: null },
 const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
 const emoji = (g, s, x, y, size) => txt(g, s, x, y, size, T.ink, { font: T.body, weight: 400 });
 
-// ---- the scenes: (g, x, y, R, o) with o = { c: how closed 0..1, hold: share of the hold done 0..1, reps, goal,
+// The picture is a 3D hand that opens and closes as far as the patient's does (js/hand3d.js); the meter, the count and
+// the Done button are drawn over it. Until three.js has loaded, or without WebGL, the flat scenes below stand in.
+// ---- the flat scenes: (g, x, y, R, o) with o = { c: how closed 0..1, hold: share of the hold done 0..1, reps, goal,
 // pop: 1 just after a rep fading to 0, t: seconds, ready }
 const SCENES = {
   // Squeeze the lemon: it squashes as the hand closes, juice drips while held, the jug fills with each rep.
@@ -44,14 +46,13 @@ const SCENES = {
   // Pick the berries: thumb and finger close on the berry, a held pinch lifts it into the bowl.
   tip(g, x, y, R, o) { pincher(g, x, y, R, o, "🫐", "🥣"); },
   tripod(g, x, y, R, o) {
-    // Write with the pencil: a held tripod pinch draws one star along the line
+    // Pick up a pencil: one star for each
     const lx = x - R * 1.1, ly = y + R * 0.7, n = o.goal, gap = (R * 2.2) / Math.max(1, n - 1);
     g.strokeStyle = alpha(T.ink, 0.25); g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(lx - 10, ly + 22); g.lineTo(lx + R * 2.2 + 10, ly + 22); g.stroke(); g.setLineDash([]);
     for (let k = 0; k < n; k++) emoji(g, k < o.reps ? "⭐" : "·", lx + k * gap, ly, k < o.reps ? Math.min(30, gap * 0.9) : 22);
     const px = lx + Math.min(o.reps, n - 1) * gap, sq = ease(o.c);
-    // pencil writes (wiggles) while the pinch is held
-    const wig = o.c > 0.6 ? Math.sin(o.t * 14) * 6 * o.hold : 0;
-    g.save(); g.translate(px + wig, ly - R * 0.55 + (1 - sq) * -R * 0.25); g.rotate(-0.5); emoji(g, "✏️", 0, 0, R * 0.7); g.restore();
+    const up = o.c > 0.6 ? o.hold * R * 0.25 : 0; // lifted while the pinch is held
+    g.save(); g.translate(px, ly - R * 0.45 - up); g.rotate(-0.5); emoji(g, "✏️", 0, 0, R * 0.7); g.restore();
     // three fingertips meeting
     const sp = R * 0.22 * (1 - sq);
     [[-1, "#4cc9f0"], [0, "#06d6a0"], [1, "#ffb703"]].forEach(([k, col]) => {
@@ -92,12 +93,12 @@ function HandCam(S, spec) {
   const G = { S, events: [], done: false, _reps: 0, reps() { return this._reps; }, goal() { return S.reps; } };
   const hold = spec.hold[S.level] != null ? spec.hold[S.level] : 1;
   const ctr = HM.gripCounter({ minSpan: spec.minSpan, hold });
-  let t = 0, seen = false, lastCount = 0, lastShort = 0, lastTap = -9, pop = 0, flash = null, flashT = 0, cam = 0, holds = [], c = 0, since = 0;
+  let t = 0, seen = false, lastCount = 0, lastShort = 0, lastTap = -9, pop = 0, world = null, lastT = null, drawnReps = 0, flash = null, flashT = 0, cam = 0, holds = [], c = 0, since = 0, least = Infinity, met = 0;
   const btn = { x: 0, y: 0, w: 0, h: 0 };
   function rep(fromCam) {
     if (G.done) return;
     G._reps++; pop = 1; G.events.push(G._reps >= S.reps ? "big" : "success");
-    if (fromCam) { cam++; holds.push(ctr.best); }
+    if (fromCam) { cam++; holds.push(ctr.best); if (spec.meet && least <= spec.meet) met++; least = Infinity; }
     if (G._reps >= S.reps) G.done = true;
   }
   function tap() { const now = performance.now() / 1000; if (G.done || now - lastTap < 0.35) return; lastTap = now; rep(false); } // real time: the game's clock stops while the camera can't see the hand
@@ -107,6 +108,7 @@ function HandCam(S, spec) {
     if (a && a.hand != null && !a.demo) { // a new camera reading (about 20 a second): time holds between readings
       seen = true; ctr.feed(a.hand, Math.min(0.5, since)); since = 0;
       c = ctr.ready ? 1 - ctr.share : c + (0 - c) * Math.min(1, dt * 4);
+      if (ctr.closed) least = Math.min(least, a.hand);
       if (ctr.count > lastCount) { lastCount = ctr.count; ctr.best = 0; rep(true); }
       if (ctr.short > lastShort) { lastShort = ctr.short; ctr.best = 0; flash = `Hold it for ${hold} s before you let go`; flashT = 2.2; }
     }
@@ -128,34 +130,51 @@ function HandCam(S, spec) {
     const out = [["Completed", `${G._reps} / ${S.reps}`], ["Counted by the camera", `${cam}`], ["Active time", RC.fmtTime(t)]];
     if (holds.length) out.push(["Average hold", `${(holds.reduce((s, x) => s + x, 0) / holds.length).toFixed(1)} s`]);
     if (ctr.short) out.push(["Let go too soon", `${ctr.short}`]);
+    if (spec.meet && cam) out.push(["Tips met, tight enough for a pencil", `${met} of ${cam}`]);
     return out;
   };
-  G.debug = () => ({ kind: "hand", ready: ctr.ready, share: ctr.share, closed: ctr.closed, held: ctr.held, count: ctr.count });
-  G.draw = function (g, W, H) {
+  G.debug = () => ({ kind: "hand", ready: ctr.ready, share: ctr.share, closed: ctr.closed, held: ctr.held, count: ctr.count, met, view: world ? "3d" : "2d" });
+  const P3 = RC.Play3D, S3 = RC.Scene3D, quality = S3 ? S3.quality() : { sample: () => 2 };
+  if (P3) P3.ensure();
+  G.dispose = () => { if (world) { world.dispose(); world = null; } };
+  const guard = S3 ? S3.guard : (G, f) => f;
+  G.draw = guard(G, function (g, W, H, a, now) {
     g.fillStyle = T.stage; g.fillRect(0, 0, W, H);
+    const dt = lastT == null || now == null ? 0 : clamp(now - lastT, 0, 0.05), q = world ? quality.sample() : 0; lastT = now;
+    if (!world && P3 && P3.ready()) world = P3.create(spec.id, S);
+    const panel = (x, y, w, h) => { if (!world) return; g.fillStyle = alpha(T.surface, 0.86); rr(g, x, y, w, h, 22); g.fill(); }; // keeps words readable over the 3D scene
+    const holdShare = hold > 0 ? clamp(ctr.held / hold, 0, 1) : ctr.closed ? 1 : 0;
+    if (world) {
+      world.lowQuality(q >= 1);
+      const pr = (g.getTransform ? g.getTransform().a : 1) * (q >= 1 ? 0.6 : 1);
+      g.drawImage(world.frame(W, H, pr, { c, closed: ctr.closed, hold: ctr.closed ? holdShare : 0, reps: G._reps, goal: S.reps, pop, fresh: G._reps > drawnReps }, now || 0, dt), 0, 0, W, H);
+      drawnReps = G._reps;
+    }
     // progress dots
+    panel(W / 2 - Math.min(26, (W - 80) / Math.max(1, S.reps)) * S.reps / 2 - 10, 108, Math.min(26, (W - 80) / Math.max(1, S.reps)) * S.reps + 20, 28);
     const n = S.reps, dg = Math.min(26, (W - 80) / Math.max(1, n)), dx0 = W / 2 - ((n - 1) * dg) / 2;
     for (let k = 0; k < n; k++) { g.beginPath(); g.arc(dx0 + k * dg, 122, 6, 0, TAU); g.fillStyle = k < G._reps ? T.go : alpha(T.ink, 0.15); g.fill(); }
     // left to right: the scene, the meter, then the count and Done (kept clear of the camera window in the
     // bottom-right corner)
     const narrow = W < 760, sx = narrow ? W * 0.36 : W * 0.3, R = Math.min(narrow ? W * 0.22 : W * 0.16, H * 0.22);
     const sy = H * 0.55;
-    const holdShare = hold > 0 ? clamp(ctr.held / hold, 0, 1) : ctr.closed ? 1 : 0;
-    SCENES[spec.scene](g, sx, sy, R, { c, hold: ctr.closed ? holdShare : 0, reps: G._reps, goal: S.reps, pop, t, ready: ctr.ready });
+    if (!world) SCENES[spec.scene](g, sx, sy, R, { c, hold: ctr.closed ? holdShare : 0, reps: G._reps, goal: S.reps, pop, t, ready: ctr.ready });
     // the meter: how closed the hand is, the line where a squeeze counts, and the hand opening and closing while the
     // camera learns its range
     const mx = narrow ? W * 0.72 : W * 0.56, mh = Math.min(H * 0.48, 290), my = H * 0.56 - mh / 2, mw = 34;
-    g.fillStyle = alpha(T.surface, 0.9); rr(g, mx - mw / 2, my, mw, mh, mw / 2); g.fill();
+    panel(mx - 44, my - 38, 88, mh + 74);
+    g.fillStyle = world ? alpha(T.ink, 0.1) : alpha(T.surface, 0.9); rr(g, mx - mw / 2, my, mw, mh, mw / 2); g.fill();
     const fillH = mh * clamp(c, 0, 1);
     g.fillStyle = ctr.closed ? T.go : alpha(T.accent, 0.85); rr(g, mx - mw / 2 + 4, my + mh - fillH, mw - 8, Math.max(0, fillH), (mw - 8) / 2); g.fill();
     const zy = my + mh * 0.35; // closed = the top 65% of "how closed"
     g.strokeStyle = T.ink; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(mx - mw / 2 - 8, zy); g.lineTo(mx + mw / 2 + 8, zy); g.stroke(); g.setLineDash([]);
     txt(g, spec.closedWord, mx, my - 18, 15, T.ink, { font: T.body, weight: 700 });
     txt(g, "Open", mx, my + mh + 18, 15, T.muted, { font: T.body, weight: 600 });
-    if (!narrow) txt(g, "counts above the line", mx + mw / 2 + 12, zy, 13, T.muted, { font: T.body, weight: 500, align: "left" });
+    if (!narrow && !world) txt(g, "counts above the line", mx + mw / 2 + 12, zy, 13, T.muted, { font: T.body, weight: 500, align: "left" });
     if (!ctr.ready && seen) emoji(g, Math.floor(t * 1.2) % 2 ? "✊" : "🖐️", mx, my + mh * 0.68, 36);
     // count with the hold ring, and the Done button
     const cx = narrow ? W * 0.88 : W * 0.72, cy = H * 0.36, rr0 = narrow ? 38 : 54;
+    panel(cx - (narrow ? 62 : 86), cy - rr0 - 16, narrow ? 124 : 172, rr0 * 2 + 118);
     g.beginPath(); g.arc(cx, cy, rr0, 0, TAU); g.fillStyle = alpha(T.surface, 0.95); g.fill();
     if (ctr.closed && hold > 0) { g.beginPath(); g.arc(cx, cy, rr0 - 4, -Math.PI / 2, -Math.PI / 2 + TAU * holdShare); g.strokeStyle = T.go; g.lineWidth = 8; g.lineCap = "round"; g.stroke(); }
     txt(g, `${G._reps}/${S.reps}`, cx, cy, narrow ? 24 : 32, T.ink, { font: T.body });
@@ -163,29 +182,29 @@ function HandCam(S, spec) {
     rr(g, btn.x, btn.y, btn.w, btn.h, 14); g.fillStyle = alpha(T.ink, 0.08); g.fill();
     txt(g, "Done", cx, btn.y + btn.h / 2, 19, T.ink, { font: T.body, weight: 700 });
     txt(g, "or press Space", cx, btn.y + btn.h + 15, 12, T.muted, { font: T.body, weight: 400 });
-  };
+  });
   return G;
 }
 
-const make = (spec) => (S) => HandCam(S, spec);
 const DEFS = [
   { id: "grip", name: "Grip & Release", movement: "Whole-hand grasp",
     desc: "Make a tight fist, hold it, then open your hand wide. The camera counts each one.", source: "FitMi gross grasp; GRASP hand strengthening.",
-    make: make({ scene: "grip", cue: "Squeeze your hand into a fist", learn: "Open your hand wide, then make a fist", release: "Open your fingers wide", closedWord: "Fist", minSpan: 22, hold: { 1: 1, 2: 2, 3: 3 } }) },
+    spec: { scene: "grip", cue: "Squeeze your hand into a fist", learn: "Open your hand wide, then make a fist", release: "Open your fingers wide", closedWord: "Fist", minSpan: 22, hold: { 1: 1, 2: 2, 3: 3 } } },
   { id: "tippinch", name: "Fingertip Pinch", movement: "Tip pinch · thumb tip to index tip",
     desc: "Touch the tip of your thumb to the tip of your index finger, like picking up a bead. The camera counts each one.", source: "Tip pinch, one of the pinch grips practised in hand therapy.",
-    make: make({ scene: "tip", cue: "Pinch your thumb tip to your index tip", learn: "Spread your thumb and finger, then pinch the tips", release: "Open your thumb and finger", closedWord: "Pinch", minSpan: 28, hold: { 1: 0.5, 2: 1, 3: 2 } }) },
+    spec: { scene: "tip", cue: "Pinch your thumb tip to your index tip", learn: "Spread your thumb and finger, then pinch the tips", release: "Open your thumb and finger", closedWord: "Pinch", minSpan: 28, hold: { 1: 0.5, 2: 1, 3: 2 } } },
   { id: "keypinch", name: "Key Pinch", movement: "Lateral pinch · thumb pad to side of index",
     desc: "Press your thumb pad against the side of your bent index finger, like holding a key. The camera counts each one.", source: "Lateral (key) pinch, one of the pinch grips practised in hand therapy.",
-    make: make({ scene: "key", cue: "Press your thumb to the side of your index finger", learn: "Lift your thumb away, then press it to your finger's side", release: "Lift your thumb away", closedWord: "Pinch", minSpan: 18, hold: { 1: 1, 2: 2, 3: 3 } }) },
+    spec: { scene: "key", cue: "Press your thumb to the side of your index finger", learn: "Lift your thumb away, then press it to your finger's side", release: "Lift your thumb away", closedWord: "Pinch", minSpan: 18, hold: { 1: 1, 2: 2, 3: 3 } } },
   { id: "tripod", name: "Tripod Pinch", movement: "Tripod pinch · thumb, index and middle tips",
-    desc: "Bring the tips of your thumb, index and middle finger together, like holding a pencil. The camera counts each one.", source: "Three-jaw chuck (tripod) pinch, practised in hand therapy for writing and fine motor tasks.",
-    make: make({ scene: "tripod", cue: "Bring thumb, index and middle tips together", learn: "Spread your fingers, then bring the three tips together", release: "Spread your fingers", closedWord: "Pinch", minSpan: 28, hold: { 1: 0.5, 2: 1, 3: 2 } }) },
+    desc: "Open your thumb, index and middle finger wide, then close them so all three tips touch at one point, the way you hold a pencil. The camera counts each one.", source: "Three-jaw chuck (tripod) pinch, practised in hand therapy as the grip for holding a pencil.",
+    spec: { scene: "tripod", meet: 40, cue: "Close your three fingers. Make the tips touch", learn: "Open your three fingers wide, then make the tips touch", release: "Open your three fingers wide", closedWord: "Touch", minSpan: 24, hold: { 1: 1, 2: 2, 3: 3 } } },
 ];
 // Grip, Fingertip Pinch and Key Pinch were registered in js/games/hand.js (their place in the library); they get the
 // camera game here. Tripod Pinch is new and goes in after Key Pinch.
 for (const d of DEFS) {
-  const old = RC.exercise(d.id), full = Object.assign({ section: "hand", control: "guided", pad: "done" }, REPS, d);
+  const { spec, ...entry } = d, old = RC.exercise(d.id);
+  const full = Object.assign({ section: "hand", control: "guided", pad: "done", make: (S) => HandCam(S, Object.assign({ id: d.id }, spec)) }, REPS, entry);
   if (old) Object.assign(old, full);
   else {
     RC.register(full);

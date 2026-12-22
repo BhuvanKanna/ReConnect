@@ -36,7 +36,7 @@ const TRUNK = [
     make: (S) => in3D(reach(pitch, (S) => S.amp * 0.8, 1.5, "Lift the front of your foot", "🦶", "Foot up")(S), "foottilt") }, REPS),
   { id: "ankletrace", name: "Ankle Trace", movement: "Ankle control in all directions", control: "tilt", pose: "foot", mount: "Lay the phone flat on top of your affected foot, screen up, top edge toward your toes, held by a sock or a band.",
     desc: "Steer the dot along a shape by tilting your foot.", source: "Ankle alphabet and ankle-circle exercises from home ankle programs.",
-    params: { reps: [5, 10, 15], level: [1, 2, 3], durationS: null }, defaults: { reps: 5, level: 1, durationS: null },
+    maxReps: 4, params: { reps: [1, 2, 3], level: [1, 2, 3], durationS: null }, defaults: { reps: 1, level: 1, durationS: null },
     make: (S) => in3D(M.Path(S, { set: "shapes", cue: "Trace the shape with your foot" }), "ankletrace") },
   Object.assign({ id: "toetap", name: "Toe Taps", movement: "Foot placement · seated stepping", control: "accel", pose: "foot", mount: "Lay the phone flat on top of your affected foot, screen up, top edge toward your toes, held by a sock or a band.",
     desc: "Tap your foot forward and bring it back, again and again.", source: "Seated stepping and toe taps for foot clearance (Berg alternate-foot item, seated).",

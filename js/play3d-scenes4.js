@@ -93,55 +93,57 @@ P3.add("stir", (K, THREE, cam, S) => {
 });
 
 // ================================================================ 36. Wrist Circles (Circles)
-// The animal carousel. Circling your wrist turns the carousel with you; each full circle lights another
-// string of bulbs round the canopy. Halfway through, it turns the other way.
+// The big wheel at the fair, seen straight on. A light on the wheel sits where the hand points: right is right and up is
+// up. Eight cabins light up one after another as the hand goes round, the way the arrow turns; a full circle sets off
+// fireworks. Cutting across the middle lights nothing.
 P3.add("wristcircle", (K, THREE, cam, S) => {
-  K.sky(0x1a2a6a, 0x6a5aa8, 0xffa88a, { sunDir: [0.3, 0.05, -1], sun: 1.0, sunColor: 0xffb080, horizon: 0.14 });
-  K.scene.fog = new THREE.Fog(0x8a7aa8, 30, 160);
-  K.lights({ sky: 0xd8c8ff, ground: 0x4a5a3a, hemi: 1.2, sun: 0xffd0a8, sunI: 1.6, dir: [0.4, 0.6, 0.6] });
-  meadow(K, { color: (x, z) => (Math.hypot(x, z) < 2.7 ? K.mix(0xd8c8a8, 0xc8b898, K.noise(x * 2, z * 2)) : K.mix(0x4a7a3a, 0x6a9a4a, K.fbm(x * 0.15, z * 0.15))) });
+  K.sky(0x1a2a6a, 0x5a4a98, 0xe88a9a, { sunDir: [0.3, 0.05, -1], sun: 0, horizon: 0.14 });
+  K.scene.fog = new THREE.Fog(0x7a6a9a, 30, 160);
+  K.lights({ sky: 0xd8c8ff, ground: 0x4a5a3a, hemi: 1.2, sun: 0xffd0a8, sunI: 1.4, dir: [0.4, 0.6, 0.6] });
+  meadow(K, { color: (x, z) => (Math.abs(x) < 3 && z > -4 ? K.mix(0xb8a890, 0xa89880, K.noise(x * 2, z * 2)) : K.mix(0x3a6a3a, 0x5a8a4a, K.fbm(x * 0.15, z * 0.15))) });
   shadowBox(K, 6); K.stars(300, { minY: 0.35, opacity: 0.6 });
-  trees(K, K.ring(30, 9, 60, { free: true }).map((p) => ({ x: p.x, z: p.z, y: p.y, s: K.R(1.0, 1.6) })));
-  // string lights on poles round the fair
-  const bulbs = [];
-  for (let i = 0; i < 6; i++) { const a = -0.6 + i * 0.25, x = Math.sin(a) * 6, z = -Math.cos(a) * 6; K.part(null, K.cyl(0.05, 0.05, 3, 6), K.M(0x5a4a3a), [x, 1.5, z]); if (i) for (let k = 1; k < 8; k++) { const a0 = a - 0.25, u = k / 8, aa = lerp(a0, a, u); bulbs.push({ x: Math.sin(aa) * 6, y: 2.9 - Math.sin(u * PI) * 0.5, z: -Math.cos(aa) * 6, c: [0xffd23a, 0xff7aa8, 0x7ad0ff][k % 3] }); } }
-  K.inst(K.sph(0.06, 6, 4), K.B(0xffffff), bulbs, { shadow: false });
-  // the carousel
-  const car = K.group(null), base = K.group(car);
-  K.part(base, K.cyl(2.1, 2.2, 0.25, 32), K.M(0xf4e8d8), [0, 0.12, 0]);
-  K.part(base, K.cyl(2.12, 2.12, 0.08, 32), K.M(0xd84a6a), [0, 0.27, 0]);
-  K.part(car, K.cyl(0.18, 0.18, 2.6, 12), K.S(0xffd23a, { metalness: 0.3, roughness: 0.4 }), [0, 1.5, 0]);
-  const canopyTex = K.tex(512, 64, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? "#ffffff" : "#e84a6a"; g.fillRect((i * w) / 16, 0, w / 16 + 1, h); } });
-  K.part(car, K.cone(2.4, 0.9, 32), new THREE.MeshStandardMaterial({ map: canopyTex, roughness: 0.6 }), [0, 3.15, 0]);
-  K.part(car, K.cyl(2.35, 2.35, 0.25, 32), K.M(0xffd23a), [0, 2.6, 0]);
-  K.part(car, K.sph(0.18, 12, 10), K.S(0xffd23a, { metalness: 0.4 }), [0, 3.7, 0]);
-  // bulbs round the canopy rim, lit a string at a time
-  const NL = clamp(S.reps || 4, 4, 10), NB = 48, rim = [];
-  for (let i = 0; i < NB; i++) { const a = (i / NB) * TAU; rim.push(K.part(car, K.sph(0.06, 6, 4), K.M(0x8a8070), [Math.cos(a) * 2.38, 2.6, Math.sin(a) * 2.38], null, null, true)); }
-  // animals riding on poles
-  const KINDS = [["horse", 0.95], ["pig", 0.7], ["rabbit", 0.7], ["panda", 0.75], ["sheep", 0.75], ["chicken", 0.6]], riders = [];
-  KINDS.forEach(([k, h], i) => {
-    const a = (i / KINDS.length) * TAU, g = K.group(car, [Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55]);
-    K.part(g, K.cyl(0.035, 0.035, 2.4, 6), K.S(0xffd23a, { metalness: 0.4, roughness: 0.3 }), [0, 1.5, 0]);
-    const rideG = K.group(g, [0, 0.7, 0]), an = animal(K, k, h, rideG); an.g.position.y = -h * 0.35; an.g.rotation.y = PI;
-    g.rotation.y = -a; riders.push({ g: rideG, an, i });
+  trees(K, K.ring(30, 11, 60, { free: true, ok: (x, z) => z < -4 }).map((p) => ({ x: p.x, z: p.z, y: p.y, s: K.R(1.0, 1.6) })));
+  const R = 2.1, wheel = K.group(null, [0, 2.95, 0]), white = K.S(0xf4f0ff, { roughness: 0.4 });
+  for (const z of [-0.28, 0.28]) { K.part(wheel, K.tor(R, 0.045, 8, 64), white, [0, 0, z]); K.part(wheel, K.tor(R * 0.55, 0.025, 6, 48), white, [0, 0, z]); }
+  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4; for (const z of [-0.28, 0.28]) K.part(wheel, K.cyl(0.02, 0.02, R, 6), white, [Math.cos(a) * R / 2, Math.sin(a) * R / 2, z], [0, 0, a - PI / 2]); }
+  K.part(wheel, K.cyl(0.2, 0.2, 0.8, 20), K.S(0xe84a6a, { roughness: 0.4 }), [0, 0, 0], [PI / 2, 0, 0]);
+  for (const x of [-1, 1]) for (const z of [-0.5, 0.5]) K.part(null, K.cyl(0.06, 0.08, 3.25, 8), K.S(0x4a5ab8, { roughness: 0.5 }), [x * 0.62, 1.5, z], [0, 0, x * 0.42]);
+  // the cabins, hanging level; index 0 is on the right, counting up counterclockwise, as the game's sectors do
+  const COL = [0xff6a7a, 0xffa04a, 0xffd84a, 0x7ad86a, 0x4ad0c0, 0x5aa8ff, 0x9a7aff, 0xff7ad0], cabins = COL.map((c, i) => {
+    const a = (i * PI) / 4, g = K.group(wheel, [Math.cos(a) * R, Math.sin(a) * R, 0]);
+    const body = K.part(g, K.cyl(0.25, 0.2, 0.34, 16), K.S(0x6a6488, { roughness: 0.5 }), [0, -0.14, 0]);
+    K.part(g, K.cone(0.31, 0.18, 16), K.S(c, { roughness: 0.4 }), [0, 0.16, 0]);
+    return { g, body, c, on: false, k: 0, halo: K.sprite(c, 1.1, [Math.cos(a) * R, 2.95 + Math.sin(a) * R, 0.35], 0) };
   });
-  const spin = spinner(), notes = [], noteTex = textTex(K, "♪", { bg: "rgba(0,0,0,0)", color: "#ffffff", w: 128, h: 128 });
-  let lit = 0, rot = 0;
-  cam.position.set(0, 2.5, 6.6); cam.lookAt(0, 1.55, 0);
+  // the way round: a curved arrow inside the rim, facing you
+  const arrow = K.group(null, [0, 2.95, 0.5]), aM = K.B(0x7af0a8, { transparent: true, opacity: 0.95 }), END = PI * 0.62, AR = 1.4;
+  const arcs = [0, PI].map((s) => {
+    const g = K.group(arrow, null, [0, 0, s]); K.part(g, K.tor(AR, 0.05, 8, 30, END), aM, null, null, null, true);
+    const h = K.part(g, K.cone(0.16, 0.32, 14), aM, [Math.cos(END) * AR, Math.sin(END) * AR, 0], [0, 0, END], null, true); return { g, h };
+  });
+  // the light that follows the hand
+  const dot = K.group(null, null, null, 1); K.part(dot, K.sph(0.15, 18, 14), K.E(0xffffff, { emissiveIntensity: 1 }), null, null, null, true);
+  const dotGlow = K.sprite(0xfff0b0, 1.0, [0, 0, 0.02], 0.8, dot);
+  const sparks = [];
+  let spinA = 0, x = 0, y = 0, dirK = 1;
+  cam.position.set(0, 2.75, 7.4); cam.lookAt(0, 2.72, 0);
   return {
-    fov: 52, fovTall: 72, gauge: "none",
+    fov: 50, fovTall: 72, gauge: "none", pad: false,
     update(v, t, dt) {
-      const sp = spin(v, dt); rot = damp(rot, sp.phase * 0.6, 4, dt); car.rotation.y = rot;
-      riders.forEach((r) => { r.g.position.y = 0.7 + Math.sin(rot * 3 + r.i * 1.1) * 0.18; if (r.an.idle) r.an.idle(t); });
-      if (v.fresh) {
-        lit = Math.min(NL, lit + 1);
-        for (let i = 0; i < NB; i++) if (i < Math.round((lit / NL) * NB)) rim[i].material = K.E([0xffd23a, 0xff7aa8, 0x7ad0ff][i % 3], { emissiveIntensity: 1 });
-        for (let i = 0; i < 3; i++) { const sp2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, color: [0xffd23a, 0xff7aa8, 0x7ad0ff][i], transparent: true, depthWrite: false })); sp2.scale.setScalar(0.5); K.scene.add(sp2); notes.push({ sp: sp2, t: -i * 0.3, x: K.R(-1.5, 1.5) }); }
-      }
-      notes.forEach((n) => { n.t += dt; const k = Math.max(0, n.t); n.sp.visible = n.t > 0 && k < 2.5; n.sp.position.set(n.x + Math.sin(k * 3) * 0.2, 3.9 + k * 0.8, 1.5); n.sp.material.opacity = 1 - k / 2.5; });
+      const r = Math.hypot(v.x, v.y), k = r ? Math.min(1.1, r / Math.max(0.1, v.rimR)) / r : 0; // the rim is reached a little past the counting line
+      x = damp(x, v.x * k * R, 16, dt); y = damp(y, v.y * k * R, 16, dt); dot.position.set(x, 2.95 + y, 0.55);
+      dotGlow.material.color.setHex(v.wrong ? 0xff7a5a : r >= v.minR ? 0x9affc0 : 0xfff0b0);
+      if (v.dir !== dirK) dirK = v.dir;
+      if (!K.calm) spinA += dt * 0.9 * dirK; arrow.rotation.z = spinA; arrow.scale.x = 1; arrow.scale.y = dirK; aM.color.setHex(v.wrong ? 0xffa060 : 0x7af0a8);
+      cabins.forEach((q, i) => {
+        const on = !!v.lit[i]; if (on !== q.on) { q.on = on; q.body.material = on ? K.E(q.c, { emissiveIntensity: 0.9 }) : K.S(0x6a6488, { roughness: 0.5 }); }
+        q.k = damp(q.k, on ? 0.7 : i === v.next ? 0.45 + 0.25 * Math.sin(t * 5) : 0, 8, dt); q.halo.material.opacity = q.k;
+        q.g.rotation.z = K.calm ? 0 : Math.sin(t * 1.4 + i) * 0.06; q.g.scale.setScalar(1 + (i === v.next ? 0.12 : 0));
+      });
+      if (v.fresh) for (let i = 0; i < 40; i++) { const a = K.R(0, TAU), s = K.R(1, 2.6); sparks.push({ s: K.sprite(COL[i % 8], 0.22, [0, 2.95, 0.7], 1), vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0 }); }
+      for (let i = sparks.length - 1; i >= 0; i--) { const q = sparks[i]; q.t += dt; q.vy -= dt * 1.2; q.s.position.x += q.vx * dt; q.s.position.y += q.vy * dt; q.s.material.opacity = Math.max(0, 1 - q.t / 1.5); if (q.t > 1.5) { K.scene.remove(q.s); q.s.material.dispose(); sparks.splice(i, 1); } }
     },
-    focus(p) { p.set(0, 3, 1.5); },
+    focus(p) { p.set(0, 2.95, 0.5); },
   };
 });
 
@@ -945,51 +947,6 @@ P3.add("ankletrace", (K, THREE, cam) => {
       wave = Math.max(0, wave - dt * 0.6); sea.position.z = -206 + Math.sin((1 - wave) * PI) * (wave > 0 ? 8 : 0);
     },
     focus(p) { p.copy(crab.g.position).add(new THREE.Vector3(0, 0.3, 0)); },
-  };
-});
-
-// ================================================================ 52. Pen Grip Drawing (Path)
-// A sheet of paper on the desk. Hold the phone like a pen and steer the pencil along the dotted shape;
-// the crayon line follows. Each finished drawing is pinned up on the board.
-P3.add("pengrip", (K, THREE, cam) => {
-  K.scene.background = new THREE.Color(0xe8e0d0);
-  K.lights({ sky: 0xfff8f0, ground: 0x8a7a68, hemi: 1.3, sun: 0xfff4e0, sunI: 2.0, dir: [-0.4, 1, 0.5] });
-  shadowBox(K, 3);
-  K.part(null, K.box(4, 0.08, 2.6), new THREE.MeshStandardMaterial({ map: RC.Scene3D.woodTexture("#b88a5a"), roughness: 0.7 }), [0, -0.04, -0.2]);
-  K.part(null, K.box(6, 3, 0.1), K.M(0xf0e8d8), [0, 1.4, -1.6]);
-  const board = K.group(null, [0, 1.25, -1.54]); K.part(board, K.box(2.6, 1.0, 0.04), K.M(0xc89a6a), [0, 0, 0]);
-  const pinned = [];
-  K.part(null, K.box(1.9, 0.004, 1.35), K.M(0xffffff, { roughness: 0.9 }), [0, 0.002, 0.05]);
-  K.part(null, K.cyl(0.08, 0.07, 0.22, 12), K.M(0x5ab4f0), [1.45, 0.11, -0.6]);
-  [0xe84a5a, 0xffd23a, 0x4ab86a].forEach((c, i) => K.part(null, K.cyl(0.012, 0.012, 0.3, 6), K.M(c), [1.43 + i * 0.03, 0.3, -0.6], [0.1 * (i - 1), 0, 0.15]));
-  const map = pathMapper(THREE, cam, 0.006);
-  const COL = [0xe84a5a, 0x3a7ae8, 0x2ab85a, 0xb44aff, 0xff8a2a];
-  const lineM = K.M(COL[0]);
-  const draw = pathDraw(K, THREE, { dot: K.sph(0.008, 6, 4), dotM: K.M(0xb8b8c8), seg: K.box(0.018, 0.004, 1), segM: lineM, startS: 0.12 });
-  // the pencil, tip on the paper at the pointer
-  const pencil = K.group(null), body = K.group(pencil, null, [0.55, 0, -0.35]);
-  K.part(body, K.cyl(0.022, 0.022, 0.42, 6), K.S(0xffc828, { roughness: 0.5 }), [0, 0.27, 0]);
-  K.part(body, K.cone(0.022, 0.06, 6), K.S(0xf0d8b0), [0, 0.03, 0], [PI, 0, 0]);
-  K.part(body, K.cone(0.008, 0.02, 6), K.M(0x2a2a2a), [0, 0.003, 0], [PI, 0, 0]);
-  K.part(body, K.cyl(0.023, 0.023, 0.04, 8), K.S(0xc8c8d0, { metalness: 0.5 }), [0, 0.49, 0]);
-  K.part(body, K.cyl(0.022, 0.022, 0.04, 8), K.S(0xff9ab8), [0, 0.53, 0]);
-  const cp = new THREE.Vector3();
-  let lastReps = 0;
-  cam.position.set(0, 2.0, 1.55); cam.lookAt(0, 0, -0.05);
-  return {
-    fov: 45, fovTall: 64, gauge: "none",
-    update(v, t, dt) {
-      cam.updateMatrixWorld();
-      draw(v, map);
-      map(v.cur.x, v.cur.y, v.W, v.H, cp); pencil.position.lerp(cp, Math.min(1, dt * 14));
-      if (v.reps > lastReps) {
-        lastReps = v.reps; lineM.color.setHex(COL[v.reps % COL.length]);
-        const n = pinned.length, card = K.group(board, [-1.05 + (n % 6) * 0.42, (n < 6 ? 0.22 : -0.24), 0.03], [0, 0, K.R(-0.1, 0.1)]);
-        K.part(card, K.box(0.34, 0.26, 0.005), K.M(0xffffff), [0, 0, 0]); K.part(card, K.tor(0.08, 0.012, 4, 16), K.M(COL[(v.reps - 1) % COL.length]), [0, 0, 0.004], null, null, true); K.part(card, K.sph(0.02, 6, 4), K.M(0xe84a5a), [0, 0.11, 0.01], null, null, true);
-        pinned.push(card);
-      }
-    },
-    focus(p) { p.copy(pencil.position).add(new THREE.Vector3(0, 0.1, 0)); },
   };
 });
 

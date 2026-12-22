@@ -111,3 +111,40 @@ test("thumb rotation: the left hand reads the same turn the other way", () => {
   const v = H.thumbRot(thumbsUp(40), "r"), w = H.thumbRot(thumbsUp(40), "l");
   assert.ok(Math.abs(v + w) < 0.01);
 });
+
+test("thumb lean: toward the patient's right reads + on either hand", () => {
+  assert.ok(H.thumbLean(thumbsUp(-40), "r") > 30, "right hand, palm turning up");
+  const right = thumbsUp(-40), left = right.map((p) => ({ ...p, x: -p.x })); // the mirror image: a left hand, thumb to its left
+  assert.ok(H.thumbLean(left, "l") < -30);
+});
+
+// A hand somewhere in the picture, with the tracker's name for it.
+const named = (label, x) => { const W = hand(); return { world: W, lm: W.map((p) => ({ x: x + p.x, y: 0.5 + p.y })), label }; };
+test("side lock: takes the trained hand, never the other, and one wrong name doesn't lose it", () => {
+  const lock = H.sideLock("r"), R0 = named("Right", 0.3), L0 = named("Left", 0.7);
+  assert.equal(lock.pick([L0, R0], 1, 0), R0);
+  for (let i = 1; i < 10; i++) assert.equal(lock.pick([L0, R0], 1, i / 15), R0);
+  const wrongName = named("Left", 0.3); // the same hand, misnamed for a moment
+  assert.equal(lock.pick([wrongName], 1, 0.7), wrongName); assert.equal(lock.wrong, false);
+  // only the other hand, for good: turned away
+  const other = H.sideLock("r"); let got; for (let i = 0; i < 12; i++) got = other.pick([L0], 1, i / 15);
+  assert.equal(got, null); assert.equal(other.wrong, true);
+  assert.equal(other.pick([L0, R0], 1, 0.9), R0); // the right one comes into view
+});
+
+test("wave: tipping at the wrist counts, leaning the whole forearm doesn't", () => {
+  const at = (deg, lean = 0) => {
+    const a = (deg + lean) * Math.PI / 180, l = lean * Math.PI / 180, wx = 0.5 - Math.sin(l) * 0.26, lm = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
+    lm[0] = { x: wx, y: 0.6 }; lm[9] = { x: wx - Math.sin(a) * 0.09, y: 0.6 - Math.cos(a) * 0.09 }; return { lm };
+  };
+  let st = {}; H.wave(at(0), 1, st, 0);
+  assert.ok(Math.abs(H.wave(at(20), 1, st, 0.1) - 20) < 2); assert.ok(Math.abs(H.wave(at(-20), 1, st, 0.2) + 20) < 2);
+  st = {}; H.wave(at(0), 1, st, 0); assert.ok(Math.abs(H.wave(at(0, 15), 1, st, 0.1)) < 3);
+});
+
+test("pointing at the camera: right and up are +, and side-on is noticed", () => {
+  const point = (x, y) => { const a = x * Math.PI / 180, b = y * Math.PI / 180; return hand().map((p) => { const along = -p.y; return P(p.x - Math.sin(a) * along, -Math.sin(b) * along, -Math.cos(a) * Math.cos(b) * along); }); };
+  const right = H.pointing(point(15, 0)), up = H.pointing(point(0, 15)), none = H.pointing(point(0, 0));
+  assert.ok(right.x - none.x > 11 && Math.abs(right.y - none.y) < 3); assert.ok(up.y - none.y > 11 && Math.abs(up.x - none.x) < 3);
+  assert.ok(none.aim > 0.9); assert.ok(H.pointing(hand()).aim < 0.3);
+});

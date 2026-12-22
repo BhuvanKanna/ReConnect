@@ -47,14 +47,29 @@ function openActivity(def, opts = {}) {
   const per = (settings.per = settings.per || {});
   const base = Object.assign({}, def.defaults, per[def.id] || {});
   const item = opts.item || null;
-  const pick = (k) => (item && item[k] != null ? item[k] : base[k]);
-  Game.current = { def, item, cfg: { reps: pick("reps"), level: pick("level"), durationS: pick("durationS") } };
+  const pick = (k) => (item && item[k] != null ? item[k] : base[k]), P = RC.plan;
+  // The therapist's settings are where assigned work starts; the patient can still change them on the setup sheet.
+  Game.current = { def, item, cfg: { reps: P.realReps(def.id, pick("reps")), level: pick("level"), durationS: pick("durationS"), deg: item ? null : base.deg || null } };
   if (def.scenes) Game.current.cfg.scene = def.scenes.some((s) => s.id === base.scene) ? base.scene : def.scenes[0].id;
   Game.release(); Game.inst = null; Game.state = "setup";
   $("pTitle").textContent = def.name; $("pMove").textContent = def.movement;
   $("gPName").textContent = def.camera ? def.camName : "Pitch"; $("gRBox").hidden = !!def.camera;
   show("vPlay"); resize(); renderSetup(); pushStatus(true);
 }
+
+// ---- the target in degrees (or %), for exercises that show one (def.levelDeg: the value at levels 1, 2 and 3).
+// The three levels are quick choices; - and + set anything between and a little beyond.
+function targetDeg() { const d = Game.current.def, c = Game.current.cfg; return d.levelDeg ? (c.deg != null ? c.deg : d.levelDeg[c.level]) : null; }
+function degRange(d) {
+  const a = d.levelDeg[1], b = d.levelDeg[3], span = b - a, step = span <= 12 ? 1 : span <= 24 ? 2 : 5;
+  const top = d.camUnit === "%" ? 100 : b + span / 2; // never easier than the resting position, for the leg exercises
+  const lo = Math.max(step, d.body && d.body.rest ? d.body.rest + 4 : 0, a - span / 2);
+  return { step, lo: Math.min(a, Math.ceil(lo / step) * step), hi: Math.max(b, Math.floor(top / step) * step) }; // whole steps, so - and + switch off right at the ends
+}
+// The hardest level whose target this reaches: what counts toward the plan. 0 = easier than level 1.
+function reachedLevel(d, deg, level) { return deg == null || !d.levelDeg ? level : [3, 2, 1].find((l) => deg >= d.levelDeg[l]) || 0; }
+// Repetitions: the chips are quick choices; - and + set any number. maxReps: exercises made of long rounds.
+const repRange = (d) => ({ step: 1, lo: 1, hi: d.maxReps || Math.max(30, ...d.params.reps) });
 
 function patientSide() {
   const db = RC.db, pt = db && db.patients().find((p) => p.id === db.activePatientId());
@@ -63,20 +78,40 @@ function patientSide() {
 function settingsObj() {
   const c = Game.current.cfg;
   const id = Game.current.def.id, mv = RC.CamMoves && (RC.CamMoves.MOVES[id] || RC.CamMoves.POINT[id]);
-  return { amp: mv ? mv.deg[c.level] || mv.deg[2] : LEVEL_AMP[c.level], level: c.level, reps: c.reps, durationS: c.durationS, side: patientSide(), scene: c.scene, camera: !!Game.current.def.camera, body: Game.current.def.body };
+  const deg = targetDeg(), own = c.deg != null; // own: set with the - and + buttons, not one of the three levels
+  // `deg` is the target shown on the setup sheet. It is the size setting itself for the js/cammoves.js exercises; the
+  // leg exercises turn it into their own (js/camlegs.js).
+  return { amp: mv ? (own ? deg : mv.deg[c.level] || mv.deg[2]) : LEVEL_AMP[c.level], deg, level: c.level, reps: c.reps, durationS: c.durationS, side: patientSide(), scene: c.scene, camera: !!Game.current.def.camera, body: Game.current.def.body };
 }
 function setupControls() {
-  const d = Game.current.def, c = Game.current.cfg, locked = !!Game.current.item, p = d.params || {};
-  const lvl = (v) => (d.levelDeg ? `${d.levelDeg[v]}${d.camUnit || "°"}` : ["Easy", "Medium", "Hard"][v - 1] || v);
-  const seg = (id, key, vals, label, fmt) => (vals ? `<div class="field"><label>${label}</label><div class="seg" id="${id}" data-key="${key}">${vals.map((v) => `<button data-v="${v}" aria-pressed="${v === c[key]}"${locked ? " disabled" : ""}>${fmt(v)}</button>`).join("")}</div></div>` : "");
+  const d = Game.current.def, c = Game.current.cfg, item = Game.current.item, p = d.params || {}, unit = d.camUnit || "°";
+  const lvl = (v) => (d.levelDeg ? `${d.levelDeg[v]}${unit}` : ["Easy", "Medium", "Hard"][v - 1] || v);
+  const seg = (id, key, vals, label, fmt, cur, more = "") => (vals ? `<div class="field"><label id="${id}L">${label}</label><div class="segrow"><div class="seg" id="${id}" data-key="${key}" role="group" aria-labelledby="${id}L">${vals.map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${fmt(v)}</button>`).join("")}</div>${more}</div></div>` : "");
+  const stepper = (key, value, text, r, what) => `<div class="stepper" data-key="${key}"><button type="button" data-d="-1" aria-label="${what}: less"${value <= r.lo ? " disabled" : ""}>−</button><b class="num" aria-live="polite">${text}</b><button type="button" data-d="1" aria-label="${what}: more"${value >= r.hi ? " disabled" : ""}>+</button></div>`;
+  const deg = targetDeg();
   // Exercises with several worlds to choose from (Trunk Twist): the patient can always pick, even for assigned work.
   const scenes = d.scenes ? `<div class="field scenefield"><label>Scene</label><div class="scenes" id="setScene">${d.scenes.map((s) => `<button data-s="${s.id}" aria-pressed="${s.id === c.scene}"><span class="sc-ic" aria-hidden="true">${s.icon}</span>${s.name}</button>`).join("")}</div></div>` : "";
-  return `${scenes}<div class="setctl">${seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl)}${seg("setReps", "reps", p.reps, "Repetitions", String)}${seg("setDur", "durationS", p.durationS, "Time", fmtTime)}</div>
-    ${locked ? '<p class="note assigned">Set by your therapist for today.</p>' : ""}`;
+  return `${scenes}<div class="setctl">${
+    seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl, c.deg != null ? p.level.find((v) => d.levelDeg[v] === c.deg) : c.level, d.levelDeg ? stepper("deg", deg, `${deg}${unit}`, degRange(d), "Target") : "")}${
+    seg("setReps", "reps", p.reps, "Repetitions", String, c.reps, p.reps ? stepper("reps", c.reps, c.reps, repRange(d), "Repetitions") : "")}${
+    seg("setDur", "durationS", p.durationS, "Time", fmtTime, c.durationS)}</div>
+    ${item ? `<p class="note assigned" id="planNote">${planNote()}</p>` : ""}`;
+}
+// Assigned work: what the therapist set, and whether the settings chosen now still fill it.
+function planNote() {
+  const { item, def, cfg } = Game.current, R = RC.plan.realReps;
+  const set = [item.reps ? `${R(def.id, item.reps)} repetitions` : "", item.durationS ? fmtTime(item.durationS) : "", item.level ? (def.levelDeg ? `${def.levelDeg[item.level]}${def.camUnit || "°"} ${def.camLabel}` : `${["Easy", "Medium", "Hard"][item.level - 1]} level`) : ""].filter(Boolean).join(", ");
+  const less = (item.reps && cfg.reps < R(def.id, item.reps)) || (item.durationS && cfg.durationS < item.durationS) || (item.level && reachedLevel(def, cfg.deg, cfg.level) < item.level);
+  return `Set by your therapist for today: ${set}. ${less ? "You picked less than that. That is fine for practice, but it won't tick off today's plan." : "You can change it if you need to."}`;
 }
 
 // The instructions for one exercise (js/guides.js), falling back to its short description.
-const guideOf = (d) => (RC.GUIDES && RC.GUIDES[d.id]) || { goal: d.desc, steps: [], unit: "" };
+// {side} in the words becomes the side being trained.
+const sided = (s) => (typeof s === "string" ? s.replace(/\{side\}/g, patientSide() === "left" ? "left" : "right") : s);
+const guideOf = (d) => {
+  const g = RC.GUIDES && RC.GUIDES[d.id]; if (!g) return { goal: d.desc, steps: [], unit: "" };
+  return Object.assign({}, g, { goal: sided(g.goal), ready: sided(g.ready), rep: sided(g.rep), tip: sided(g.tip), steps: g.steps.map(sided) });
+};
 // "lift" -> "lifts"; "glass|glasses" names an irregular plural.
 function plural(unit, n) {
   const [one, many] = unit.split("|");
@@ -105,13 +140,14 @@ function renderSetup(opts = {}) {
   const amount = c.durationS ? `for ${spoken(c.durationS)}` : c.reps && gd.unit ? `${c.reps} ${plural(gd.unit, c.reps)}` : c.reps ? `${c.reps} times` : "";
   const safe = safetyOf(d, gd);
   // Where to put the camera (motion exercises), then the two-panel picture of the movement (js/moveart.js).
-  const camTxt = moves ? (d.camMount || d.mount || "").replace("exercising", sideTxt + " (affected)") : "";
+  const camTxt = moves ? sided(d.camMount || d.mount || "").replace("exercising", sideTxt + " (affected)") : "";
   const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3><p class="brief-ready">${camTxt}</p><p class="note">The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on this computer.</p></section>` : "";
   const art = RC.moveArt ? RC.moveArt.svg(d.id) : "";
   const moveCard = art ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Move like this</h3>${art}</section>` : "";
-  const level = d.params && d.params.level ? (d.levelDeg ? `${d.levelDeg[c.level]}${d.camUnit || "°"} ${d.camLabel}` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
+  const level = d.params && d.params.level ? (d.levelDeg ? `${targetDeg()}${d.camUnit || "°"} ${d.camLabel}` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
   stageWrap.classList.add("briefing");
   $("overlay").hidden = false; $("banner").hidden = true;
+  $("sheet").style.animation = opts.quiet ? "none" : ""; // changing a setting redraws the sheet in place
   $("sheet").innerHTML = `
     <div class="brief-head">
       <div class="brief-title"><h2>${d.name}</h2><button class="btn alt readit" id="readIt" type="button" aria-pressed="false">${SPEAKER}Read it to me</button></div>
@@ -150,10 +186,25 @@ function renderSetup(opts = {}) {
   });
   $("sheet").querySelectorAll(".setctl .seg").forEach((el) => el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
-    Game.current.cfg[el.dataset.key] = Number(b.dataset.v);
-    settings.per[d.id] = Object.assign({}, Game.current.cfg); saveSettings();
-    RC.voice.stop(); renderSetup({ quiet: true });
+    change(el.dataset.key, Number(b.dataset.v));
   }));
+  $("sheet").querySelectorAll(".setctl .stepper").forEach((el) => el.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-d]"); if (!b || b.disabled) return;
+    const key = el.dataset.key, r = key === "deg" ? degRange(d) : repRange(d), dir = Number(b.dataset.d);
+    const now = key === "deg" ? targetDeg() : Game.current.cfg.reps;
+    // the next multiple of the step in that direction, so 100 goes to 105, and 113 to 115
+    const next = dir > 0 ? Math.floor(now / r.step + 1) * r.step : Math.ceil(now / r.step - 1) * r.step;
+    change(key, clamp(next, r.lo, r.hi), `.stepper[data-key="${key}"] [data-d="${dir}"]`);
+  }));
+  function change(key, v, refocus) {
+    const cfg = Game.current.cfg;
+    cfg[key] = v; if (key === "level") cfg.deg = null; // a level is its own target
+    if (key === "deg") { const l = [1, 2, 3].find((x) => d.levelDeg[x] === v); cfg.level = Math.max(1, reachedLevel(d, v, cfg.level)); if (l) cfg.deg = null; }
+    if (!Game.current.item) { settings.per[d.id] = Object.assign({}, cfg); saveSettings(); } // assigned work always starts from the plan
+    RC.voice.stop(); renderSetup({ quiet: true });
+    // the sheet was drawn again: keep the keyboard on the button just pressed
+    const again = $("sheet").querySelector(refocus || `.seg[data-key="${key}"] [data-v="${v}"]`); if (again) again.focus({ preventScroll: true });
+  }
 }
 
 function begin() {
@@ -164,7 +215,7 @@ function begin() {
   if (S.camera) { // say so when the camera can't see the movement; the game waits (frame() below)
     const inst = Game.inst, status = inst.status.bind(inst);
     Game.camLost = false;
-    inst.status = () => (Game.camLost ? { title: RC.CamTrack.active() ? "Step into view" : "Starting the camera", text: `The camera needs to see ${RC.CamTrack.needs(Game.current.def)}.`, tone: "warn" } : status());
+    inst.status = () => (Game.camLost ? { title: RC.CamTrack.active() ? "Step into view" : "Starting the camera", text: RC.CamTrack.wrongSide() || `The camera needs to see ${RC.CamTrack.needs(Game.current.def)}.`, tone: "warn" } : status());
   }
   Game.rec = []; Game.t0 = performance.now(); Game.state = "play"; if (RC.CamTrack) RC.CamTrack.begin(); stageWrap.classList.remove("briefing");
   RC.voice.stop();
@@ -207,8 +258,8 @@ function record(completed) {
   const a = analyze(Game.rec, inst.reps());
   const own = inst.stats();
   const entry = {
-    at: new Date().toISOString(), id: def.id, name: def.name, movement: def.movement, side: S.side, targetDeg: def.levelDeg ? def.levelDeg[S.level] : S.amp,
-    reps: inst.reps(), goal: inst.goal(), level: S.level, targetReps: S.reps, durationS: S.durationS,
+    at: new Date().toISOString(), id: def.id, name: def.name, movement: def.movement, side: S.side, targetDeg: def.levelDeg ? S.deg : S.amp,
+    reps: inst.reps(), goal: inst.goal(), level: reachedLevel(def, def.levelDeg ? S.deg : null, S.level), targetReps: S.reps, durationS: S.durationS,
     seconds: Math.round((performance.now() - Game.t0) / 1000), input: def.camera ? "camera" : "screen",
     pitch: a.pitch, roll: a.roll, peaksPerRep: a.peaksPerRep, activeS: Math.round(a.activeS),
     extra: own.map(([k, v]) => [k, String(v)]),
@@ -378,6 +429,6 @@ function drawIdle(a, t) {
   const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, T["sky-top"]); grd.addColorStop(1, T["sky-bot"]);
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
 }
-Object.assign(RC, { openActivity, renderSetup, flash, pauseForPhone, resume, finish, endPad, padDisconnected });
+Object.assign(RC, { openActivity, patientSide, renderSetup, flash, pauseForPhone, resume, finish, endPad, padDisconnected });
 requestAnimationFrame(frame);
 })();

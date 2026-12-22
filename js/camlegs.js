@@ -26,7 +26,7 @@ const LEGS = {
 for (const [id, m] of Object.entries(LEGS)) {
   const d = RC.exercise(id); if (!d) continue;
   Object.assign(d, { camera: true, mount: m.mount, levelDeg: m.deg || null, camName: m.name, camLabel: m.label });
-  if (m.drive === "reach") d.body = { key: "body", zero: m.zero, rest: m.rest, target: (S) => m.deg[S.level] || m.deg[2] };
+  if (m.drive === "reach") d.body = { key: "body", zero: m.zero, rest: m.rest, target: (S) => S.deg || m.deg[S.level] || m.deg[2] };
 }
 
 // Turns the measured angles into what each game listens to. One per session; call it once per game frame.
@@ -34,7 +34,7 @@ for (const [id, m] of Object.entries(LEGS)) {
 function driver(m) {
   let until = -1, up = { l: false, r: false }, stood = null, lastT = null, lastV = null, kick = 0, hist = [];
   return (v, l, r, t, S) => {
-    const amp = S.amp || 30, deg = m.deg ? m.deg[S.level] || m.deg[2] : 0, fresh = lastT == null || t > lastT;
+    const amp = S.amp || 30, deg = m.deg ? S.deg || m.deg[S.level] || m.deg[2] : 0, fresh = lastT == null || t > lastT;
     const spike = () => { until = t + 0.2; };
     if (m.drive === "reach") return { body: v };
     if (m.drive === "hold") return { pitch: Math.min(1.25 * amp, ((v - m.zero) / (deg - m.zero)) * 0.55 * amp) }; // target = just inside the band

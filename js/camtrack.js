@@ -9,6 +9,9 @@
 // Hands: the grasp and pinch exercises (HANDS in js/cammoves.js) run only the hand tracker; the wrist exercises run
 // it beside the body model, for the knuckles. Each exercise starts the camera with the models it needs.
 //
+// Sides: an exercise measures the patient's own side (S.side) and stays on it. When that arm, leg or hand is out of
+// view the game waits and says which one to show; it never borrows the other side's.
+//
 // Needs: js/bodypose.js, js/camera.js, js/handmeasure.js. MediaPipe itself only loads when the camera is turned on.
 (() => {
 "use strict";
@@ -49,7 +52,7 @@ Cam.onHand((h) => {
   status(main ? true : null);
 });
 // Hand exercises: ring the fingertips being measured.
-const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [2, 4] };
+const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [2, 4], tlean: [2, 4], wave: [0, 9], circX: [5, 9, 13, 17] };
 Cam.decorateHand = (g, X, Y, px) => {
   const li = lastInput; if (!li || !li.hand || li.stale) return;
   const L = li.hand.lm;
@@ -77,7 +80,7 @@ function status(f) {
   const el = $("cpState"); if (!el) return;
   let text, tone;
   if (!f) { text = "Step into view"; tone = "warn"; }
-  else if (lastInput && lastInput.stale) { text = `Keep your ${lastInput.what} in view`; tone = "warn"; }
+  else if (lastInput && lastInput.stale) { text = lastInput.wrong ? `That is your other hand. Use your ${lastInput.wrong}` : `Keep ${lastInput.what} in view`; tone = "warn"; }
   else if (lastInput && lastInput.tip) { text = `${lastInput.label} ${Math.round(lastInput.value)}° · ${lastInput.tip}`; tone = "warn"; }
   else if (lastInput && lastInput.unit === "") { text = lastInput.label; tone = "good"; } // pointer: no number to show
   else if (lastInput && lastInput.hand && lastInput.unit === "") { text = `Hand found · ${Math.round(Cam.handFps)} readings/s`; tone = "good"; }
@@ -130,7 +133,7 @@ function init() {
 // Exercises whose game signal is a body angle the camera can see, measured from an anatomical zero (arm hanging
 // = 0, upright trunk = 0) so it slots straight into the game's targets. Listed by id because each game's signal
 // was checked. "plane": "2d" = measured in the picture (movement across the camera's view, most accurate),
-// "3d" = the model's 3D estimate (movement toward the camera). Arm exercises follow whichever arm is raised.
+// "3d" = the model's 3D estimate (movement toward the camera). Every one measures the side being trained.
 const BODY = {};
 // Everything else that moves (arm, wrist, trunk, head, ankle): js/cammoves.js, measured by js/cammeasure.js.
 const MOVES = RC.CamMoves ? RC.CamMoves.MOVES : {};
@@ -147,8 +150,10 @@ for (const [id, m] of Object.entries(LEGS)) BODY[id] = Object.assign({ kind: "le
 const LEG_READ = {
   hip: (A, s) => A[`hip_${s}_flex`], hipOpen: (A, s) => A["hip_" + s], knee: (A, s) => A[`knee_${s}_flex`], kneeOpen: (A, s) => A["knee_" + s], spread: (A) => A.leg_spread,
 };
-// What the camera has to see, for the "out of view" message.
-const needs = (def) => (LEGS[def.id] ? "your whole body, from shoulder to foot" : BODY[def.id] && BODY[def.id].sees ? BODY[def.id].sees : "you");
+// What the camera has to see, for the "out of view" message. {side} in the tables is the side being trained.
+const sideWord = () => (RC.patientSide && RC.patientSide() === "left" ? "left" : "right");
+const seesOf = (m) => (m.sees || "you").replace(/\{side\}/g, sideWord());
+const needs = (def) => (LEGS[def.id] ? "your whole body, from shoulder to foot" : BODY[def.id] ? seesOf(BODY[def.id]) : "you");
 function kindOf(def) { return (def && BODY[def.id]) || null; }
 // Side-on to the camera: the shoulders look narrow next to the trunk's length.
 function sideOn(f) {
@@ -161,22 +166,21 @@ function sideOn(f) {
   T.sideOn = T.sideOn ? sw / tl < 0.5 : sw / tl < 0.4;
   return T.sideOn;
 }
-// The same for someone at a table, whose hips are hidden: shoulder width next to the height of the nose above them.
-function sideOnSeated(f) {
-  const L = f.lm, W = f.width || 16, H = f.height || 9, ok = (i) => L[i] && L[i].v >= B.MIN_VIS;
-  if (!ok(11) || !ok(12)) return ok(11) !== ok(12);
-  if (!ok(0)) return false;
-  const sw = Math.hypot((L[11].x - L[12].x) * W, (L[11].y - L[12].y) * H), nh = ((L[11].y + L[12].y) / 2 - L[0].y) * H;
-  if (!(nh > 0)) return false;
-  T.sideOn = sw / nh < (T.sideOn ? 1 : 0.8);
-  return T.sideOn;
-}
-let lastInput = null, lastGood = null, arms = null, drive = null;
+let lastInput = null, lastGood = null, drive = null;
 const eased = { v: null, at: 0 };
 
 // ---- the exercises in js/cammoves.js: each game signal comes from one named measurement (js/cammeasure.js)
 const CM = RC.CamMeasure, P = (s, l) => (s === "l" ? l : l + 1);
-const plane2 = (f) => (CM.sideOn(f) ? "2d" : "3d");
+// Whether the person is side-on, settled over several frames: the method (picture or 3D) doesn't flip back and forth.
+function sideNow(f, st) {
+  if (st.sideT !== f.t) {
+    const on = CM.sideOn(f); st.sideT = f.t;
+    st.sideV = st.sideV == null ? (on ? 1 : -1) : Math.max(-1, Math.min(1, st.sideV + (on ? 0.2 : -0.2)));
+    st.side2 = st.side2 == null ? on : st.side2 ? st.sideV > -0.6 : st.sideV > 0.6;
+  }
+  return st.side2;
+}
+const plane2 = (f, st) => (sideNow(f, st) ? "2d" : "3d");
 // The hand tracker's directions for the hand at this side's wrist, when it has a reading from about the same moment
 // as the body frame (null otherwise: the body model's own hand points are used).
 const handCache = { t: null, s: null, v: null };
@@ -196,23 +200,21 @@ function fromStart(st, k, v) {
   if (q.mid == null) q.mid = q.slice().sort((a, b) => a - b)[7];
   return v - q.mid;
 }
-// Where the hand rests: the lowest it has been in the last 8 seconds (picture y grows downward).
-function restY(st, y, t) { const h = (st.ys = st.ys || []); h.push([t, y]); while (t - h[0][0] > 8) h.shift(); return Math.max(...h.map((p) => p[1])); }
-function cupShare(f, s, st) { const y = CM.handY(f, s); return CM.handToMouth(f, s, y == null ? st.restY : (st.restY = restY(st, y, f.t))); }
 // name -> (frame, side, state) -> number | null. Units as listed at the top of js/cammoves.js.
 const MEASURE = {
-  elev: (f, s) => CM.elevation(f, s, plane2(f)),
-  press: (f, s) => { const e = CM.elbow(f, s, plane2(f)); return e == null ? null : -Math.max(0, 140 - e); },
+  elev: (f, s, st) => CM.elevation(f, s, plane2(f, st)),
+  press: (f, s, st) => { const e = CM.elbow(f, s, plane2(f, st)); return e == null ? null : -Math.max(0, 140 - e); },
   handX: (f, s) => { const h = CM.hand(f, s); return h ? h.x * 60 : null; },
   handY: (f, s) => { const h = CM.hand(f, s); return h ? h.y * 60 : null; },
-  cup: (f, s, st) => { const v = cupShare(f, s, st); return v == null ? null : v * 100; },
-  cup60: (f, s, st) => { const v = cupShare(f, s, st); return v == null ? null : v * 60; },
-  swing: CM.armSwing, fout: CM.forearmOut, fturn: CM.forearmTurn, aout: CM.armOut, eback: CM.elbowBack, punch: CM.punchReach,
+  cup: (f, s, st) => { const v = CM.handToMouth(f, s, st); return v == null ? null : v * 100; },
+  cup60: (f, s, st) => { const v = CM.handToMouth(f, s, st); return v == null ? null : v * 60; },
+  push: (f, s, st) => CM.pushReach(f, s, sideNow(f, st), st), apart: CM.fistsApart,
+  swing: CM.armSwing, fout: CM.forearmOut, fturn: (f, s, st) => CM.forearmTurn(f, s, sideNow(f, st)), aout: CM.armOut, punch: CM.punchReach,
   rot: (f, s) => CM.forearmRot(f, s, handAxes(f, s)), wflex: (f, s) => CM.wristFlex(f, s, handAxes(f, s)), wdev: (f, s) => CM.wristDev(f, s, handAxes(f, s)),
   wheel: (f) => CM.wheel(f), tfwd: (f) => CM.trunkForward(f), tside: (f) => CM.trunkSide(f), tturn: (f) => CM.trunkTurn(f),
   ttall: (f, s, st) => { const v = CM.trunkForward(f); return fromStart(st, "ttall", v == null ? null : -v); },
   shift: (f) => { const v = CM.weightShift(f); return v == null ? null : v * 60; },
-  shrug: (f, s, st) => fromStart(st, "shrug", CM.shoulderRise(f)),
+  shrug: CM.shrugOf,
   hturn: (f) => CM.headTurn(f), hnod: (f, s, st) => fromStart(st, "hnod", CM.headPitch(f)), htilt: (f) => CM.headTilt(f),
   ankle: CM.ankle, heel: CM.heelLift, fout2: CM.footOut, kroll: (f) => CM.kneeRoll(f),
   hspeed: (f, s, st) => (st.hs = st.hs || CM.speedMeter(3))(f, P(s, 15), f.t),
@@ -220,33 +222,40 @@ const MEASURE = {
   // repetitions so far (a count, not an angle): mapInput turns each new one into a short tap
   pumps: (f, s, st) => (st.pc = st.pc || CM.swingCounter(st.amp || 20))(CM.ankle(f, s)),
   heelRaises: (f, s, st) => (st.hc = st.hc || CM.swingCounter(st.amp || 9))(CM.heelLift(f, s)),
-  shrugs: (f, s, st) => (st.sc = st.sc || CM.swingCounter(st.amp || 7))(CM.shoulderRise(f)),
-  squeezes: (f, s, st) => (st.bc = st.bc || CM.swingCounter(st.amp || 15))(CM.elbowBack(f, s)),
   punches: (f, s, st) => (st.pu = st.pu || CM.swingCounter(st.amp || 6))(CM.punchReach(f, s)),
 };
-const COUNTS = new Set(["pumps", "heelRaises", "shrugs", "squeezes", "punches"]);
+const COUNTS = new Set(["pumps", "heelRaises", "punches"]);
 // The landmark to circle in the camera window for each measurement (left side; right = +1). 0 = the nose.
-const RING = { elev: 11, swing: 11, aout: 11, press: 13, fout: 13, fturn: 13, eback: 13, squeezes: 13, punch: 15, punches: 15, handX: 15, handY: 15, cup: 15, cup60: 15, rot: 15, wflex: 15, wdev: 15, hspeed: 15, wheel: 16, ankle: 27, heel: 29, pumps: 27, heelRaises: 29, fout2: 27, fspeed: 31, kroll: 25, shrug: 11 };
-const SIDED = new Set(["elev", "press", "handX", "handY", "cup", "cup60", "swing", "fout", "fturn", "eback", "squeezes", "punch", "punches", "aout", "rot", "wflex", "wdev", "hspeed", "ankle", "heel", "pumps", "heelRaises", "fout2", "fspeed"]);
+const RING = { elev: 11, swing: 11, aout: 11, press: 13, fout: 13, fturn: 13, push: 15, apart: 15, punch: 15, punches: 15, handX: 15, handY: 15, cup: 15, cup60: 15, rot: 15, wflex: 15, wdev: 15, hspeed: 15, wheel: 16, ankle: 27, heel: 29, pumps: 27, heelRaises: 29, fout2: 27, fspeed: 31, kroll: 25, shrug: 11 };
+const SIDED = new Set(["elev", "press", "handX", "handY", "cup", "cup60", "swing", "fout", "fturn", "push", "apart", "shrug", "punch", "punches", "aout", "rot", "wflex", "wdev", "hspeed", "ankle", "heel", "pumps", "heelRaises", "fout2", "fspeed"]);
 let mst = {}; // per-session state for the measurements (start readings, rest height, speed)
 function measureAll(m, f, S) {
   if (mst.ft === f.t && mst.vals) return mst.vals; // one camera frame, many game frames: measure once
   mst.amp = S.amp; // the level's size, for the repetition counters
   const keys = Object.keys(m.axes), names = keys.map((k) => m.axes[k]), first = names[0];
-  const own = S.side === "left" ? "l" : "r", other = own === "l" ? "r" : "l";
-  let s = own;
-  if (first === "elev") { // arm raises: whichever arm is up
-    const l = MEASURE.elev(f, "l"), r = MEASURE.elev(f, "r");
-    s = r == null || (l != null && l > r + 10) ? "l" : r != null && l != null && r > l + 10 ? "r" : mst.side || own;
-  } else if (SIDED.has(first) && MEASURE[first](f, own, {}) == null && MEASURE[first](f, other, {}) != null) s = other; // that side hidden
-  mst.side = s;
+  const s = S.side === "left" ? "l" : "r"; // the side being trained, always
   const vals = {};
-  keys.forEach((k, i) => { vals[k] = MEASURE[names[i]](f, s, mst); });
+  keys.forEach((k, i) => { vals[k] = COUNTS.has(names[i]) ? MEASURE[names[i]](f, s, mst) : median(mst, k, MEASURE[names[i]](f, s, mst), m.med); });
   mst.ft = f.t; mst.vals = vals; mst.joint = RING[first] == null ? 0 : SIDED.has(first) ? P(s, RING[first]) : RING[first];
   if (T.sess && SIDED.has(first)) T.sess.arm = s === "l" ? "Left" : "Right";
   return vals;
 }
-const glide = {}, counted = { n: 0, until: 0 };
+const counted = { n: 0, until: 0 };
+// ---- smoothing. The camera reads 10 to 20 times a second and the game draws 60, so the game glides to each reading
+// over `m.tau` seconds (0.07 unless the table says otherwise). `m.med`: the middle of the last few readings, which
+// drops a single wild one. `m.quiet`: movements smaller than this many degrees are taken as the reading trembling.
+let glide = {};
+function median(st, k, v, n) {
+  if (!n || v == null) return v;
+  const q = ((st.meds = st.meds || {})[k] = st.meds[k] || []); q.push(v); if (q.length > n) q.shift();
+  return q.slice().sort((a, b) => a - b)[q.length >> 1];
+}
+function ease(k, v, now, m) {
+  const g = (glide[k] = glide[k] || { v: null, at: 0, aim: v }), dt = g.at ? Math.min(0.25, (now - g.at) / 1000) : 1, q = m.quiet || 0;
+  if (Math.abs(v - g.aim) > q) g.aim = v - Math.sign(v - g.aim) * q;
+  g.v = g.v == null || dt >= 0.25 ? g.aim : g.v + (g.aim - g.v) * (1 - Math.exp(-dt / (m.tau || 0.07))); g.at = now;
+  return g.v;
+}
 function mapInput(def, m, f, S, now) {
   const keys = Object.keys(m.axes), main = keys[0];
   let vals = f ? measureAll(m, f, S) : null;
@@ -259,96 +268,98 @@ function mapInput(def, m, f, S, now) {
     if (!COUNTS.has(m.axes[k]) || !vals || vals[k] == null) continue;
     if (vals[k] > counted.n) { counted.n = vals[k]; counted.until = now + 200; }
   }
-  if (!vals) { lastInput = { stale: true, what: m.sees || "you", value: 0, label: m.label || def.name }; return null; }
+  if (!vals) { lastInput = { stale: true, what: seesOf(m), value: 0, label: m.label || def.name }; return null; }
   const out = { pitch: 0, roll: 0, yaw: 0, acc: 0 };
   for (const k of keys) {
     const v = vals[k]; if (v == null) continue;
     if (COUNTS.has(m.axes[k])) { out[k] = now < counted.until ? 10 : 0; continue; }
     if (k === "acc") { out.acc = v; continue; }
-    // the camera reads ~10-20 times a second, the game draws 60: glide to each reading over ~70 ms
-    const g = (glide[k] = glide[k] || { v: null, at: 0 }), dt = g.at ? Math.min(0.25, (now - g.at) / 1000) : 1;
-    g.v = g.v == null || dt >= 0.25 ? v : g.v + (v - g.v) * (1 - Math.exp(-dt / 0.07)); g.at = now;
-    out[k] = g.v;
+    out[k] = ease(k, v, now, m);
   }
   out.demo = false;
-  lastInput = { angles: out, value: vals[main], shown: out[main], joint: lastGood ? lastGood.joint : mst.joint, label: m.label || def.name, what: m.sees, plane: "camera", unit: m.unit != null ? m.unit : "°", stale: lastGood && now - lastGood.at > 300 };
+  lastInput = { angles: out, value: vals[main], shown: out[main], joint: lastGood ? lastGood.joint : mst.joint, label: m.label || def.name, what: seesOf(m), plane: "camera", unit: m.unit != null ? m.unit : "°", stale: lastGood && now - lastGood.at > 300 };
   return lastInput;
 }
 
 // Grasp and pinch: one score a reading for the game (a.hand). A reading older than half a second means the hand is
 // out of view: the game waits rather than guess.
-let handT = null;
-function handInput(m, now) {
-  const h = Cam.hand, fresh = h && now / 1000 - h.t < 0.5;
-  const hand = fresh ? HM.pick(h.hands, null, Cam.video ? (Cam.video.videoWidth || 16) / (Cam.video.videoHeight || 9) : 16 / 9) : null;
-  const v = hand ? HM.read(m.read, hand) : null;
-  if (v == null) { lastInput = { stale: true, what: m.sees, value: 0, label: m.label }; return null; }
+let handT = null, lock = null, lockSide = null;
+const aspect = () => (Cam.video ? (Cam.video.videoWidth || 16) / (Cam.video.videoHeight || 9) : 16 / 9);
+// The hand being trained, or null while it is out of view (or only the other one is in view).
+function ownHand(S, now) {
+  const h = Cam.hand, side = S.side === "left" ? "l" : "r";
+  if (!lock || lockSide !== side) { lock = HM.sideLock(side); lockSide = side; }
+  if (!h || now / 1000 - h.t >= 0.5) { lock.wrong = false; return null; }
+  if (h.t !== lock.t) { lock.t = h.t; lock.hand = lock.pick(h.hands, aspect(), h.t); }
+  return lock.hand;
+}
+// Said when the only hand in view is the one not being trained.
+const wrongSide = () => (lock && lock.wrong ? `That is your other hand. This is for your ${sideWord()} hand.` : null);
+const lost = (m) => { lastInput = { stale: true, wrong: lock && lock.wrong ? sideWord() + " hand" : null, what: seesOf(m), value: 0, label: m.label }; return null; };
+function handInput(m, S, now) {
+  const hand = ownHand(S, now), v = hand ? HM.read(m.read, hand) : null, h = Cam.hand;
+  if (v == null) return lost(m);
   // one game update per reading: the game's counter times holds from the readings themselves
   const isNew = h.t !== handT; handT = h.t;
-  lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: m.sees, unit: "", stale: false };
+  lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
   return lastInput;
 }
-// Motion exercises measured from the hand alone (handOnly in js/cammoves.js): the forearm turns, from the thumb.
-// Zero is where the thumb pointed in the first second, when that was near straight up (the thumbs-up start), else
-// straight up. Glides between readings like the body exercises.
-const HAND_MEASURE = { trot: (hand, s) => HM.thumbRot(hand.world, s) };
-let hzero = null;
+// Motion exercises measured from the hand alone (handOnly in js/cammoves.js): forearm turns from the thumb, the wrist
+// wiper from the raised hand, wrist circles from the hand pointing at the camera. Zero is where the hand was in the
+// first second, when that was near the asked-for start (within 30 degrees), else the asked-for start itself.
+const HAND_MEASURE = {
+  trot: (hand, s) => HM.thumbRot(hand.world, s), tlean: (hand, s) => HM.thumbLean(hand.world, s),
+  wave: (hand, s, st, t) => HM.wave(hand, aspect(), st, t),
+  circX: (hand) => { const p = HM.pointing(hand.world); return p && p.x; }, circY: (hand) => { const p = HM.pointing(hand.world); return p && p.y; },
+};
+let hst = {}; // per-session: last values, zeros, smoothing
 function handMapInput(m, S, now) {
-  const h = Cam.hand, fresh = h && now / 1000 - h.t < 0.5;
-  const hand = fresh ? HM.pick(h.hands, null, Cam.video ? (Cam.video.videoWidth || 16) / (Cam.video.videoHeight || 9) : 16 / 9) : null;
-  const s = S.side === "left" ? "l" : "r", keys = Object.keys(m.axes), main = keys[0];
-  const vals = {};
-  if (hand) for (const k of keys) vals[k] = HAND_MEASURE[m.axes[k]](hand, s);
-  if (!hand || vals[main] == null) { lastInput = { stale: true, what: m.sees, value: 0, label: m.label }; return null; }
-  if (h.t !== handT) { // a new reading: settle the zero over the first 15
-    handT = h.t;
-    const z = (hzero = hzero || { q: [], v: null });
-    if (z.v == null) { z.q.push(vals[main]); if (z.q.length >= 15) { const mid = z.q.slice().sort((a, b) => a - b)[7]; z.v = Math.abs(mid) <= 30 ? mid : 0; } }
+  const hand = ownHand(S, now), s = S.side === "left" ? "l" : "r", keys = Object.keys(m.axes), main = keys[0], h = Cam.hand;
+  if (!hand) return lost(m);
+  if (h.t !== handT) { // a new reading: measure, and settle the zero over the first 15
+    handT = h.t; hst.vals = {}; hst.zero = hst.zero || {};
+    for (const k of keys) {
+      const v = (hst.vals[k] = median(hst, k, HAND_MEASURE[m.axes[k]](hand, s, hst, h.t), m.med)); if (v == null) continue;
+      const z = (hst.zero[k] = hst.zero[k] || { q: [], v: null });
+      if (z.v == null) { z.q.push(v); if (z.q.length >= 15) { const mid = z.q.slice().sort((a, b) => a - b)[7]; z.v = Math.abs(mid) <= 30 ? mid : 0; } }
+    }
+    hst.aim = m.aim ? HM.pointing(hand.world) : null;
   }
-  const zero = hzero && hzero.v != null ? hzero.v : 0, out = { pitch: 0, roll: 0, yaw: 0, acc: 0, demo: false };
-  for (const k of keys) {
-    const v = vals[k] == null ? null : vals[k] - (k === main ? zero : 0); if (v == null) continue;
-    const g = (glide[k] = glide[k] || { v: null, at: 0 }), dt = g.at ? Math.min(0.25, (now - g.at) / 1000) : 1;
-    g.v = g.v == null || dt >= 0.25 ? v : g.v + (v - g.v) * (1 - Math.exp(-dt / 0.07)); g.at = now;
-    out[k] = g.v;
-  }
-  lastInput = { angles: out, value: vals[main] - zero, shown: out[main], hand, read: m.axes[main], label: m.label, what: m.sees, unit: "°", stale: false };
+  const vals = hst.vals;
+  if (!vals || keys.some((k) => vals[k] == null)) return lost(m);
+  const out = { pitch: 0, roll: 0, yaw: 0, acc: 0, demo: false };
+  let raw = 0;
+  for (const k of keys) { const v = vals[k] - (hst.zero[k].v || 0); if (k === main) raw = v; out[k] = ease(k, v, now, m); }
+  // wrist circles only mean something with the hand pointing at the camera: say so, and let the game wait
+  if (hst.aim) out.aim = hst.aim.aim > 0.45;
+  lastInput = { angles: out, value: raw, shown: out[main], hand, read: m.axes[main], label: m.label, what: seesOf(m), unit: "°", tip: out.aim === false ? "point your hand at the camera" : null, stale: false };
   return lastInput;
 }
 function input(def) {
   const m = kindOf(def);
   if (!m || !T.on || !Cam.running) { lastInput = null; return null; }
   const f = Cam.last;
-  if (m.kind === "hand") return handInput(m, performance.now());
+  if (m.kind === "hand") return handInput(m, (RC.Game && RC.Game.inst && RC.Game.inst.S) || {}, performance.now());
   if (m.kind === "handmap") return handMapInput(m, (RC.Game && RC.Game.inst && RC.Game.inst.S) || {}, performance.now());
   if (m.kind === "map") return mapInput(def, m, f, (RC.Game && RC.Game.inst && RC.Game.inst.S) || {}, performance.now());
   let plane = m.plane;
-  if (plane === "auto") plane = f && (m.kind === "elbow" ? sideOnSeated(f) : sideOn(f)) ? "2d" : "3d";
+  if (plane === "auto") plane = f && sideOn(f) ? "2d" : "3d";
   const A = f ? (plane === "2d" ? f.angles2d : f.angles) : null;
   const S = (RC.Game && RC.Game.inst && RC.Game.inst.S) || {};
   let v = null, joint = null, what = "body", legs = null;
-  if (m.kind === "arm") {
-    what = "arm";
-    const l = A && A.shoulder_l, r = A && A.shoulder_r;
-    if (l != null || r != null) { const left = r == null || (l != null && l > r); v = left ? l : r; joint = left ? 11 : 12; }
-  } else if (m.kind === "elbow") {
-    what = "shoulder, elbow and hand";
-    if (!arms) arms = new B.ArmPicker(S.side);
-    if (A) { const p = arms.pick(A.elbow_l_flex, A.elbow_r_flex, f.t); v = p.v; joint = p.side === "l" ? 13 : 14; if (T.sess) T.sess.arm = p.side === "l" ? "Left" : "Right"; }
-  } else if (m.kind === "leg") {
-    what = "whole body";
+  if (m.kind === "leg") {
+    const own = S.side === "left" ? "l" : "r";
+    what = `your whole body, with your ${sideWord()} leg`;
     if (A) {
-      const l = LEG_READ[m.read](A, "l"), r = LEG_READ[m.read](A, "r");
+      const l = LEG_READ[m.read](A, "l"), r = LEG_READ[m.read](A, "r"), hip = m.read === "hip" || m.read === "hipOpen" || m.read === "spread";
       legs = { l, r };
-      if (!arms) arms = new B.ArmPicker(S.side, m.read === "hip" ? 14 : 25, m.read === "hip" ? 6 : 10);
-      const p = arms.pick(l, r, f.t), hip = m.read === "hip" || m.read === "hipOpen" || m.read === "spread";
-      v = p.v; let s = p.side;
-      if (m.drive === "march" && (l != null || r != null)) { s = r == null || (l != null && l > r) ? "l" : "r"; v = legs[s]; } // either knee counts
-      joint = (hip ? 23 : 25) + (s === "l" ? 0 : 1);
-      if (T.sess && m.drive !== "march" && m.read !== "spread") T.sess.arm = s === "l" ? "Left" : "Right";
+      // the leg being trained; marching is the one exercise done with both legs in turn
+      const s = m.drive === "march" && (l != null || r != null) ? (r == null || (l != null && l > r) ? "l" : "r") : own;
+      v = legs[s]; joint = (hip ? 23 : 25) + (s === "l" ? 0 : 1);
+      if (m.drive === "march") what = "your whole body, with both legs";
+      else if (T.sess && m.read !== "spread") T.sess.arm = s === "l" ? "Left" : "Right";
     }
-  } else if (m.kind === "trunkLean") { if (A && A.trunk_lean != null) { v = A.trunk_lean; joint = 0; } }
-  else if (m.kind === "trunkSide") { if (A && A.trunk_lateral != null) { v = Math.abs(A.trunk_lateral); joint = 0; } }
+  }
   const now = performance.now();
   if (v != null) lastGood = { v, joint, at: now };
   else if (lastGood && now - lastGood.at < 1500) { v = lastGood.v; joint = lastGood.joint; } // brief dropout: hold, don't jump
@@ -377,8 +388,8 @@ function disable() { T.on = false; store.set("mend.cam.on", false); renderBtn();
 function begin() {
   const w = wants(currentDef());
   if (T.on && Cam.running && !T.starting && !sameModels(w)) { T.sess = null; stopCam().then(() => sync()); return; } // startCam calls begin() again
-  handT = null; handCache.t = null; hzero = null;
-  lastGood = null; arms = null; drive = null; eased.v = null; mst = {}; for (const k in glide) delete glide[k]; counted.n = 0; counted.until = 0; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
+  handT = null; handCache.t = null; hst = {}; lock = null;
+  lastGood = null; drive = null; eased.v = null; mst = {}; glide = {}; counted.n = 0; counted.until = 0; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
 const R1 = (x) => Math.round(x);
 const range = (r) => (r ? [R1(r.min), R1(r.max)] : null);
 function summary() {
@@ -402,6 +413,6 @@ function extraLines(sum) {
   return L;
 }
 
-RC.CamTrack = { phone, begin, summary, extraLines, input, kindOf, needs, enable, disable, active: () => T.on && Cam.running, driving: () => T.on && (Cam.running || T.starting), state: T };
+RC.CamTrack = { phone, begin, summary, extraLines, input, kindOf, needs, wrongSide, enable, disable, active: () => T.on && Cam.running, driving: () => T.on && (Cam.running || T.starting), state: T };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
