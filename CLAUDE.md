@@ -9,7 +9,7 @@ Not a medical device.
 - **Repo:** https://github.com/BhuvanKanna/ReConnect
 - Static files only, no build step. A push to `main` deploys automatically.
 
-`README.md` is the full description of the app (features, the 128 exercises, phone⇄computer message format,
+`README.md` is the full description of the app (features, the 134 exercises, phone⇄computer message format,
 privacy, known limits). Read it before larger changes.
 
 ## Layout
@@ -28,7 +28,7 @@ privacy, known limits). Read it before larger changes.
 | `js/bodyparts.js` | The body part each exercise targets (`RC.PARTS`, `RC.partOf`) and its medical name (`RC.medName`: the `movement` field). The provider's picker groups by body part. A new movement exercise needs an entry (the smoke test checks) |
 | `js/voice.js` | Read aloud (`RC.voice`): the setup sheet's "Read it to me", and with Voice on, spoken banner cues during play. Browser speech only |
 | `js/kit.js` | Shared building blocks: rep counter, tilt cursor, answer cards, keypad, guided session |
-| `js/games/*.js` | One file per library section (arm, wrist, hand, trunk, memory, ...) |
+| `js/games/*.js` | One file per library section (arm, wrist, hand, trunk, memory, ...). `arm4.js` has the shoulder-blade exercises (Thumbs-Up Raise, Shoulder Shrugs counted by the camera, Shoulder Blade Squeeze, Reach Punches) |
 | `js/guides.js`, `js/moveart.js` | The setup sheet before each exercise (`renderSetup()` in `js/engine.js`). `guides.js`: the words for every exercise, keyed by id (goal, getting ready, 4-5 numbered steps, what one rep is, a tip, the rep's name). Written for older stroke patients and children: short sentences, everyday words, one action per step. `moveart.js`: the two-panel "Move like this" picture (1 Start, 2 Move with an arrow) for each movement exercise, drawn from joint angles. A new exercise needs a guide entry (the smoke test checks) and, if it moves, an art entry |
 | `js/link.js`, `js/relay.js`, `js/config.js` | Pairing: PeerJS (WebRTC) plus optional Cloudflare relay |
 | `js/orient.js`, `js/input.js` | Phone angles. Pitch and roll are absolute, measured against gravity (`Orient.frame(q, flip, true)`): only the hold (flat, upright, on edge) comes from the phone's position when an exercise starts. There is no "center" step |

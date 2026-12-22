@@ -12,7 +12,7 @@ const PARTS = [
 ];
 const BY_SECTION = { sessions: "therapy", scanning: "scanning", attention: "attention", memory: "memory", reasoning: "reasoning", language: "language", hand: "hand" };
 const IDS = {
-  shoulder: "lift sideraise reach trace gate paint moon stir pendulum fruit quickreach reachturn drawsword bowling spotlight tennis airplane",
+  shoulder: "lift sideraise reach trace gate paint moon stir pendulum fruit quickreach reachturn drawsword bowling spotlight tennis airplane scaption shrugs bladesqueeze scappunch",
   elbow: "cupmouth push pressdown",
   forearm: "pour lock key wheel water jar fill soup sail",
   wrist: "maze wristbend wiper steady drawbridge wristcircle scoophold",

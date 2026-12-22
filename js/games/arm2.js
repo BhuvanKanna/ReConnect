@@ -21,9 +21,11 @@ const hammerDraw = (g, W, H, o) => {
 };
 
 const ARM = [
-  { id: "gate", name: "Swing the Gate", movement: "Shoulder external rotation", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Tuck your elbow against your side, bent to a right angle.",
-    desc: "Keep your elbow tucked in and swing your forearm out like a gate, then back in.", source: "Fugl-Meyer upper-extremity item (shoulder external rotation).",
-    make: (S) => in3D(Reach(S, { signal: abs("yaw"), target: (S) => S.amp, rest: (S) => S.amp * 0.3, hold: 1, label: "Outward turn", title: "Swing your forearm outward", draw: scene.slide("🚪", "Open the gate") }), "gate") },
+  { id: "gate", name: "Swing the Gate", movement: "Shoulder external and internal rotation", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up. Tuck your elbow against your side, bent to a right angle.",
+    desc: "Keep your elbow tucked in. Swing your forearm out like opening a gate, then in across your belly to close it.", source: "Fugl-Meyer upper-extremity items (shoulder external and internal rotation).",
+    // Out is + (external rotation), in across the belly is - (internal rotation). Inward stops at the belly, so
+    // its target is smaller.
+    make: (S) => in3D(M.Swing(S, { signal: (a) => a.yaw, targets: (S) => [S.amp, -S.amp * 0.7], hold: 0.6, cues: ["Swing your forearm out to open the gate", "Now swing it in across your belly"], labels: ["Outward turn", "Inward turn"], emoji: "🚪" }), "gate") },
   { id: "paint", name: "Paint the Fence", movement: "Shoulder and elbow · up-and-down strokes", control: "tilt", pose: "handleArm", mount: "Grip the bottom of the phone in your fist like a pan handle: thumb on top, phone flat and pointing straight ahead, screen up.",
     desc: "Paint the fence with long up-and-down strokes.", source: "Repetitive task practice with painting strokes (RAPAEL house-painting game).",
     make: (S) => in3D(M.Swing(S, { signal: (a) => a.pitch, targets: (S) => [S.amp, -S.amp * 0.4], hold: 0.15, cues: ["Brush up", "Brush down"], labels: ["Highest stroke", "Lowest stroke"], emoji: "🖌️", vertical: true }), "paint") },

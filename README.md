@@ -98,13 +98,13 @@ plans, sessions tagged with `patientId` and `assigned`) is built so that move do
 No phone? Tick **Use the mouse instead of a phone** in the same panel: the pointer stands in for the tilt of the
 hand, holding the mouse button stands in for a push, and touch exercises work with the mouse or a touchscreen.
 
-## The 128 exercises
+## The 134 exercises
 
 | Section | Exercises |
 | --- | --- |
-| Arm & shoulder (20) | Lantern Lift, Side Raise, Reach Targets, Cup to Mouth, Push Away, Trace It, Swing the Gate, Paint the Fence, Follow the Moon, Stir the Pot, Pendulum Swing, Fruit Catch, Quick Reach, Reach and Turn, Draw the Sword, Bowling, Press Down, Aim the Spotlight, Tennis Swing, Airplane Arms |
+| Arm & shoulder (24) | Lantern Lift, Side Raise, Reach Targets, Cup to Mouth, Push Away, Trace It, Swing the Gate, Paint the Fence, Follow the Moon, Stir the Pot, Pendulum Swing, Fruit Catch, Quick Reach, Reach and Turn, Draw the Sword, Bowling, Press Down, Aim the Spotlight, Tennis Swing, Airplane Arms, Thumbs-Up Raise (scaption); camera-counted Shoulder Shrugs; follow-along Shoulder Blade Squeeze, Reach Punches |
 | Wrist & forearm (16) | Pour the Tea, Combination Lock, Tilt Maze, Wrist Bend, Wrist Wiper, Steady Cup, Turn the Key, Raise the Drawbridge, Steering Wheel, Wrist Circles, Water the Plants, Open the Jar, Scoop and Hold, Fill to the Line, Spoon the Soup, Sail the Boat |
-| Hand & fingers (22) | Finger Tap, Finger Rhythm, Dial a Number, Pinch & Place, Whack-a-Mole, Piano Scales, Drum Roll, Tap the Beat, Number Hunt, Type the Word, Count the Taps, Peg Board, Shake the Bottle, Pen Grip Drawing; follow-along Grip & Release, Putty Squeeze, Finger Curls, Thumb Touches, Clothespins, Coins, Buttons, Knife & Fork |
+| Hand & fingers (24) | Finger Tap, Finger Rhythm, Dial a Number, Pinch & Place, Whack-a-Mole, Piano Scales, Drum Roll, Tap the Beat, Number Hunt, Type the Word, Count the Taps, Peg Board, Shake the Bottle, Pen Grip Drawing; follow-along Grip & Release, Putty Squeeze, Finger Curls, Thumb Touches, Clothespins, Coins, Buttons, Knife & Fork, Fingertip Pinch, Key Pinch |
 | Trunk & legs (38) | Lean & Shift, Trunk Twist, Sit to Stand, Balance Hold, Seated March, Reach to the Floor, Side Reach, Forward and Back, Trunk Circles, Knee Straighten, Knees Apart, Foot Lift, Ankle Trace, Toe Taps, Bridges, Standing Weight Shift, Mini Squats, Lean Forward and Hold, Reach Across, Head Turns, Yes Nods, Gaze Stabilization, Ear to Shoulder, Side Bend Hold, Knee Lift Hold, Penalty Kick, Ankle Circles, Ankle In and Out, Gas Pedal, Seated Cycling, Side-Lying Leg Lift, Knee Rolls, Ski Slalom, Heel-Toe Rock, Sit Up Tall, Toes Up Hold, Heel Raises, Ankle Pumps (these two counted by the camera; Done still works) |
 | Therapy sessions (2) | Mirror Therapy, Mental Practice |
 | Visual scanning (5) | Cancel It, Look Left Search, Find the Middle; eye movements: Quick Looks (saccades), Follow the Dot (smooth pursuit) |

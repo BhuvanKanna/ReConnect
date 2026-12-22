@@ -174,6 +174,10 @@ const touch = { control: "touch", mount: "" };
     make: guided(["Curl into a hook", "Straighten fully", "Rest"], {}) }, REPS),
   Object.assign({ id: "thumbs", name: "Thumb Touches", movement: "Finger–thumb opposition", pad: "done", desc: "Touch your thumb to each fingertip in turn.", source: "MusicGlove finger–thumb opposition; key-pinch grip.",
     make: guided(["Thumb to index", "Thumb to middle", "Thumb to ring", "Thumb to little"], {}) }, REPS),
+  Object.assign({ id: "tippinch", name: "Fingertip Pinch", movement: "Tip pinch · thumb tip to index tip", pad: "done", desc: "Pick up small things like beads or dried beans between the tip of your thumb and the tip of your index finger.", source: "Tip pinch, one of the pinch grips practised in hand therapy.",
+    make: guided(["Pinch with the fingertips", "Lift it and drop it in the cup", "Pick up the next one"], { cue: "Press Done (or Space) after each one." }) }, REPS),
+  Object.assign({ id: "keypinch", name: "Key Pinch", movement: "Lateral pinch · thumb pad to side of index", pad: "done", desc: "Hold a card or a key between your thumb pad and the side of your index finger, like turning a key.", source: "Lateral (key) pinch, one of the pinch grips practised in hand therapy.",
+    make: guided(["Pinch the card against your finger", "Hold for three", "Let go"], { cue: "Press Done (or Space) after each one." }) }, REPS),
   Object.assign({ id: "clothespin", name: "Clothespins", movement: "Pinch strength · hand skill", pad: "done", desc: "Pinch clothespins open and clip them onto the edge of a box or cup.", source: "GRASP hand skills (clothespins).",
     make: guided(["Clip pins onto the edge", "Take them off one by one", "Clip them back in a new spot"], { mode: "time" }) }, TIME),
   Object.assign({ id: "coins", name: "Coins", movement: "Fine pinch · picking up", pad: "done", desc: "Pick up coins one at a time and drop them into a cup.", source: "GRASP hand skills (coins).",
@@ -193,6 +197,8 @@ defineArt("grip", handArt('<circle cx="62" cy="44" r="9" fill="var(--a-hi)"/>'))
 defineArt("putty", handArt('<ellipse cx="62" cy="46" rx="12" ry="7" fill="var(--a-hi)"/>'));
 defineArt("curls", handArt('<path d="M88 30 q8 10 0 18" stroke="var(--a-hi)" stroke-width="3" fill="none" stroke-linecap="round"/>'));
 defineArt("thumbs", handArt('<circle cx="47" cy="25" r="4" fill="var(--a-hi)"/><circle cx="57" cy="19" r="4" fill="var(--a-hi)" opacity=".5"/>'));
+defineArt("tippinch", handArt('<circle cx="47" cy="23" r="3" fill="var(--a-hi)"/><circle cx="96" cy="44" r="4" fill="var(--a-go)"/><circle cx="104" cy="50" r="4" fill="var(--a-go)" opacity=".6"/>'));
+defineArt("keypinch", handArt('<rect x="30" y="30" width="22" height="13" rx="2" fill="var(--a-hi)" transform="rotate(-20 41 36)"/>'));
 defineArt("clothespin", '<rect x="20" y="40" width="80" height="14" rx="3" fill="var(--a-mute)" opacity=".25"/><rect x="40" y="18" width="6" height="28" rx="2" fill="var(--a-hi)"/><rect x="58" y="18" width="6" height="28" rx="2" fill="var(--a-hi)"/><rect x="76" y="18" width="6" height="28" rx="2" fill="var(--a-hi)" opacity=".4"/>');
 defineArt("coins", '<path d="M74 22 h24 l-3 30 h-18z" fill="var(--a-mute)" opacity=".25"/><circle cx="32" cy="44" r="7" fill="var(--a-hi)"/><circle cx="50" cy="40" r="7" fill="var(--a-hi)" opacity=".7"/><circle cx="86" cy="18" r="6" fill="var(--a-hi)"/>');
 defineArt("buttons", '<path d="M40 8 h40 v48 h-40z" fill="var(--a-mute)" opacity=".2"/><path d="M60 8 v48" stroke="var(--a-ink)" stroke-width="1.5"/>' + [18, 32, 46].map((y) => `<circle cx="60" cy="${y}" r="4" fill="var(--a-hi)"/>`).join(""));

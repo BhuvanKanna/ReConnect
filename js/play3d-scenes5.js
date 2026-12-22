@@ -55,6 +55,9 @@ P3.add("sideraise", (K, THREE, cam, S) => {
   // the still arm (hanging) and the moving arm, from the shoulder
   const armOf = (side) => { const sh = K.group(sc, [side * 0.3, 1.82, 0]); K.part(sh, K.cyl(0.07, 0.065, 0.7, 8), shirt, [0, -0.35, 0]); K.part(sh, K.sph(0.07, 10, 8), K.S(0xe8d0a0, { roughness: 0.9 }), [0, -0.75, 0]); K.inst(K.cone(0.02, 0.1, 4), straw, [0, 1, 2].map((i) => ({ x: (i - 1) * 0.03, y: -0.82, z: 0, rx: PI })), { parent: sh }); return sh; };
   const still = armOf(-1), arm = armOf(1); still.rotation.z = -0.1;
+  // S.plane: the arm rises this many degrees forward of straight out to the side (30 for Thumbs-Up Raise).
+  const PL = ((S && S.plane) || 0) * (PI / 180), cP = Math.cos(PL), sP = Math.sin(PL);
+  if (PL) { arm.rotation.order = "YXZ"; arm.rotation.y = -PL; }
   const L = 0.75, SH = new THREE.Vector3(0.3, 1.82, -0.4);
   const guide = K.part(sc, K.box(0.9, 0.025, 0.025), K.E(0x4ad884, { emissiveIntensity: 0.5, transparent: true, opacity: 0.6 }), [0.3 + 0.45, 1.82, 0.01], null, null, true);
   const ring = target(K, [SH.x + L, SH.y, SH.z + 0.05], 0.14);
@@ -73,11 +76,12 @@ P3.add("sideraise", (K, THREE, cam, S) => {
       const real = v.deg != null ? clamp(v.deg, 0, 180) * (PI / 180) : clamp(v.state === "return" ? v.u * 0.85 : v.u, 0, 1.18) * (PI / 2);
       ang = damp(ang, real, 8, dt);
       arm.rotation.z = ang;
-      hand.set(SH.x + Math.sin(ang) * L * 1.05, SH.y - Math.cos(ang) * L * 1.05 + 0.08, SH.z);
+      hand.set(SH.x + Math.sin(ang) * L * 1.05 * cP, SH.y - Math.cos(ang) * L * 1.05 + 0.08, SH.z + Math.sin(ang) * L * 1.05 * sP);
       const tA = v.tdeg != null ? clamp(v.tdeg, 0, 180) * (PI / 180) : PI / 2;
       const holding = v.state === "move" && v.u >= 0.9;
-      ring(v.state === "move", t).position.set(SH.x + Math.sin(tA) * L * 1.05, SH.y - Math.cos(tA) * L * 1.05 + 0.08, SH.z + 0.05);
-      guide.position.set(0.3 + Math.sin(tA) * 0.45, 1.82 - Math.cos(tA) * 0.45, 0.01); guide.rotation.z = tA - PI / 2;
+      ring(v.state === "move", t).position.set(SH.x + Math.sin(tA) * L * 1.05 * cP, SH.y - Math.cos(tA) * L * 1.05 + 0.08, SH.z + 0.05 + Math.sin(tA) * L * 1.05 * sP);
+      guide.position.set(0.3 + Math.sin(tA) * 0.45 * cP, 1.82 - Math.cos(tA) * 0.45, 0.01 + Math.sin(tA) * 0.45 * sP); guide.rotation.z = tA - PI / 2;
+      if (PL) { guide.rotation.order = "YXZ"; guide.rotation.y = -PL; }
       guide.material.opacity = v.state === "move" ? 0.6 : 0.2;
       if (holding && !cur) { cur = bird(K, COLS[n % COLS.length]); cur.t = 0; cur.g.position.copy(from); }
       if (cur) {
@@ -94,6 +98,9 @@ P3.add("sideraise", (K, THREE, cam, S) => {
     focus(p) { p.copy(hand); },
   };
 });
+
+// Thumbs-Up Raise (scaption): the same scarecrow, its arm rising 30 degrees forward of the side, in the scapular plane.
+P3.add("scaption", (K, THREE, cam, S) => P3.builders.sideraise(K, THREE, cam, Object.assign({}, S, { plane: 30 })));
 
 // ================================================================ 57. Cup to Mouth (Reach, bend the elbow)
 // Hot cocoa by the fire. Bend your elbow to bring the mug up for a sip; hold it there and the cocoa goes

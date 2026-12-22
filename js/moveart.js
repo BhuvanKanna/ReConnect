@@ -271,6 +271,7 @@ const ART = {
   // arm and shoulder
   lift: { v: "side", a: seated({ sh: 28, el: 90, ph: "hand" }), b: seated({ sh: 150, el: 150, ph: "hand" }), arrow: orbit("sh", "hand", 18), props: deskAt("elbow") },
   sideraise: { v: "front", a: sitF({ ra: 4, ph: "hand" }), b: sitF({ ra: 88, ph: "hand" }), arrow: orbit("sr", "hand", 14) },
+  scaption: { v: "front", a: sitF({ ra: 4 }), b: sitF({ ra: 100 }), arrow: orbit("sr", "hand", 14) },
   reach: { t: ["Point at the screen", "Point up, down, left, right"], v: "side", a: seated({ sh: 88, el: 90, ph: "hand" }), b: seated({ sh: 88, el: 90, ph: "hand" }), arrow: (A) => burst(add(A.pts.hand, P(16, 0)), 22, 16), props: chair },
   cupmouth: { v: "side", a: seated({ sh: 12, el: 90, ph: "cup" }), b: seated({ sh: 30, el: 168, ph: "cup" }), arrow: orbit("elbow", "hand", 22), props: deskAt("elbow") },
   push: { v: "side", a: seated({ sh: -12, el: 115, ph: "hand" }), b: seated({ sh: 86, el: 88, ph: "hand" }), arrow: (A, B) => arc(add(A.pts.hand, P(4, 18)), add(B.pts.hand, P(10, 18)), 0, false, 0), props: chair },
