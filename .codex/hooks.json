@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash 'C:\\Users\\basan\\Downloads\\ReConnect\\.codex\\hooks\\auto-pull.sh'",
+            "timeout": 60,
+            "statusMessage": "Pulling latest from GitHub"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash 'C:\\Users\\basan\\Downloads\\ReConnect\\.codex\\hooks\\auto-sync.sh'",
+            "timeout": 60,
+            "statusMessage": "Pushing changes to GitHub"
+          }
+        ]
+      }
+    ]
+  }
+}
