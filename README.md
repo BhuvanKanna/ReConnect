@@ -167,7 +167,8 @@ The whole app is static files, which is why it can run on GitHub Pages.
   2D view if WebGL isn't available, and steps down on a slow computer (lower resolution and no shadows first,
   then the 2D view if it still runs under about 22 frames a second):
   - **Lantern Lift** (`js/lift3d.js`), first person: the patient's own arm lifts a lantern into a gold ring,
-    and each rep lights a lantern in the garden.
+    and each rep lights a lantern in the garden. Its targets are 75°, 100° and 130°, plus a 20° choice for a
+    patient who can only lift a little (on the setup sheet and in the therapist's Level menu as "Very easy").
   - **Pour the Tea** (`js/pour3d.js`): a teapot over a kitchen table tips with the forearm and pours a real
     stream into a glass cup with a green fill line. Too fast splashes tea onto the table, pouring past the
     line overflows the cup, and full cups slide to a row at the back. A speed meter and turn arrows sit on top.

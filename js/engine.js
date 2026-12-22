@@ -49,7 +49,7 @@ function openActivity(def, opts = {}) {
   const item = opts.item || null;
   const pick = (k) => (item && item[k] != null ? item[k] : base[k]), P = RC.plan;
   // The therapist's settings are where assigned work starts; the patient can still change them on the setup sheet.
-  Game.current = { def, item, cfg: { reps: P.realReps(def.id, pick("reps")), level: pick("level"), durationS: pick("durationS"), deg: item ? null : base.deg || null } };
+  Game.current = { def, item, cfg: { reps: P.realReps(def.id, pick("reps")), level: pick("level"), durationS: pick("durationS"), deg: item ? (item.deg != null ? item.deg : null) : base.deg || null } };
   if (def.scenes) Game.current.cfg.scene = def.scenes.some((s) => s.id === base.scene) ? base.scene : def.scenes[0].id;
   Game.release(); Game.inst = null; Game.state = "setup";
   $("pTitle").textContent = def.name; $("pMove").textContent = def.movement;
@@ -58,13 +58,14 @@ function openActivity(def, opts = {}) {
 }
 
 // ---- the target in degrees (or %), for exercises that show one (def.levelDeg: the value at levels 1, 2 and 3).
-// The three levels are quick choices; - and + set anything between and a little beyond.
+// The three levels are quick choices (plus any extra ones below level 1, d.extraDeg); - and + set anything between
+// and a little beyond.
 function targetDeg() { const d = Game.current.def, c = Game.current.cfg; return d.levelDeg ? (c.deg != null ? c.deg : d.levelDeg[c.level]) : null; }
 function degRange(d) {
   const a = d.levelDeg[1], b = d.levelDeg[3], span = b - a, step = span <= 12 ? 1 : span <= 24 ? 2 : 5;
   const top = d.camUnit === "%" ? 100 : b + span / 2; // never easier than the resting position, for the leg exercises
   const lo = Math.max(step, d.body && d.body.rest ? d.body.rest + 4 : 0, a - span / 2);
-  return { step, lo: Math.min(a, Math.ceil(lo / step) * step), hi: Math.max(b, Math.floor(top / step) * step) }; // whole steps, so - and + switch off right at the ends
+  return { step, lo: Math.min(a, ...(d.extraDeg || []), Math.ceil(lo / step) * step), hi: Math.max(b, Math.floor(top / step) * step) }; // whole steps, so - and + switch off right at the ends
 }
 // The hardest level whose target this reaches: what counts toward the plan. 0 = easier than level 1.
 function reachedLevel(d, deg, level) { return deg == null || !d.levelDeg ? level : [3, 2, 1].find((l) => deg >= d.levelDeg[l]) || 0; }
@@ -86,13 +87,15 @@ function settingsObj() {
 function setupControls() {
   const d = Game.current.def, c = Game.current.cfg, item = Game.current.item, p = d.params || {}, unit = d.camUnit || "°";
   const lvl = (v) => (d.levelDeg ? `${d.levelDeg[v]}${unit}` : ["Easy", "Medium", "Hard"][v - 1] || v);
-  const seg = (id, key, vals, label, fmt, cur, more = "") => (vals ? `<div class="field"><label id="${id}L">${label}</label><div class="segrow"><div class="seg" id="${id}" data-key="${key}" role="group" aria-labelledby="${id}L">${vals.map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${fmt(v)}</button>`).join("")}</div>${more}</div></div>` : "");
+  const seg = (id, key, vals, label, fmt, cur, more = "", pre = "") => (vals ? `<div class="field"><label id="${id}L">${label}</label><div class="segrow"><div class="seg" id="${id}" data-key="${key}" role="group" aria-labelledby="${id}L">${pre}${vals.map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${fmt(v)}</button>`).join("")}</div>${more}</div></div>` : "");
   const stepper = (key, value, text, r, what) => `<div class="stepper" data-key="${key}"><button type="button" data-d="-1" aria-label="${what}: less"${value <= r.lo ? " disabled" : ""}>−</button><b class="num" aria-live="polite">${text}</b><button type="button" data-d="1" aria-label="${what}: more"${value >= r.hi ? " disabled" : ""}>+</button></div>`;
   const deg = targetDeg();
+  // Extra targets below level 1 (Lantern Lift's 20°): chips before the levels that set the target itself.
+  const extra = d.levelDeg && d.extraDeg ? d.extraDeg.map((v) => `<button type="button" data-deg="${v}" aria-pressed="${c.deg === v}">${v}${unit}</button>`).join("") : "";
   // Exercises with several worlds to choose from (Trunk Twist): the patient can always pick, even for assigned work.
   const scenes = d.scenes ? `<div class="field scenefield"><label>Scene</label><div class="scenes" id="setScene">${d.scenes.map((s) => `<button data-s="${s.id}" aria-pressed="${s.id === c.scene}"><span class="sc-ic" aria-hidden="true">${s.icon}</span>${s.name}</button>`).join("")}</div></div>` : "";
   return `${scenes}<div class="setctl">${
-    seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl, c.deg != null ? p.level.find((v) => d.levelDeg[v] === c.deg) : c.level, d.levelDeg ? stepper("deg", deg, `${deg}${unit}`, degRange(d), "Target") : "")}${
+    seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl, c.deg != null ? p.level.find((v) => d.levelDeg[v] === c.deg) : c.level, d.levelDeg ? stepper("deg", deg, `${deg}${unit}`, degRange(d), "Target") : "", extra)}${
     seg("setReps", "reps", p.reps, "Repetitions", String, c.reps, p.reps ? stepper("reps", c.reps, c.reps, repRange(d), "Repetitions") : "")}${
     seg("setDur", "durationS", p.durationS, "Time", fmtTime, c.durationS)}</div>
     ${item ? `<p class="note assigned" id="planNote">${planNote()}</p>` : ""}`;
@@ -100,8 +103,8 @@ function setupControls() {
 // Assigned work: what the therapist set, and whether the settings chosen now still fill it.
 function planNote() {
   const { item, def, cfg } = Game.current, R = RC.plan.realReps;
-  const set = [item.reps ? `${R(def.id, item.reps)} repetitions` : "", item.durationS ? fmtTime(item.durationS) : "", item.level ? (def.levelDeg ? `${def.levelDeg[item.level]}${def.camUnit || "°"} ${def.camLabel}` : `${["Easy", "Medium", "Hard"][item.level - 1]} level`) : ""].filter(Boolean).join(", ");
-  const less = (item.reps && cfg.reps < R(def.id, item.reps)) || (item.durationS && cfg.durationS < item.durationS) || (item.level && reachedLevel(def, cfg.deg, cfg.level) < item.level);
+  const set = [item.reps ? `${R(def.id, item.reps)} repetitions` : "", item.durationS ? fmtTime(item.durationS) : "", item.deg != null && def.levelDeg ? `${item.deg}${def.camUnit || "°"} ${def.camLabel}` : item.level ? (def.levelDeg ? `${def.levelDeg[item.level]}${def.camUnit || "°"} ${def.camLabel}` : `${["Easy", "Medium", "Hard"][item.level - 1]} level`) : ""].filter(Boolean).join(", ");
+  const less = (item.reps && cfg.reps < R(def.id, item.reps)) || (item.durationS && cfg.durationS < item.durationS) || (item.level && reachedLevel(def, cfg.deg, cfg.level) < item.level) || (item.deg != null && def.levelDeg && targetDeg() < item.deg);
   return `Set by your therapist for today: ${set}. ${less ? "You picked less than that. That is fine for practice, but it won't tick off today's plan." : "You can change it if you need to."}`;
 }
 
@@ -185,8 +188,9 @@ function renderSetup(opts = {}) {
     RC.voice.stop(); renderSetup({ quiet: true });
   });
   $("sheet").querySelectorAll(".setctl .seg").forEach((el) => el.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
-    change(el.dataset.key, Number(b.dataset.v));
+    const b = e.target.closest("button[data-v], button[data-deg]"); if (!b || b.disabled) return;
+    if (b.dataset.deg) change("deg", Number(b.dataset.deg), `.seg [data-deg="${b.dataset.deg}"]`);
+    else change(el.dataset.key, Number(b.dataset.v));
   }));
   $("sheet").querySelectorAll(".setctl .stepper").forEach((el) => el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-d]"); if (!b || b.disabled) return;

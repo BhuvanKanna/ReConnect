@@ -67,7 +67,8 @@ function itemDetail(it) {
   const bits = [];
   if (it.reps) bits.push(`${it.reps} reps`);
   if (it.durationS) bits.push(RC.fmtTime(it.durationS));
-  if (it.level) bits.push(`level ${it.level}`);
+  if (it.deg != null && it.def && it.def.levelDeg) bits.push(`${it.deg}${it.def.camUnit || "°"} ${it.def.camLabel}`);
+  else if (it.level) bits.push(`level ${it.level}`);
   return bits.join(" · ");
 }
 function dayLabel(pl, key) {

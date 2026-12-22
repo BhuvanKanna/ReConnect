@@ -96,12 +96,21 @@ function renderCalendar(pl) {
   return `<div class="calhead">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<span>${w}</span>`).join("")}</div><div class="cal">${cells.join("")}</div>`;
 }
 
+// The Level choices. An exercise with extra targets below level 1 (Lantern Lift's 20°, d.extraDeg) offers them first,
+// saved on the item as `deg` (value "deg-20"), and its levels show their degrees too.
+function levelOpts(d, p, it, opt) {
+  const vals = p.level || [1, 2, 3], unit = d.camUnit || "°";
+  if (!d.levelDeg || !d.extraDeg) return opt(vals, it.level, (v) => LEVELS[v] || v);
+  const extra = d.extraDeg.map((v) => `<option value="deg-${v}"${it.deg === v ? " selected" : ""}>Very easy (${v}${unit})</option>`).join("");
+  return extra + opt(vals, it.deg != null ? null : it.level, (v) => `${LEVELS[v] || v} (${d.levelDeg[v]}${unit})`);
+}
+
 function itemRow(it, i) {
   const d = RC.exercise(it.exerciseId) || { name: it.exerciseId, params: {} }, p = d.params || {};
   const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${fmt(v)}</option>`).join("");
   return `<li class="item" data-index="${i}">
     <span class="item-name"><b>${esc(RC.medName(d))}</b> ${RC.partTag(it.exerciseId)}${d.safety ? ' <span class="warn-tag">Standing</span>' : ""}<small>${esc(d.name)}</small></span>
-    <label>Level <select name="level">${opt(p.level || [1, 2, 3], it.level, (v) => LEVELS[v] || v)}</select></label>
+    <label>Level <select name="level">${levelOpts(d, p, it, opt)}</select></label>
     ${p.reps ? `<label>Reps <select name="reps">${opt(p.reps, it.reps, String)}</select></label>` : ""}
     ${p.durationS ? `<label>Time <select name="durationS">${opt(p.durationS, it.durationS, RC.fmtTime)}</select></label>` : ""}
     <button class="iconbtn remove" aria-label="Remove ${esc(d.name)}">×</button></li>`;
@@ -271,7 +280,16 @@ pv.addEventListener("change", (e) => {
   if (t.id === "pvRest") { mutatePlan((pl) => { pl.days[UI.day].rest = t.checked; }); return; }
   if (t.id && t.id.startsWith("pvEnable-")) { const p = current(); p.enabled = Object.assign({}, p.enabled, { [t.id.slice(9)]: t.checked }); db().savePatient(p); render(); return; }
   const row = t.closest(".item[data-index]");
-  if (row && t.name) { const i = +row.dataset.index; mutatePlan((pl) => { pl.days[UI.day].items[i][t.name] = Number(t.value); }); }
+  if (row && t.name) {
+    const i = +row.dataset.index;
+    mutatePlan((pl) => {
+      const it = pl.days[UI.day].items[i];
+      // a target in degrees (value "deg-20") takes the level's place, and a level clears it
+      if (t.name === "level" && t.value.startsWith("deg-")) { it.deg = Number(t.value.slice(4)); it.level = null; return; }
+      if (t.name === "level") delete it.deg;
+      it[t.name] = Number(t.value);
+    });
+  }
 });
 pv.addEventListener("input", (e) => {
   if (e.target.id === "pvSearch") { UI.search = e.target.value; $("pvPatients").innerHTML = renderPatientList(current()); return; }

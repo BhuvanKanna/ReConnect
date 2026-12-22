@@ -175,3 +175,12 @@ test("bests sums each exercise, its first and best movement range (phone only) a
   assert.equal(b[1].bestRange, null);
   assert.deepEqual(b[1].feels, {});
 });
+
+test("a target set in degrees (Lantern Lift's 20°) is met by any session at that target or higher", () => {
+  const item = { exerciseId: "lift", reps: 10, level: null, deg: 20, durationS: null };
+  assert.equal(plan.meets(S("lift", 10, 0, "2026-12-22T10:00:00Z", { targetDeg: 20 }), item), true);
+  assert.equal(plan.meets(S("lift", 10, 1, "2026-12-22T10:00:00Z", { targetDeg: 75 }), item), true);
+  assert.equal(plan.meets(S("lift", 10, 0, "2026-12-22T10:00:00Z", { targetDeg: 15 }), item), false);
+  // a 20° session doesn't fill a level 1 (75°) item
+  assert.equal(plan.meets(S("lift", 10, 0, "2026-12-22T10:00:00Z", { targetDeg: 20 }), { exerciseId: "lift", reps: 10, level: 1, durationS: null }), false);
+});
