@@ -168,3 +168,22 @@ test("swing counter: counts each full up-and-down swing, ignores small wobbles a
   assert.equal(feed([25, 30, 18]), 2); // offset doesn't matter: 9 -> 30 -> 18
   assert.equal(feed([-40, -20, -35]), 3);
 });
+
+test("forearm out: swinging the right forearm in across the belly reads - (inward rotation)", () => {
+  const G = person();
+  set(G, 14, -0.2, -0.22, 0); // elbow at the side, bent 90 degrees
+  const L = 0.26, deg = 40; // forearm turned 40 degrees in, toward the person's left (the picture's right)
+  set(G, 16, -0.2 + Math.sin(deg * R) * L, -0.22, -Math.cos(deg * R) * L);
+  near(M.forearmOut(frame(G), "r"), -40);
+});
+
+test("shoulder rise: a shrug reads bigger, by about 10 for shoulders lifted a quarter of the ear gap", () => {
+  const W = person(), start = M.shoulderRise(frame(W));
+  assert.ok(start != null && start < 0, "the shoulders sit below the ears");
+  const up = person(); for (const i of [11, 12]) up[i] = Object.assign({}, up[i], { y: up[i].y - 0.04 });
+  near(M.shoulderRise(frame(up)) - start, 10, 1.5);
+  const noEars = person(); noEars[7].v = 0; noEars[8].v = 0;
+  assert.ok(M.shoulderRise(frame(noEars)) != null, "falls back to the eyes when the ears are hidden");
+  const noShoulder = person(); noShoulder[11].v = 0;
+  assert.equal(M.shoulderRise(frame(noShoulder)), null);
+});

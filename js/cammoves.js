@@ -18,6 +18,7 @@
 //            ankle    toes up +           fout2 foot turned out +             kroll  knees rolled to the side
 //            hspeed / fspeed  how fast the hand / foot moves (for shake, tap, push and throw games)
 //            heel     heel lift, + = heel up       pumps / heelRaises  repetitions counted by the camera (sent as a tap)
+//            shrug    shoulders up toward the ears (shoulder widths x 100, from the start)   shrugs  shrugs counted by the camera
 //   deg    the game's size setting (S.amp) at levels 1, 2 and 3, in the measurement's own units. Each game sets its
 //          targets from it (see each exercise's file), so for most exercises it is the target itself.
 //   show   what the setup sheet says the target is, e.g. "arm raise" (with deg: "90° arm raise"); null = Easy/Medium/Hard
@@ -43,6 +44,7 @@ const MOVES = {
   // ---- arm and shoulder
   lift: { axes: { pitch: "elev" }, deg: { 1: 75, 2: 100, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
   sideraise: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
+  scaption: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 120 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
   cupmouth: { axes: { body: "cup" }, deg: { 1: 60, 2: 80, 3: 95 }, unit: "%", show: "of the way to your mouth", cam: TABLE_FRONT, sees: "your face and the hand holding the cup" },
   reach: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
@@ -114,6 +116,7 @@ const MOVES = {
   // ---- counted by the camera (these used to need a Done press): "pumps" and "heelRaises" count each full swing of
   // at least `deg` up and back down (the Done button still works too)
   anklepump: { axes: { pitch: "ankle", acc: "pumps" }, deg: { 1: 15, 2: 20, 3: 28 }, show: "toes up and down", cam: FOOT, sees: FEET },
+  shrugs: { axes: { pitch: "shrug", acc: "shrugs" }, deg: { 1: 5, 2: 7, 3: 9 }, cam: HEAD, sees: FACE },
   heelraise: { axes: { pitch: "heel", acc: "heelRaises" }, deg: { 1: 6, 2: 9, 3: 12 }, show: "heel lift", cam: "Put the camera to your side, low down, so it sees your whole foot from heel to toes.", sees: "your heel and toes" },
 };
 // Games played by picking things on the screen, where the camera can follow the hand as a pointer instead of the

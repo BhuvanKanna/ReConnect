@@ -108,6 +108,10 @@ P3.add("gate", (K, THREE, cam) => {
   const OPEN = 1.45, aim = K.group(null, [-1.68 + Math.cos(OPEN * 0.92) * 3.3, 0, Math.sin(OPEN * 0.92) * 3.3]);
   K.part(aim, K.post(0.07, 0.07, 1.4, 8), K.E(0x4ad884, { emissiveIntensity: 0.6 }));
   const aimGlow = K.sprite(0x6aff9a, 2.2, [0, 1.3, 0], 0.5, aim);
+  // second green post for the inward swing (Swing the Gate goes out, then in across the belly)
+  const SHUT = 0.7, shut = K.group(null, [-1.68 + Math.cos(-SHUT * 0.92) * 3.3, 0, Math.sin(-SHUT * 0.92) * 3.3]);
+  K.part(shut, K.post(0.07, 0.07, 1.4, 8), K.E(0x4ad884, { emissiveIntensity: 0.6 }));
+  const shutGlow = K.sprite(0x6aff9a, 2.2, [0, 1.3, 0], 0.1, shut);
   // farm in the field: barn, silo, hay bales, trees, flowers
   const barn = K.group(null, [-16, hH(-16, -30), -30], [0, 0.45, 0]);
   K.part(barn, K.box(7, 4.2, 6), K.M(0xb8382e), [0, 2.1, 0]);
@@ -127,14 +131,17 @@ P3.add("gate", (K, THREE, cam) => {
   return {
     fov: 52, gauge: "h",
     update(v, t, dt) {
-      const want = (v.state === "return" ? clamp(v.u, 0, 1.2) : clamp(v.u, 0, 1.25)) * OPEN;
+      // Swing view (out, then in): + swings the gate open toward you, - swings it the other way, into the field.
+      const swing = v.type === "swing", out = swing ? v.side === 0 : v.state === "move";
+      const want = swing ? clamp(v.x, -1.2, 1.25) * OPEN * (v.x < 0 ? SHUT / OPEN : 1) : (v.state === "return" ? clamp(v.u, 0, 1.2) : clamp(v.u, 0, 1.25)) * OPEN;
       ang = damp(ang, want, 10, dt); gate.rotation.y = -ang;
-      aimGlow.material.opacity = v.state === "move" ? 0.45 + 0.35 * Math.sin(t * 5) : 0.15;
+      aimGlow.material.opacity = out ? 0.45 + 0.35 * Math.sin(t * 5) : 0.15;
+      if (shutGlow) shutGlow.material.opacity = swing && !out ? 0.45 + 0.35 * Math.sin(t * 5) : 0.1;
       const w = waiting.s;
       if (w) {
         waiting.pop = Math.min(1, waiting.pop + dt * 2.5); const sc = ease(waiting.pop);
         w.g.scale.setScalar(Math.max(0.001, sc * w.unit));
-        const goalZ = v.state === "move" ? 4.2 - v.prog * 5.4 : 4.2;
+        const goalZ = swing ? (v.side === 1 ? -1.2 : 4.2 - clamp(v.x, 0, 1) * 5.4) : v.state === "move" ? 4.2 - v.prog * 5.4 : 4.2;
         const nz = damp(waiting.z, goalZ, 6, dt), moving = Math.abs(nz - waiting.z) > 0.002; waiting.z = nz;
         w.g.position.set(0.5, moving ? Math.abs(Math.sin(t * 11)) * 0.06 : 0, waiting.z);
         if (w.idle && !K.calm) w.idle(t);

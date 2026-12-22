@@ -168,6 +168,7 @@ const MEASURE = {
   wheel: (f) => CM.wheel(f), tfwd: (f) => CM.trunkForward(f), tside: (f) => CM.trunkSide(f), tturn: (f) => CM.trunkTurn(f),
   ttall: (f, s, st) => { const v = CM.trunkForward(f); return fromStart(st, "ttall", v == null ? null : -v); },
   shift: (f) => { const v = CM.weightShift(f); return v == null ? null : v * 60; },
+  shrug: (f, s, st) => fromStart(st, "shrug", CM.shoulderRise(f)),
   hturn: (f) => CM.headTurn(f), hnod: (f, s, st) => fromStart(st, "hnod", CM.headPitch(f)), htilt: (f) => CM.headTilt(f),
   ankle: CM.ankle, heel: CM.heelLift, fout2: CM.footOut, kroll: (f) => CM.kneeRoll(f),
   hspeed: (f, s, st) => (st.hs = st.hs || CM.speedMeter(3))(f, P(s, 15), f.t),
@@ -175,10 +176,11 @@ const MEASURE = {
   // repetitions so far (a count, not an angle): mapInput turns each new one into a short tap
   pumps: (f, s, st) => (st.pc = st.pc || CM.swingCounter(st.amp || 20))(CM.ankle(f, s)),
   heelRaises: (f, s, st) => (st.hc = st.hc || CM.swingCounter(st.amp || 9))(CM.heelLift(f, s)),
+  shrugs: (f, s, st) => (st.sc = st.sc || CM.swingCounter(st.amp || 7))(CM.shoulderRise(f)),
 };
-const COUNTS = new Set(["pumps", "heelRaises"]);
+const COUNTS = new Set(["pumps", "heelRaises", "shrugs"]);
 // The landmark to circle in the camera window for each measurement (left side; right = +1). 0 = the nose.
-const RING = { elev: 11, swing: 11, aout: 11, press: 13, fout: 13, handX: 15, handY: 15, cup: 15, cup60: 15, rot: 15, wflex: 15, wdev: 15, hspeed: 15, wheel: 16, ankle: 27, heel: 29, pumps: 27, heelRaises: 29, fout2: 27, fspeed: 31, kroll: 25 };
+const RING = { elev: 11, swing: 11, aout: 11, press: 13, fout: 13, handX: 15, handY: 15, cup: 15, cup60: 15, rot: 15, wflex: 15, wdev: 15, hspeed: 15, wheel: 16, ankle: 27, heel: 29, pumps: 27, heelRaises: 29, fout2: 27, fspeed: 31, kroll: 25, shrug: 11 };
 const SIDED = new Set(["elev", "press", "handX", "handY", "cup", "cup60", "swing", "fout", "aout", "rot", "wflex", "wdev", "hspeed", "ankle", "heel", "pumps", "heelRaises", "fout2", "fspeed"]);
 let mst = {}; // per-session state for the measurements (start readings, rest height, speed)
 function measureAll(m, f, S) {

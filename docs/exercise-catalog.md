@@ -233,6 +233,21 @@ Common in vestibular, vision and neuro-optometric rehabilitation after stroke an
 uses MediaPipe Face Landmarker's iris points and a 9-dot calibration; webcam gaze is coarse (about a tenth of the
 screen), so the numbers are a guide, not a clinical eye-tracking test. Sources to be added.
 
+## Shoulder, shoulder-blade and pinch exercises (added December 2026)
+
+From a list of arm and hand exercises a neuro occupational therapist commonly uses with stroke patients. Most of
+that list was already in the library (see the Fugl-Meyer rows below and the motion library); these filled the gaps.
+
+| Movement | ReConnect | How it is measured |
+| --- | --- | --- |
+| Shoulder scaption (raise in the scapular plane, thumb up) | Thumbs-Up Raise | Camera: shoulder raise, as in Side Raise. The camera doesn't check the plane |
+| Shoulder internal rotation | Swing the Gate (now out, then in across the belly) | Camera: forearm turn, + out and - in |
+| Scapular elevation and depression (shrugs) | Shoulder Shrugs | Camera counts each shrug (shoulders toward the ears); Done also works |
+| Scapular retraction (shoulder blades together) | Shoulder Blade Squeeze | Done after each one |
+| Serratus anterior (scapular punches, protraction) | Reach Punches | Done after each one |
+| Tip pinch | Fingertip Pinch | Done after each one |
+| Lateral (key) pinch | Key Pinch | Done after each one |
+
 ## Computerised cognitive training after stroke
 
 | Task | ReConnect |
@@ -273,7 +288,9 @@ tasks; practising an item is not the same as being assessed.
 | Assessment item | ReConnect |
 | --- | --- |
 | Fugl-Meyer upper extremity: shoulder flexion 90–180° | Lantern Lift |
-| Fugl-Meyer: shoulder external rotation | Swing the Gate |
+| Fugl-Meyer: shoulder external rotation | Swing the Gate (out) |
+| Fugl-Meyer: shoulder adduction and internal rotation (extensor synergy) | Swing the Gate (in across the belly) |
+| Fugl-Meyer: shoulder retraction and elevation (flexor synergy) | Shoulder Blade Squeeze, Shoulder Shrugs |
 | Fugl-Meyer: circumduction | Stir the Pot, Wrist Circles |
 | Fugl-Meyer: wrist stability in extension | Raise the Drawbridge |
 | Fugl-Meyer: finger to nose (coordination) | Wrist Bend |

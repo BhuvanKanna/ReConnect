@@ -170,7 +170,7 @@ for (const [p, ids] of Object.entries(USE)) for (const id of ids.split(/\s+/)) P
 const POINT = new Set("reach trace fruit quickreach wristcircle".split(" "));
 // Exercises whose directions are anatomical (palm up, across the body, outer edge of the foot):
 // for a left affected side, roll and yaw are mirrored so the cue means the same movement.
-const MIRROR = new Set("drawsword tennis anklerock".split(" "));
+const MIRROR = new Set("drawsword tennis anklerock gate".split(" "));
 
 function svg(id) {
   const p = POSES[id];

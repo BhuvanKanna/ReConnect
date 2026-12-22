@@ -193,6 +193,18 @@ function headTilt(f) {
   return Math.atan2(P[b].y - P[a].y, P[a].x - P[b].x) * D; // the right eye (b) is on the picture's left
 }
 
+// Shrug: how high the shoulders sit, as the gap from the shoulders up to the ears (or eyes) in the picture, in
+// shoulder widths, negated and x 100: raising the shoulders toward the ears makes it bigger. The number itself
+// depends on the face and neck, so use it as a change (the repetition counter counts the change, not the zero).
+function shoulderRise(f) {
+  const P = flat(f); if (!all(P, 11, 12)) return null;
+  const [a, b] = all(P, 7, 8) ? [7, 8] : all(P, 2, 5) ? [2, 5] : [null, null];
+  if (a == null) return null;
+  const w = Math.abs(P[11].x - P[12].x); if (!(w > 0.05)) return null;
+  const gap = mid(P[11], P[12]).y - mid(P[a], P[b]).y;
+  return (-gap / w) * 100;
+}
+
 // ---- legs and feet
 // Ankle: + = toes up (dorsiflexion), - = toes pointed down. Angle between the shin and the foot, minus a right angle.
 // In the picture when side-on (best), else 3D.
@@ -254,7 +266,7 @@ function swingCounter(size) {
   };
 }
 
-const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
+const CamMeasure = { sideOn, elevation, elbow, hand, handToMouth, handY, armSwing, forearmOut, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
 if (typeof module === "object" && module.exports) module.exports = CamMeasure;
 else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
 })(typeof window !== "undefined" ? window : globalThis);
