@@ -224,6 +224,9 @@
       set(K.plans, pls && typeof pls === "object" ? pls : {});
       set(K.log, Array.isArray(ss) ? ss.slice().sort(byAt) : []);
       set(K.providers, Array.isArray(prs) ? prs : []);
+      // The server keeps plans as the provider saved them, so a plan made before an exercise was replaced can still
+      // name it (a December plan with Pen Grip Drawing read "Not available in this version"). Switch it over here too.
+      replaceRemoved();
     }
     // Sample patients, plans and sessions: for the tests only, never shown by the app on its own.
     function resetDemo(opts) { migrate(); set(K.demoCleared, true); writeSeed(opts); }
