@@ -86,6 +86,12 @@ check((await call("PUT", "/api/plans/" + meA.id, { plan }, provA2)).status === 2
 check((await call("PUT", "/api/plans/" + meA.id, { plan }, provB)).status === 403, "a provider at another facility cannot");
 check((await call("POST", "/api/patients/" + meA.id + "/password", { key: await key("z") }, provB)).status === 403, "or reset that patient's password");
 check((await call("PUT", "/api/plans/" + meA.id, { plan }, patA)).status === 403, "a patient cannot change plans");
+const sideOf = async (t, id) => (await call("GET", "/api/data", undefined, t)).data.patients.find((p) => p.id === id).side;
+check((await call("PUT", "/api/patients/" + meA.id, { side: "left" }, provA2)).status === 200 && (await sideOf(provA, meA.id)) === "left", "a provider at the facility can switch the patient's affected side");
+check((await call("PUT", "/api/patients/" + meA.id, { enabled: {}, side: "right" }, provA)).status === 200 && (await sideOf(provA, meA.id)) === "right", "and switch it back along with the standing-exercise switches");
+check((await call("PUT", "/api/patients/" + meA.id, { side: "up" }, provA)).status === 400, "a side other than left or right is refused");
+check((await call("PUT", "/api/patients/" + meA.id, { side: "left" }, provB)).status === 403, "a provider at another facility cannot switch the side");
+check((await call("PUT", "/api/patients/" + meA.id, { side: "left" }, patA)).status === 403, "a patient cannot switch their own side");
 const added = await call("POST", "/api/patients", { name: "Added", username: `added${stamp}`, key: await key("ad"), side: "right" }, provA);
 check(added.status === 200 && (await listOf(provA2)).includes(added.data.id) && !(await listOf(provB)).includes(added.data.id), "a patient a provider adds joins that provider's facility");
 check((await call("POST", "/api/patients/" + meA.id + "/approve", {}, provB)).status === 404, "the old approve-to-claim route is gone");

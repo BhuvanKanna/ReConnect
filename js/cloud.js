@@ -120,7 +120,7 @@ function wrap(db) {
   const role = () => db.role();
   const id = (x) => encodeURIComponent(x);
   db.savePlan = (p) => { orig.savePlan(p); if (role() === "provider") queue("PUT", "/api/plans/" + id(p.patientId), { plan: p }); };
-  db.savePatient = (p) => { orig.savePatient(p); if (role() === "provider") queue("PUT", "/api/patients/" + id(p.id), { enabled: p.enabled || {} }); };
+  db.savePatient = (p) => { orig.savePatient(p); if (role() === "provider") queue("PUT", "/api/patients/" + id(p.id), { enabled: p.enabled || {}, side: p.side === "left" ? "left" : "right" }); };
   db.addSession = (s) => { orig.addSession(s); if (role() === "patient") queue("POST", "/api/sessions", { session: s }); };
   db.updateSession = (pid, at, patch) => { const ok = orig.updateSession(pid, at, patch); if (ok && role() === "patient") queue("PATCH", "/api/sessions", { at, patch }); return ok; };
   db.clearSessions = (pid) => { orig.clearSessions(pid); if (role() === "patient") queue("DELETE", "/api/sessions", {}); };

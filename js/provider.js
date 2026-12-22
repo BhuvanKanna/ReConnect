@@ -154,7 +154,7 @@ function render() {
   $("vProvider").innerHTML = `<div class="pv">
     ${renderSidebar()}
     <div class="pv-main">${pt ? `
-      <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted">${esc(pt.side === "left" ? "Left" : "Right")} side affected${cloud() && pt.username ? ` · username <b class="pv-user">${esc(pt.username)}</b> · <button class="linkbtn" id="pvPwOpen" type="button">Set a new password</button>` : ""}</p>
+      <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted"><span class="pv-sidepick">Affected side <span class="seg" role="group" aria-label="Affected side"><button type="button" id="pvSide-right" aria-pressed="${pt.side !== "left"}">Right</button><button type="button" id="pvSide-left" aria-pressed="${pt.side === "left"}">Left</button></span></span>${cloud() && pt.username ? ` · username <b class="pv-user">${esc(pt.username)}</b> · <button class="linkbtn" id="pvPwOpen" type="button">Set a new password</button>` : ""}</p>
         ${cloud() && UI.pw ? `<form class="pv-pw" id="pvPwForm"><label for="pvPw">New password for ${esc(pt.name)}</label><input id="pvPw" type="text" autocomplete="off" minlength="8" required>
           <button class="btn" type="submit">Save</button><button class="btn alt" type="button" id="pvPwCancel">Cancel</button>
           <span class="pv-msg" id="pvPwMsg" role="status"></span></form>` : ""}</div>
@@ -226,6 +226,8 @@ function addItem(id) {
 
 const pv = $("vProvider");
 pv.addEventListener("click", (e) => {
+  const sideBtn = e.target.closest("[id^=pvSide-]");
+  if (sideBtn) { const p = current(), side = sideBtn.id.slice(7) === "left" ? "left" : "right"; if (p && p.side !== side) { db().savePatient(Object.assign({}, p, { side })); render(); } return; }
   const t = e.target;
   const pt = t.closest(".pt[data-id]");
   if (pt) { UI.patientId = pt.dataset.id; UI.day = 0; UI.safety = null; UI.pw = false; UI.msg = ""; render(); return; }
