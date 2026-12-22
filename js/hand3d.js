@@ -20,7 +20,7 @@ const POSES = {
   tip: { f: [[42, -6, 44, 33], [58, 0, 70, 38], [64, -3, 76, 40], [66, -6, 76, 40]], t: [10, -20, -17, 25, -5] },
   tipOpen: { f: [[8, 4, 16, 10], [50, 0, 60, 34], [58, -3, 68, 36], [62, -6, 70, 36]], t: [16, -10, -56, 4, 0] },
   tripod: { f: [[60, 12, 47, 24], [62, -10, 51, 29], [62, -3, 74, 40], [64, -6, 76, 40]], t: [20, 8, 9, 7, 37] },
-  tripodOpen: { f: [[14, 9, 12, 8], [10, -2, 12, 8], [50, -5, 62, 34], [56, -8, 66, 36]], t: [18, 0, -56, 4, 4] },
+  tripodOpen: { f: [[24, 9, 22, 12], [20, -4, 22, 12], [50, -5, 62, 34], [56, -8, 66, 36]], t: [18, 2, -46, 6, 10] },
   key: { f: [[46, 0, 74, 36], [54, 0, 82, 42], [60, -2, 84, 42], [64, -4, 82, 42]], t: [12, -22, -14, 2, 2] },
   keyOpen: { f: [[46, 0, 74, 36], [54, 0, 82, 42], [60, -2, 84, 42], [64, -4, 82, 42]], t: [8, -10, -58, 2, 2] },
 };
@@ -56,7 +56,7 @@ function makeHand(K, THREE, parent, left) {
     thumb.js[0].rotation.set(p.t[0] * DEG, p.t[1] * DEG, p.t[2] * DEG); thumb.js[1].rotation.x = p.t[3] * DEG; thumb.js[2].rotation.x = p.t[4] * DEG;
   };
   const mix = (a, b, u) => ({ f: a.f.map((q, i) => q.map((v, k) => lerp(v, b.f[i][k], u))), t: a.t.map((v, k) => lerp(v, b.t[k], u)) });
-  return { root, set, mix, idx: fingers[0], tips: [thumb.tip, ...fingers.map((f) => f.tip)], pose: (a, b, u) => set(mix(POSES[a], POSES[b], clamp(u, 0, 1))) };
+  return { root, set, mix, idx: fingers[0], thumb, fingers, tips: [thumb.tip, ...fingers.map((f) => f.tip)], pose: (a, b, u) => set(mix(POSES[a], POSES[b], clamp(u, 0, 1))) };
 }
 
 // A bright kitchen or desk: warm wall, window light, a wooden worktop at y = 0.
@@ -126,10 +126,11 @@ function picker(id, o) {
     const arm = K.group(null, null, null, 0.82), tilt = K.group(arm); aim(THREE, tilt, o.fingers, o.palm, left);
     const hand = makeHand(K, THREE, tilt, left);
     const mid = meet(THREE, hand, o.tips), off = new THREE.Vector3();
+    if (things.attach) things.attach({ hand, tilt, arm, mid, open: o.open, closed: o.closed });
     // where the tips meet when closed, so the hand can be placed by its fingertips
     hand.pose(o.open, o.closed, 1); arm.updateMatrixWorld(true); off.copy(mid());
     let c = 0, lift = 0, go = 0, item = things.next(0), flying = null, vy = 0;
-    const HOME = v3(THREE, o.home), DROP = v3(THREE, o.drop), pos = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const HOME = things.home ? things.home().clone() : v3(THREE, o.home), DROP = v3(THREE, o.drop), pos = new THREE.Vector3(), tmp = new THREE.Vector3();
     LOOK(cam, 0.1, 1.3, 6.6);
     return {
       fov: 38, fovTall: 60, gauge: "none",
@@ -142,7 +143,7 @@ function picker(id, o) {
         arm.position.copy(pos).sub(off); arm.updateMatrixWorld(true);
         if (flying) { vy -= 9 * dt; flying.position.y += vy * dt; tmp.copy(things.rest(v.reps - 1)); flying.position.x = damp(flying.position.x, tmp.x, 8, dt); flying.position.z = damp(flying.position.z, tmp.z, 8, dt); if (flying.position.y <= tmp.y) { things.land(flying, v.reps - 1, tmp); flying = null; } }
         if (!item && !flying && go < 0.15 && v.reps < v.goal) item = things.next(v.reps);
-        if (item) { if (v.closed || go > 0.05) { item.position.copy(mid()); if (things.held) things.held(item, dt); } else things.settle(item, HOME, dt); }
+        if (item) { if (v.closed || go > 0.05) { item.position.copy(mid()); if (things.held) things.held(item, dt, arm); } else things.settle(item, HOME, dt); }
         if (things.tick) things.tick(t, v);
       },
       focus(p) { p.set(o.drop[0], 0.8, o.drop[2]); },
@@ -170,7 +171,8 @@ picker("tippinch", {
 // ================================================================ Tripod Pinch: pick up pencils and stand them in the pot
 picker("tripod", {
   wall: 0xe2eefa, wood: "#cda06a", open: "tripodOpen", closed: "tripod", tips: [0, 1, 2], fingers: [0.35, -1, 0.35], palm: [0.85, 0.2, 0.6], home: [-0.75, 0.72, 0.5], drop: [0.95, 1.25, 0.2],
-  props(K, THREE) {
+  props(K, THREE, S) {
+    const left = S.side === "left";
     const COL = [0xe84a5a, 0xffb52e, 0x3fb86a, 0x3a86e8, 0x9a5ae0, 0xff7ab8, 0x2ab8c0, 0xf07a2a];
     // the point is at the bottom; held a little above it, like writing
     const pencil = (i) => {
@@ -180,13 +182,31 @@ picker("tripod", {
     };
     // a notebook and the stand the next pencil waits in
     K.part(null, K.box(1.9, 0.06, 1.5), K.S(0x3a6ac8, { roughness: 0.6 }), [-0.85, 0.03, 0.35], [0, 0.12, 0]); K.part(null, K.box(1.8, 0.05, 1.42), K.S(0xffffff, { roughness: 0.9 }), [-0.84, 0.07, 0.35], [0, 0.12, 0]);
-    K.part(null, K.cyl(0.2, 0.26, 0.2, 28), K.S(0x4a5568, { roughness: 0.5 }), [-0.75, 0.18, 0.5]);
+    const stand = K.part(null, K.cyl(0.2, 0.25, 0.32, 28), K.S(0x4a5568, { roughness: 0.5 }), [-0.75, 0.1, 0.5]);
     const pot = K.group(null, [0.95, 0, 0.2]); K.part(pot, new THREE.CylinderGeometry(0.42, 0.38, 0.85, 36, 1, true), K.S(0xffffff, { roughness: 0.4, side: THREE.DoubleSide }), [0, 0.43, 0]); K.part(pot, K.cyl(0.38, 0.38, 0.04, 30), K.S(0xe8e8ee), [0, 0.03, 0]); K.part(pot, K.cyl(0.424, 0.412, 0.2, 36, 1), K.S(0x2f9e94, { roughness: 0.5 }), [0, 0.45, 0]);
     const rest = new THREE.Vector3(), lean = (g, i) => { const a = i * 2.4; g.rotation.set(Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16); };
+    // The pencil waits in the stand at the angle the hand holds it, so the fingers close round it and it goes on at
+    // that same angle: the shaft runs from the three fingertips back over the web between thumb and index finger,
+    // the way a pencil lies in a writing grip. Set in attach(), once the hand is built.
+    const UP = new THREE.Vector3(0, 1, 0), along = new THREE.Vector3(0, 1, 0), hold = new THREE.Quaternion(), grip = new THREE.Vector3(), home = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const web = (hand) => hand.thumb.js[1].getWorldPosition(tmp).clone().add(hand.fingers[0].js[0].getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
     return {
-      next(i) { const p = pencil(i); p.position.set(-0.75, 1.3, 0.5); p.scale.setScalar(0.01); return p; },
-      settle(p, h, dt) { p.scale.setScalar(damp(p.scale.x, 1, 9, dt)); p.rotation.set(damp(p.rotation.x, 0, 8, dt), 0, damp(p.rotation.z, 0, 8, dt)); p.position.set(damp(p.position.x, h.x, 10, dt), damp(p.position.y, h.y, 10, dt), damp(p.position.z, h.z, 10, dt)); },
-      held(p, dt) { p.rotation.x = damp(p.rotation.x, -0.22, 6, dt); p.rotation.z = damp(p.rotation.z, 0.2, 6, dt); },
+      attach({ hand, tilt, arm, mid, open, closed }) {
+        hand.pose(open, closed, 1); arm.updateMatrixWorld(true);
+        // turn the hand so the shaft between its fingertips and its web leans back a little, toward the room
+        const a = web(hand).sub(mid()).normalize(), want = new THREE.Vector3(left ? -0.35 : 0.35, 1, 0.2).normalize();
+        tilt.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(a, want)); arm.updateMatrixWorld(true);
+        along.copy(web(hand).sub(mid()).normalize()); hold.setFromUnitVectors(UP, along);
+        grip.copy(mid()).sub(arm.position); // where the closed fingertips are, from the arm
+        home.set(-0.75, 0.16, 0.5).addScaledVector(along, 0.42); // the grip point, 0.42 up the shaft from the point
+        stand.position.set(-0.75, 0.16, 0.5);
+        hand.pose(open, closed, 0); arm.updateMatrixWorld(true);
+      },
+      home: () => home,
+      next(i) { const p = pencil(i); p.position.copy(home); p.quaternion.copy(hold); p.scale.setScalar(0.01); return p; },
+      settle(p, h, dt) { p.scale.setScalar(damp(p.scale.x, 1, 9, dt)); p.quaternion.slerp(hold, 1 - Math.exp(-8 * dt)); p.position.set(damp(p.position.x, home.x, 10, dt), damp(p.position.y, home.y, 10, dt), damp(p.position.z, home.z, 10, dt)); },
+      // held: it moves with the hand, the three tips on the shaft
+      held(p, dt, arm) { p.position.copy(arm.position).add(grip); p.quaternion.slerp(hold, 1 - Math.exp(-12 * dt)); },
       rest(i) { const a = i * 2.4; return rest.set(0.95 + Math.cos(a) * 0.17, 0.52, 0.2 + Math.sin(a) * 0.17); },
       land(p, i, q) { p.position.copy(q); p.scale.setScalar(1); lean(p, i); },
     };
