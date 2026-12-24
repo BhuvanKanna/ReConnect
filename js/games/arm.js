@@ -11,18 +11,25 @@ const in3D = (G, id) => (RC.Play3D ? RC.Play3D.wrap(G, id) : G);
 // WebGL isn't available, the same exercise draws as a flat 2D view.
 function LanternLift(S) {
   const amp = S.amp, G = base(S, S.reps), HOLD = 1.2;
-  const newTarget = () => amp * (0.9 + Math.random() * 0.2);
-  const rc = RC.kit.RepCounter({ target: newTarget(), rest: amp * 0.35, hold: HOLD, reps: S.reps });
+  // a little different every rep, but never past 165° (the camera rarely reads a raised arm higher), so a high typed
+  // target can still be reached
+  const newTarget = () => Math.min(165, amp * (0.9 + Math.random() * 0.2));
+  // The arm is back down below `rest`. A third of the target is plenty for the usual targets, but a small one (20°)
+  // would ask for under 7°, closer to hanging straight than the camera reads a relaxed arm: so never under 12° (or
+  // 60% of the target, to leave room between down and up).
+  const rest = Math.max(amp * 0.35, Math.min(amp * 0.6, 12)), lowCap = Math.max(amp * 0.33, Math.min(amp * 0.5, 10));
+  const rc = RC.kit.RepCounter({ target: newTarget(), rest, hold: HOLD, reps: S.reps });
   const peaks = rc.peaks, NAMES = { rest: "rest", move: "raise", return: "lower" };
   let state = "rest", hold = 0, target = rc.target, sparkle = [], flare = 0, idle = 0, lastT = null, world = null, lastPitch = 0;
   const quality = RC.Scene3D ? RC.Scene3D.quality() : { sample: () => 2 };
   const L3 = RC.Lift3D; if (L3) L3.ensure();
   // The picture runs from where this patient's arm rests (bottom) to the target (the ring, near the top), so the
-  // lantern moves the whole way up. `low` is the resting angle: the lowest seen, at most a third of the target.
+  // lantern moves the whole way up. `low` is the resting angle: the lowest seen, at most a third of the target
+  // (10° for a small target, where a relaxed arm can read about that).
   let low = null;
   const height = (deg) => (deg - (low || 0)) / Math.max(1, amp - (low || 0));
   G.update = function (dt, a) {
-    const before = rc.state, floor = clamp(a.pitch, 0, amp * 0.33);
+    const before = rc.state, floor = clamp(a.pitch, 0, lowCap);
     low = low == null ? floor : Math.min(low, lerp(low, floor, clamp(dt * 5, 0, 1)));
     if (rc.update(dt, a.pitch) === "rep") { this._reps++; this.events.push("success"); burst(); flare = 1; }
     if (before === "return" && rc.state === "rest") { if (this._reps >= S.reps) this.done = true; else rc.target = newTarget(); }

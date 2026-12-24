@@ -281,6 +281,11 @@ a.login-back { display: inline-flex; align-items: center; text-decoration: none;
 .stepper button:active:not(:disabled) { transform: scale(0.95); }
 .stepper button:disabled { opacity: .4; box-shadow: none; }
 .stepper b { min-width: 58px; text-align: center; font-size: 1.05rem; }
+/* a target typed in (Lantern Lift): the number box sits where the number is shown */
+.stepper .typed { display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; font-size: 1.05rem; font-weight: 700; }
+.stepper .typed input { width: 4.2ch; font: inherit; text-align: center; border: 2px solid transparent; border-radius: 8px; background: var(--surface); color: var(--ink); padding: 6px 2px; -moz-appearance: textfield; }
+.stepper .typed input:focus { border-color: var(--accent); outline: none; }
+.stepper .typed input::-webkit-inner-spin-button, .stepper .typed input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .setctl { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 .note.assigned { color: var(--primary); font-weight: 700; }
 
@@ -352,6 +357,8 @@ input[type="date"], input[type="search"] { min-height: 44px; border-radius: 12px
 .item-name { flex: 1 1 180px; font-weight: 700; }
 .item label { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); }
 .item select { min-height: 40px; padding: 6px 8px; }
+.item .typedtarget { display: inline-flex; align-items: center; gap: 2px; }
+.item .typedtarget input { width: 6ch; min-height: 40px; padding: 6px 8px; font: inherit; color: var(--ink); }
 .warn-tag { font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-ink); }
 .pv-safety { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); display: flex; flex-direction: column; gap: 10px; }
 .pv-pick { display: flex; flex-direction: column; gap: 8px; }
