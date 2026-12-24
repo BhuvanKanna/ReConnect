@@ -1,0 +1,26 @@
+# Files the Cloudflare website (site/wrangler.jsonc) does not publish. Same format as .gitignore.
+# GitHub Pages ignores this file.
+.git
+.github
+.gitattributes
+.gitignore
+.claude
+.agents
+.codex
+.superpowers
+.wrangler
+node_modules
+.assetsignore
+site/
+relay/
+tests/
+tools/
+docs/
+logos/
+*.md
+*.py
+__pycache__
+# Over Cloudflare's 25 MiB per-file limit: served from R2 by site/worker.js instead
+vendor/mediapipe/pose_landmarker_heavy.task
+vendor/rtmpose/rtmpose-m-body7-256x192.onnx
+vendor/ort/ort-wasm-simd-threaded.jsep.wasm

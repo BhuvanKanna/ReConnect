@@ -71,6 +71,10 @@ and push. Until then the site runs in local mode (accounts in each browser only)
 - Every provider and patient belongs to one facility, joined with its code. A provider sees and can change
   only the patients at their facility. A provider who sets a new password for a patient signs that patient
   out everywhere.
+- Audit log: logins (and failed ones), sign-ups, sign-outs, reads of patient data (once an hour per
+  sign-in), and every change to a patient, plan or session go in the `audit` table (`migrations/0003_audit.sql`).
+- Stored plans and sessions are cleaned on the way in: no `<` or `>` in any text (they become ‹ ›),
+  no `__proto__` keys, no infinite numbers, because providers and patients see each other's data.
 - Wrong guesses: 8 wrong passwords for one login (or 40 from one address) lock sign-in for 15 minutes; 20
   wrong facility codes from one address do the same for codes. Counts are in the `attempts` table.
 

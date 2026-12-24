@@ -55,9 +55,9 @@ function renderLog() {
     $("logBody").innerHTML = `<div class="empty"><b>No sessions yet</b><span>Finish any activity and it appears here with repetitions, range of motion and smoothness.</span><button class="btn amber" id="logStart">Choose an activity</button></div>`;
     $("logStart").onclick = goHome; return;
   }
-  const fr = (r) => r ? `${r[0]}° to ${r[1]}°` : "–";
+  const fr = (r) => r ? `${esc(r[0])}° to ${esc(r[1])}°` : "–";
   $("logBody").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Side</th><th>Reps</th><th>Time</th><th>Pitch range</th><th>Roll range</th><th>Smoothness</th><th>Felt</th><th>Details</th></tr></thead><tbody>${
-    log.map((e) => `<tr><td class="num">${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td><td><b>${esc(e.name)}</b>${e.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td><td>${esc(e.side)}</td><td class="num">${e.reps} / ${e.goal}</td><td class="num">${fmtTime(e.seconds)}</td><td class="num">${fr(e.pitch)}</td><td class="num">${fr(e.roll)}</td><td class="num">${e.peaksPerRep == null ? "–" : e.peaksPerRep + " pk/rep"}</td><td>${esc(RC.FEEL_LABEL[e.feel] || "–")}</td><td>${(e.extra || []).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</td></tr>`).join("")
+    log.map((e) => `<tr><td class="num">${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td><td><b>${esc(e.name)}</b>${e.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td><td>${esc(e.side)}</td><td class="num">${esc(e.reps)} / ${esc(e.goal)}</td><td class="num">${fmtTime(e.seconds)}</td><td class="num">${fr(e.pitch)}</td><td class="num">${fr(e.roll)}</td><td class="num">${e.peaksPerRep == null ? "–" : esc(e.peaksPerRep) + " pk/rep"}</td><td>${esc(RC.FEEL_LABEL[e.feel] || "–")}</td><td>${(e.extra || []).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</td></tr>`).join("")
   }</tbody></table></div>`;
 }
 $("btnCopy").addEventListener("click", () => {

@@ -1,0 +1,24 @@
+{
+  // ReConnect website on Cloudflare (Workers static assets). Serves the repo's own files as they are,
+  // the same files GitHub Pages serves today. Deploy from this folder: `npx wrangler deploy`.
+  // See site/README.md for the move from GitHub Pages and the custom domain.
+  "name": "reconnect-site",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    // The repo root. What is left out (tests, relay code, docs, this folder) is in ../.assetsignore.
+    "directory": "..",
+    "binding": "ASSETS",
+    // Cloudflare serves at most 25 MiB per file. These three are bigger, so they live in R2 and
+    // worker.js serves them from the same address.
+    "run_worker_first": [
+      "/vendor/mediapipe/pose_landmarker_heavy.task",
+      "/vendor/rtmpose/rtmpose-m-body7-256x192.onnx",
+      "/vendor/ort/ort-wasm-simd-threaded.jsep.wasm"
+    ]
+  },
+  "r2_buckets": [{ "binding": "BIG", "bucket_name": "reconnect-big-files" }],
+  // After the domain is on Cloudflare, add it here (or in the dashboard: Worker > Settings > Domains):
+  // "routes": [{ "pattern": "DOMAIN", "custom_domain": true }, { "pattern": "www.DOMAIN", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

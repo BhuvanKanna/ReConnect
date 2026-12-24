@@ -30,6 +30,7 @@ const nowIso = () => new Date().toISOString();
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const bad = (msg) => new HttpError(400, msg);
 const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const plain = (v, max) => str(v, max).replace(/[<>]/g, ""); // names shown to others: no HTML
 const USERNAME = /^[a-z0-9._-]{3,30}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KEY = /^[0-9a-f]{64}$/; // the browser-stretched password
@@ -42,6 +43,22 @@ function same(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+// Stored app data (plans, sessions) is shown in other people's browsers, so no string in it may carry
+// HTML: < and > become look-alike angle quotes, numbers must be finite, and prototype keys are dropped.
+// The app never needs real angle brackets in this data.
+function clean(v, depth = 0) {
+  if (depth > 12) return null;
+  if (typeof v === "string") return v.replace(/</g, "\u2039").replace(/>/g, "\u203a");
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "boolean" || v === null) return v;
+  if (Array.isArray(v)) return v.map((x) => clean(x, depth + 1));
+  if (typeof v === "object") {
+    const o = {};
+    for (const [k, x] of Object.entries(v)) if (k !== "__proto__" && k !== "constructor" && k !== "prototype") o[clean(k)] = clean(x, depth + 1);
+    return o;
+  }
+  return null;
 }
 async function hashKey(key) { const salt = randHex(16); return { salt, hash: await sha256(salt + ":" + key) }; }
 
@@ -94,6 +111,23 @@ async function meOut(env, me) {
   const f = await facilityOf(env, me.user.facility_id), facility = f ? { id: f.id, name: f.name } : null;
   return me.role === "provider" ? { role: "provider", id: me.id, name: me.user.name, email: me.user.email, facility, google: !!me.user.google_sub }
     : { role: "patient", id: me.id, name: me.user.name, username: me.user.username, facility, google: !!me.user.google_sub };
+}
+
+// ---------------------------------------------------------------- audit log (migrations/0003_audit.sql)
+// Never lets a logging problem break the request: if the table isn't there yet, the request still works.
+async function audit(env, request, role, actorId, action, patientId) {
+  try {
+    await env.DB.prepare("INSERT INTO audit (at, actor_role, actor_id, action, patient_id, ip) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(nowIso(), role, actorId || null, action, patientId || null, ipOf(request)).run();
+  } catch (e) { console.error("audit", e && e.message); }
+}
+// Reads: once an hour per sign-in, so the app's one-a-minute refresh doesn't fill the log.
+async function auditRead(env, request, me) {
+  try {
+    const since = new Date(Date.now() - 3600e3).toISOString();
+    const seen = await env.DB.prepare("SELECT 1 FROM audit WHERE actor_id = ? AND action = 'read' AND at > ? AND ip = ? LIMIT 1").bind(me.id, since, ipOf(request)).first();
+    if (!seen) await audit(env, request, me.role, me.id, "read", me.role === "patient" ? me.id : null);
+  } catch (e) { console.error("audit", e && e.message); }
 }
 
 // ---------------------------------------------------------------- limits on wrong guesses
@@ -164,7 +198,7 @@ async function freeUsername(env, base) {
 }
 
 async function newPatient(env, body, facilityId, google) {
-  const name = str(body.name, 80);
+  const name = plain(body.name, 80);
   if (!name) throw bad("Please type a name.");
   let username, hash = "", salt = "";
   if (google) username = await freeUsername(env, String(google.email || "").split("@")[0]);
@@ -182,7 +216,7 @@ async function newPatient(env, body, facilityId, google) {
   return id;
 }
 async function newProvider(env, f, facilityId, google) {
-  const name = str(f.name, 80), email = str(f.email, 120).toLowerCase();
+  const name = plain(f.name, 80), email = str(f.email, 120).toLowerCase();
   if (!name) throw bad("Please type your name.");
   if (!EMAIL.test(email)) throw bad("Please type a valid email.");
   if (await env.DB.prepare("SELECT 1 FROM providers WHERE email = ?").bind(email).first()) throw new HttpError(409, "There is already an account with that email. Sign in instead.");
@@ -217,6 +251,7 @@ async function route(request, env, path, url) {
     if (body.role !== "provider" && body.role !== "patient") throw bad("role must be patient or provider");
     const f = await facilityByCode(env, request, body.code);
     const id = body.role === "provider" ? await newProvider(env, body, f.id, null) : await newPatient(env, body, f.id, null);
+    await audit(env, request, body.role, id, "signup", body.role === "patient" ? id : null);
     return { token: await issueToken(env, body.role, id) };
   }
 
@@ -228,15 +263,19 @@ async function route(request, env, path, url) {
     await checkLimit(env, ipKey, LIMITS.ip);
     const row = body.role === "provider" ? await env.DB.prepare("SELECT id, pass_hash, salt FROM providers WHERE email = ?").bind(login).first()
       : await env.DB.prepare("SELECT id, pass_hash, salt FROM patients WHERE username = ?").bind(login).first();
-    const ok = row && row.pass_hash && KEY.test(key) && same(await sha256(row.salt + ":" + key), row.pass_hash);
+    // Hash even when there is no such account, so the answer takes the same time either way.
+    const got = await sha256((row ? row.salt : "0".repeat(32)) + ":" + key);
+    const ok = !!(row && row.pass_hash && KEY.test(key) && same(got, row.pass_hash));
     if (!ok) {
       await countMiss(env, loginKey); await countMiss(env, ipKey);
+      await audit(env, request, "anon", row ? row.id : null, "login_failed", null);
       throw new HttpError(401, body.role === "provider" ? "That email and password don't match." : "That username and password don't match.");
     }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM attempts WHERE key = ? OR reset_at < ?").bind(loginKey, nowIso()),
       env.DB.prepare("DELETE FROM tokens WHERE expires < ?").bind(nowIso()),
     ]);
+    await audit(env, request, body.role, row.id, "login", body.role === "patient" ? row.id : null);
     return { token: await issueToken(env, body.role, row.id) };
   }
 
@@ -247,7 +286,7 @@ async function route(request, env, path, url) {
     if (body.role !== "provider" && body.role !== "patient") throw bad("role must be patient or provider");
     const g = await verifyGoogle(env, body.credential), table = body.role === "provider" ? "providers" : "patients";
     const known = await env.DB.prepare(`SELECT id FROM ${table} WHERE google_sub = ?`).bind(g.sub).first();
-    if (known) return { token: await issueToken(env, body.role, known.id) };
+    if (known) { await audit(env, request, body.role, known.id, "login", body.role === "patient" ? known.id : null); return { token: await issueToken(env, body.role, known.id) }; }
     const email = String(g.email || "").toLowerCase();
     if (body.role === "provider") {
       if (!email || g.email_verified !== true) throw new HttpError(400, "Your Google account needs a verified email to sign in as a provider.");
@@ -268,11 +307,13 @@ async function route(request, env, path, url) {
 
   if (path === "/api/logout" && method === "POST") {
     await env.DB.prepare("DELETE FROM tokens WHERE hash = ?").bind(me.tokenHash).run();
+    await audit(env, request, me.role, me.id, "logout", null);
     return { ok: true };
   }
 
   // Everything this account may see, in the shape the app stores locally.
   if (path === "/api/data" && method === "GET") {
+    await auditRead(env, request, me);
     if (me.role === "patient") {
       return { me: await meOut(env, me), patients: [patientOut(me.user, [])], plans: await plansOf(env, [me.id]), sessions: await sessionsOf(env, [me.id]) };
     }
@@ -287,7 +328,9 @@ async function route(request, env, path, url) {
   if (path === "/api/patients" && method === "POST") {
     needRole(me, "provider");
     if (!me.user.facility_id) throw new HttpError(403, "Your account isn't at a facility.");
-    return { id: await newPatient(env, body, me.user.facility_id, null) };
+    const id = await newPatient(env, body, me.user.facility_id, null);
+    await audit(env, request, "provider", me.id, "patient_add", id);
+    return { id };
   }
 
   let m;
@@ -298,6 +341,7 @@ async function route(request, env, path, url) {
     if (!enabled && body.side === undefined) throw bad("enabled must be an object");
     if (enabled) await env.DB.prepare("UPDATE patients SET enabled = ? WHERE id = ?").bind(JSON.stringify(enabled), m[1]).run();
     if (body.side !== undefined) await env.DB.prepare("UPDATE patients SET side = ? WHERE id = ?").bind(body.side, m[1]).run();
+    await audit(env, request, "provider", me.id, "patient_update", m[1]);
     return { ok: true };
   }
   if ((m = /^\/api\/patients\/([\w-]+)\/password$/.exec(path)) && method === "POST") {
@@ -308,25 +352,28 @@ async function route(request, env, path, url) {
       env.DB.prepare("UPDATE patients SET pass_hash = ?, salt = ? WHERE id = ?").bind(hash, salt, m[1]),
       env.DB.prepare("DELETE FROM tokens WHERE role = 'patient' AND user_id = ?").bind(m[1]), // sign out their devices
     ]);
+    await audit(env, request, "provider", me.id, "password_reset", m[1]);
     return { ok: true };
   }
   if ((m = /^\/api\/plans\/([\w-]+)$/.exec(path)) && method === "PUT") {
     await needFacility(env, me, m[1]);
-    const plan = body.plan;
-    if (!plan || typeof plan !== "object" || !Array.isArray(plan.days) || typeof plan.start !== "string") throw bad("Bad plan.");
+    const plan = clean(body.plan);
+    if (!plan || typeof plan !== "object" || Array.isArray(plan) || !Array.isArray(plan.days) || typeof plan.start !== "string") throw bad("Bad plan.");
     plan.patientId = m[1];
     await env.DB.prepare("INSERT INTO plans (patient_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(patient_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
       .bind(m[1], JSON.stringify(plan), nowIso()).run();
+    await audit(env, request, "provider", me.id, "plan_save", m[1]);
     return { ok: true };
   }
 
   // Patient: record a session, add how it felt, or clear their log.
   if (path === "/api/sessions" && method === "POST") {
     needRole(me, "patient");
-    const s = body.session;
-    if (!s || typeof s !== "object" || typeof s.at !== "string" || !s.at) throw bad("Bad session.");
+    const s = clean(body.session);
+    if (!s || typeof s !== "object" || Array.isArray(s) || typeof s.at !== "string" || !s.at || s.at.length > 40) throw bad("Bad session.");
     s.patientId = me.id;
     await env.DB.prepare("INSERT OR IGNORE INTO sessions (patient_id, at, data) VALUES (?, ?, ?)").bind(me.id, s.at, JSON.stringify(s)).run();
+    await audit(env, request, "patient", me.id, "session_add", me.id);
     return { ok: true };
   }
   if (path === "/api/sessions" && method === "PATCH") {
@@ -334,13 +381,15 @@ async function route(request, env, path, url) {
     const row = await env.DB.prepare("SELECT data FROM sessions WHERE patient_id = ? AND at = ?").bind(me.id, str(body.at, 40)).first();
     if (!row) throw new HttpError(404, "No such session.");
     const s = JSON.parse(row.data), patch = body.patch || {};
-    if (typeof patch.feel === "string") s.feel = patch.feel.slice(0, 20);
+    if (typeof patch.feel === "string") s.feel = clean(patch.feel.slice(0, 20));
     await env.DB.prepare("UPDATE sessions SET data = ? WHERE patient_id = ? AND at = ?").bind(JSON.stringify(s), me.id, s.at).run();
+    await audit(env, request, "patient", me.id, "session_update", me.id);
     return { ok: true };
   }
   if (path === "/api/sessions" && method === "DELETE") {
     needRole(me, "patient");
     await env.DB.prepare("DELETE FROM sessions WHERE patient_id = ?").bind(me.id).run();
+    await audit(env, request, "patient", me.id, "sessions_clear", me.id);
     return { ok: true };
   }
 
@@ -360,7 +409,10 @@ export async function handleApi(request, env, path) {
     Vary: "Origin",
   };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-  const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors) });
+  const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: Object.assign({
+    "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer", "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  }, cors) });
   if (!okOrigin) return json(403, { error: "Origin not allowed" });
   if (!env.DB) return json(503, { error: "The accounts database is not set up yet." });
   try {
