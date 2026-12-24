@@ -23,6 +23,9 @@
 //            tturn    trunk rotation, right +                     ttall sitting up taller than at the start
 //            shift    sideways weight shift (share of hip width x 60)
 //            hturn    head turn, right +   hnod  head up + (from the start)   htilt  ear toward the right shoulder +
+//            hflex    standing hip: thigh swung forward +, back - (extension), from hanging straight down, 3D
+//            habd     standing hip: thigh out to that leg's side +, 3D (both from the pelvis' own directions, so they
+//                     read the same wherever the camera stands)
 //            ankle    toes up +           fout2 foot turned out +             kroll  knees rolled to the side
 //            hspeed / fspeed  how fast the hand / foot moves (for shake, tap, push and throw games)
 //            heel     heel lift, + = heel up       pumps / heelRaises  repetitions counted by the camera (sent as a tap)
@@ -122,6 +125,10 @@ const MOVES = {
   nod: { axes: { pitch: "hnod" }, deg: { 1: 25, 2: 35, 3: 45 }, cam: HEAD, sees: FACE },
   gaze: { axes: { yaw: "hturn" }, deg: { 1: 30, 2: 40, 3: 50 }, cam: HEAD, sees: FACE },
   eartilt: { axes: { roll: "htilt" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: HEAD, sees: FACE },
+  // ---- standing hip (Dec 2026, Spero Rehab): forward, out to the side and back in one rep. The provider can keep it to one
+  // direction (plan item dirs: 1 forward, 2 side, 3 back; js/games/trunk2.js). deg is the forward swing; side is 0.7 of
+  // it and back 0.45 (the hip opens less that way). First guesses, to be tuned with therapists.
+  hip3way: { axes: { pitch: "hflex", roll: "habd" }, form: ["standlean", "knee"], dirChoice: true, deg: { 1: 20, 2: 30, 3: 40 }, show: "forward swing", tau: 0.1, med: 3, cam: "Stand at a counter, holding it with your other hand, turned halfway toward the camera (about a quarter turn), far enough back that it sees you from shoulder to foot. Your exercising leg is the one nearest the camera.", sees: "your hips and your {side} leg" },
   kneerolls: { axes: { roll: "kroll" }, deg: { 1: 15, 2: 25, 3: 35 }, cam: LYING, sees: "your hips and knees" },
   // ---- ankle and foot (side view; a webcam sees the foot coarsely)
   foottilt: { axes: { pitch: "ankle" }, deg: { 1: 12, 2: 18, 3: 25 }, cam: FOOT, sees: FEET },
@@ -130,8 +137,6 @@ const MOVES = {
   anklecircles: { axes: { pitch: "ankle", roll: "fout2" }, deg: { 1: 10, 2: 14, 3: 18 }, cam: FOOT, sees: FEET },
   anklerock: { axes: { roll: "fout2" }, deg: { 1: 16, 2: 24, 3: 30 }, cam: FOOT, sees: FEET },
   gaspedal: { axes: { pitch: "ankle" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: FOOT, sees: FEET },
-  heeltoe: { axes: { pitch: "ankle" }, deg: { 1: 15, 2: 20, 3: 25 }, cam: FOOT, sees: FEET },
-  toeshold: { axes: { pitch: "ankle" }, deg: { 1: 15, 2: 20, 3: 28 }, cam: FOOT, sees: FEET },
   // ---- counted by the camera (these used to need a Done press): "pumps", "heelRaises" and "punches" count each full swing of
   // at least `deg` up and back down (the Done button still works too)
   anklepump: { axes: { pitch: "ankle", acc: "pumps" }, deg: { 1: 15, 2: 20, 3: 28 }, show: "toes up and down", cam: FOOT, sees: FEET },

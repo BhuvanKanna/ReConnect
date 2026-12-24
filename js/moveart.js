@@ -107,7 +107,7 @@ function front(p) {
     s += `<ellipse cx="${f1(AL.x - 3)}" cy="${f1(AL.y + 1)}" rx="9" ry="5" fill="${C.shoe}"/><ellipse cx="${f1(AR.x + 3)}" cy="${f1(AR.y + 1)}" rx="9" ry="5" fill="${C.shoe}" transform="rotate(${f1(-(p.lo || 0))} ${f1(AR.x)} ${f1(AR.y)})"/>`;
   } else {
     const KR = add(HR, P(4 + Math.sin((p.ko || 0) * D) * 26, 10)), KL = add(HL, P(-4, 10)), AR = P(HR.x + 5, FLOOR - 6), AL = P(HL.x - 5, FLOOR - 6);
-    s += `<rect x="${f1(H.x - 34)}" y="${f1(H.y + 12)}" width="68" height="7" rx="3" fill="${C.wood}"/>`;
+    if (!p.noSeat) s += `<rect x="${f1(H.x - 34)}" y="${f1(H.y + 12)}" width="68" height="7" rx="3" fill="${C.wood}"/>`;
     s += seg(KL, AL, 13, C.pants) + seg(KR, AR, 13, C.pants) + seg(HL, KL, 16, C.pants) + seg(HR, KR, 16, C.pants) + circ(KL, 8, C.pants) + circ(KR, 8, C.pants);
     s += `<ellipse cx="${f1(AL.x - 2)}" cy="${f1(AL.y + 2)}" rx="9" ry="5" fill="${C.shoe}"/><ellipse cx="${f1(AR.x + 2)}" cy="${f1(AR.y + 2)}" rx="9" ry="5" fill="${C.shoe}"/>`;
   }
@@ -356,11 +356,15 @@ const ART = {
   gaspedal: { v: "foot", a: { f: 110 }, b: { f: 72 }, arrow: orbit("heel", "toe", 14, true) },
   cycling: { t: ["Feet on the pedals", "Pedal round"], v: "side", a: seated({ th: 108, kn: 20 }), b: seated({ th: 108, kn: 20 }), arrow: (A) => circleArrow(add(A.pts.ankle, P(-4, -10)), 24), props: chair },
   sidelegs: { v: "front", a: standF({ rot: -90, hip: [120, 70] }), b: standF({ rot: -90, hip: [120, 70], lo: 34 }), arrow: (A, B) => arc(A.pts.foot, B.pts.foot, 16), props: () => bed(140) },
+  // Dec 2026 leg exercises. Clamshells: the seated front view turned on its side (knees bent toward you, top knee opening up)
+  clamshell: { v: "front", a: sitF({ rot: -90, noSeat: true }), b: sitF({ rot: -90, noSeat: true, ko: 55 }), arrow: (A, B) => arc(A.pts.knee, B.pts.knee, 10, false, 4), props: () => bed(116) },
+  slr: { v: "side", a: { hip: [96, 136], tr: -90, sh: 90, el: 90, fsh: 90, fel: 90, th: 90, kn: 90, ft: 180, fth: 140, fkn: 40 }, b: { hip: [96, 136], tr: -90, sh: 90, el: 90, fsh: 90, fel: 90, th: 125, kn: 125, ft: 215, fth: 140, fkn: 40 }, arrow: orbit("hip", "foot", 12), props: () => bed(150) },
+  heelslide: { v: "side", a: { hip: [96, 136], tr: -90, sh: 90, el: 90, fsh: 90, fel: 90, th: 90, kn: 90, ft: 180 }, b: { hip: [96, 136], tr: -90, sh: 90, el: 90, fsh: 90, fel: 90, th: 140, kn: 40, ft: 130 }, arrow: (A, B) => arc(add(A.pts.ankle, P(4, 10)), add(B.pts.ankle, P(0, 10)), -4, false, 0), props: () => bed(150) },
+  kneecurl: { v: "side", a: standing({  }), b: standing({ kn: -70, ft: 20 }), arrow: (A, B) => arc(add(A.pts.foot, P(-10, -10)), add(B.pts.foot, P(-6, -8)), -14, false, 0), props: () => counter(178, 46) },
+  hip3way: { t: ["Stand tall, hold on", "Forward, side, then back"], v: "side", a: standing({  }), b: standing({ th: 30, kn: 30, ft: 120 }), arrow: (A, B) => arc(add(A.pts.foot, P(-4, -14)), add(B.pts.foot, P(-2, -14)), 10, true, 0), props: () => counter(178, 46) },
   kneerolls: { v: "knees", a: { roll: -32 }, b: { roll: 32 }, arrow: orbit("base", "k", 12, true) },
   slalom: { v: "front", a: standF({ ph: "chest", shift: -14 }), b: standF({ ph: "chest", shift: 14 }), arrow: (A, B) => arc(add(A.pts.head, P(0, -24)), add(B.pts.head, P(0, -24)), -8, true, 0), props: () => counter(196, 40) },
-  heeltoe: { v: "foot", a: { f: 112 }, b: { f: 70 }, arrow: (A, B) => { const F = foot({ f: 90 }); return arc(add(F.pts.toe, P(10, -6)), add(A.pts.toe, P(10, -4)), -6, false, 0) + arc(add(F.pts.heel, P(-14, -4)), add(B.pts.heel, P(-14, -2)), 6, false, 0); } },
   chestup: { v: "side", a: seated({ ph: "chest", tr: 16, hd: 14 }), b: seated({ ph: "chest", tr: -10, hd: -6 }), arrow: orbit("hip", "head", 16), props: chair },
-  toeshold: { v: "foot", a: { f: 90 }, b: { f: 118 }, arrow: orbit("heel", "toe", 14) },
   heelraise: { v: "foot", a: { f: 90 }, b: { f: 66 }, arrow: orbit("toe", "heel", 14) },
   anklepump: { v: "foot", a: { f: 118 }, b: { f: 72 }, arrow: orbit("heel", "toe", 14, true) },
   // brain games played by moving the hand

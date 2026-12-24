@@ -216,6 +216,7 @@ const MEASURE = {
   shift: (f) => { const v = CM.weightShift(f); return v == null ? null : v * 60; },
   shrug: CM.shrugOf,
   hturn: (f) => CM.headTurn(f), hnod: (f, s, st) => fromStart(st, "hnod", CM.headPitch(f)), htilt: (f) => CM.headTilt(f),
+  hflex: CM.hipSwing, habd: CM.hipOut,
   ankle: CM.ankle, heel: CM.heelLift, fout2: CM.footOut, kroll: (f) => CM.kneeRoll(f),
   hspeed: (f, s, st) => (st.hs = st.hs || CM.speedMeter(3))(f, P(s, 15), f.t),
   fspeed: (f, s, st) => (st.fs = st.fs || CM.speedMeter(3))(f, P(s, 31), f.t),
@@ -226,8 +227,8 @@ const MEASURE = {
 };
 const COUNTS = new Set(["pumps", "heelRaises", "punches"]);
 // The landmark to circle in the camera window for each measurement (left side; right = +1). 0 = the nose.
-const RING = { elev: 11, swing: 11, aout: 11, press: 13, fout: 13, fturn: 13, push: 15, apart: 15, punch: 15, punches: 15, handX: 15, handY: 15, cup: 15, cup60: 15, rot: 15, wflex: 15, wdev: 15, hspeed: 15, wheel: 16, ankle: 27, heel: 29, pumps: 27, heelRaises: 29, fout2: 27, fspeed: 31, kroll: 25, shrug: 11 };
-const SIDED = new Set(["elev", "press", "handX", "handY", "cup", "cup60", "swing", "fout", "fturn", "push", "apart", "shrug", "punch", "punches", "aout", "rot", "wflex", "wdev", "hspeed", "ankle", "heel", "pumps", "heelRaises", "fout2", "fspeed"]);
+const RING = { elev: 11, swing: 11, aout: 11, press: 13, fout: 13, fturn: 13, push: 15, apart: 15, punch: 15, punches: 15, handX: 15, handY: 15, cup: 15, cup60: 15, rot: 15, wflex: 15, wdev: 15, hspeed: 15, wheel: 16, hflex: 23, habd: 23, ankle: 27, heel: 29, pumps: 27, heelRaises: 29, fout2: 27, fspeed: 31, kroll: 25, shrug: 11 };
+const SIDED = new Set(["elev", "press", "handX", "handY", "cup", "cup60", "swing", "fout", "fturn", "push", "apart", "shrug", "punch", "punches", "aout", "rot", "wflex", "wdev", "hspeed", "hflex", "habd", "ankle", "heel", "pumps", "heelRaises", "fout2", "fspeed"]);
 let mst = {}; // per-session state for the measurements (start readings, rest height, speed)
 function measureAll(m, f, S) {
   if (mst.ft === f.t && mst.vals) return mst.vals; // one camera frame, many game frames: measure once
@@ -375,6 +376,7 @@ function input(def) {
       v = legs[s]; joint = (hip ? 23 : 25) + (s === "l" ? 0 : 1);
       if (m.drive === "march") what = "your whole body, with both legs";
       else if (T.sess && m.read !== "spread") T.sess.arm = s === "l" ? "Left" : "Right";
+      if (m.form && f && mst.legT !== f.t) { mst.legT = f.t; mst.issue = formNow(m, f, own, S); } // once a camera frame
     }
   }
   const now = performance.now();
@@ -394,7 +396,8 @@ function input(def) {
     Object.assign(out, { pitch: 0, acc: 0 }, drive(raw, legs && legs.l, legs && legs.r, f ? (m.drive === "pedal" || m.drive === "kick" ? f.t : now / 1000) : now / 1000, S));
   }
   out.demo = false; // a real movement, not the mouse
-  lastInput = { angles: out, value: v, shown: eased.v, joint, label: m.label, what, plane, tip: plane === "3d" && m.tip ? m.tip : null, stale: v === (lastGood && lastGood.v) && now - lastGood.at > 300 };
+  const tip = m.form && mst.issue ? mst.issue.say.toLowerCase() : plane === "3d" && m.tip ? m.tip : null;
+  lastInput = { angles: out, value: v, shown: eased.v, joint, label: m.label, what, plane, tip, stale: v === (lastGood && lastGood.v) && now - lastGood.at > 300 };
   return lastInput;
 }
 // Turn the camera on from code (the setup sheet's "Start with camera").

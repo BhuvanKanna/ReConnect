@@ -175,3 +175,11 @@ test("bests sums each exercise, its first and best movement range (phone only) a
   assert.equal(b[1].bestRange, null);
   assert.deepEqual(b[1].feels, {});
 });
+
+test("a target in degrees set by the provider counts instead of the level", () => {
+  const KNEE = { exerciseId: "heelslide", reps: 10, level: 1, durationS: null, deg: 85 };
+  assert.deepEqual(plan.matchDay([KNEE], [S("heelslide", 10, 2, "a", { targetDeg: 80 })]).done, [false]);
+  assert.deepEqual(plan.matchDay([KNEE], [S("heelslide", 10, 1, "a", { targetDeg: 85 })]).done, [true]);
+  // deg 0 means the level's own target
+  assert.deepEqual(plan.matchDay([Object.assign({}, KNEE, { deg: 0, level: 2 })], [S("heelslide", 10, 1, "a", { targetDeg: 120 })]).done, [false]);
+});

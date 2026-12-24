@@ -242,3 +242,12 @@ test("the demo seed carries how sessions felt, with one that hurt for Basant", (
   assert.ok(D.sessions("p_bhuvan").every((s) => plan.FEELS.includes(s.feel)));
   assert.equal(D.sessions("p_argye").at(-1).feel, "hurt");
 });
+
+test("Dec 2026 leg merges: Toes Up Hold plans become Foot Lift, Heel-Toe Rock becomes Ankle Pumps, Clamshells stay", () => {
+  const D = data.createData(memStore(), NOW);
+  const p = plan.emptyPlan("p_x", "2026-12-21");
+  p.days[0].items = ["toeshold", "heeltoe", "clamshell", "heelslide", "slr"].map((exerciseId) => ({ exerciseId, reps: 5, level: 2, durationS: null }));
+  D.load({ patients: [{ id: "p_x", name: "Spero Patient", side: "right" }], plans: { p_x: p }, sessions: [{ at: 1, id: "toeshold", patientId: "p_x", completed: true }], providers: [] });
+  assert.deepEqual(D.plan("p_x").days[0].items.map((x) => x.exerciseId), ["foottilt", "anklepump", "clamshell", "heelslide", "slr"]);
+  assert.equal(D.sessions("p_x")[0].id, "foottilt");
+});
