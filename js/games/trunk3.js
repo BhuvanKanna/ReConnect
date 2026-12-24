@@ -165,15 +165,9 @@ const TRUNK = [
   Object.assign({ id: "slalom", name: "Ski Slalom", movement: "Standing weight shift · side to side", control: "tilt", pose: "chest", mount: "Hold the phone flat against your breastbone (or tuck it upright in a shirt pocket), screen facing out, top edge up. Hold a counter or sturdy chair with your other hand.", safety: "standing", art: ["steer", "⛷️"],
     desc: "Shift your weight left and right to ski through each gate.", source: "Wii Fit ski slalom, used in balance-training studies after stroke.",
     make: (S) => in3D(M.Steer(S, { signal: (a) => a.roll * 3, emoji: "⛷️", cue: "Ski through the gates" }), "slalom") }, reps([10, 15, 20], 10)),
-  { id: "heeltoe", name: "Heel-Toe Rock", movement: "Ankle dorsiflexion and plantarflexion", control: "tilt", pose: "foot", mount: "Lay the phone flat on top of your affected foot, screen up, top edge toward your toes, held by a sock or a band.", art: ["swingv", "🦶"],
-    desc: "Rock your foot up onto your heel, then down onto your toes.", source: "Ankle range-of-motion exercises from FitMi and Otago programs.",
-    make: (S) => in3D(M.Swing(S, { signal: (a) => a.pitch, targets: (S) => [S.amp * 0.7, -S.amp * 0.5], hold: 0.3, cues: ["Toes up", "Toes down"], labels: ["Toes up", "Toes down"], emoji: "🦶", vertical: true }), "heeltoe") },
   { id: "chestup", name: "Sit Up Tall", movement: "Upper-back extension · posture", control: "tilt", pose: "chest", mount: "Hold the phone flat against your breastbone (or tuck it upright in a shirt pocket), screen facing out, top edge up.", art: ["rise", "🧘"],
     desc: "Lift your chest and sit up tall, leaning back slightly, then relax.", source: "Thoracic extension and posture exercises from trunk training programs.",
     make: (S) => in3D(Reach(S, { signal: (a) => -a.pitch, target: (S) => S.amp * 0.5, rest: (S) => S.amp * 0.15, hold: 1.5, label: "Chest lift", title: "Lift your chest", draw: scene.rise("🧘", "Tall") }), "chestup") },
-  Object.assign({ id: "toeshold", name: "Toes Up Hold", movement: "Ankle dorsiflexion · sustained", control: "tilt", pose: "foot", mount: "Lay the phone flat on top of your affected foot, screen up, top edge toward your toes, held by a sock or a band.", art: ["hold", "🦶"],
-    desc: "Lift your toes up toward your shin and hold them there.", source: "Isometric dorsiflexion for foot drop, from post-stroke ankle programs.",
-    make: (S) => in3D(M.Hold(S, { signal: (a) => a.pitch, band: (S) => [S.amp * 0.5, S.amp * 1.2], holdS: (S) => lvl(S, { 1: 3, 2: 5, 3: 8 }), restBelow: (S) => S.amp * 0.2, emoji: "🦶", cues: { below: "Lift your toes higher", above: "A little lower", in: "Hold your toes up", rest: "Lower your foot and rest" } }), "toeshold") }, reps([3, 5, 8], 3)),
 ];
 TRUNK.forEach((d) => { defineArt(d.id, M.art(...d.art)); RC.register(Object.assign({ section: "trunk" }, d)); });
 })();

@@ -381,6 +381,13 @@ rehab exercise, assessment item or game.
 | Side-Lying Leg Lift | Hip abduction | Tilt | Side-lying hip abduction from lower-limb strengthening programs. |
 | Knee Rolls | Lower trunk rotation | Tilt | Lower trunk rotation from bed-based trunk programs after stroke. |
 | Ski Slalom | Standing weight shift · side to side | Tilt | Wii Fit ski slalom, used in balance-training studies after stroke. (standing, locked) |
-| Heel-Toe Rock | Ankle dorsiflexion and plantarflexion | Tilt | Ankle range-of-motion exercises from FitMi and Otago programs. |
 | Sit Up Tall | Upper-back extension · posture | Tilt | Thoracic extension and posture exercises from trunk training programs. |
-| Toes Up Hold | Ankle dorsiflexion · sustained | Tilt | Isometric dorsiflexion for foot drop, from post-stroke ankle programs. |
+| Clamshells | Side-lying hip abduction · knees bent | Camera | Clamshell exercise for the gluteus medius, from hip strengthening programmes (asked for by Spero Rehab, Dec 2026). |
+| Straight Leg Raise | Hip flexion · lying, knee straight | Camera | Straight leg raises from post-stroke and post-surgery lower-limb programmes. |
+| Heel Slides | Knee flexion · lying | Camera | Heel slides from knee range-of-motion programmes (knee flexion, asked for by Spero Rehab). |
+| Standing Knee Curl | Knee flexion · standing, hamstrings | Camera | Standing hamstring curls from the Otago exercise programme and post-stroke leg programmes. (standing, locked) |
+| Hip Three-Way | Standing hip flexion, abduction and extension | Camera | Standing hip three-way, from Spero Rehab's list and Otago-style hip strengthening. (standing, locked) |
+
+Merged in Dec 2026: Toes Up Hold into Foot Lift (which now holds longer at Medium and Hard), and Heel-Toe Rock into
+Ankle Pumps (the same toes up, toes down movement). Saved plans and sessions that name them are switched over
+(`REPLACED` in `js/data.js`).

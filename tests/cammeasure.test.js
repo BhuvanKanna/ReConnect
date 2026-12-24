@@ -291,3 +291,40 @@ test("form checks: a problem counts once it lasts half a second, and is counted 
   for (let i = 0; i <= 12; i++) { const g = frame(good); g.t = i * 0.05; n = M.formIssue(g, "r", st3, ["elbow", "forward", "lean"]); }
   assert.equal(n, null);
 });
+
+// ---- legs (Dec 2026): Spero Rehab's leg list
+// Swing the right thigh (hip 24) to `flex` degrees forward (- = back) and `abd` degrees out to the right side.
+function rightLeg(W, flex, abd = 0) {
+  const h = W[24], Lt = 0.42, Ls = 0.42;
+  const d = [-Math.sin(abd * R), Math.cos(flex * R) * Math.cos(abd * R), -Math.sin(flex * R) * Math.cos(abd * R)];
+  set(W, 26, h.x + d[0] * Lt, h.y + d[1] * Lt, h.z + d[2] * Lt);
+  set(W, 28, h.x + d[0] * (Lt + Ls), h.y + d[1] * (Lt + Ls), h.z + d[2] * (Lt + Ls));
+}
+test("thigh direction: forward kick +, back kick -, out to the side + for either leg, from any camera angle", () => {
+  near(M.hipSwing(frame(person()), "r"), 0); near(M.hipOut(frame(person()), "r"), 0);
+  for (const [fl, ab] of [[30, 0], [-15, 0], [0, 20], [20, 15]]) {
+    const W = person(); rightLeg(W, fl, ab); const f = frame(W);
+    near(M.hipSwing(f, "r"), fl, 3); near(M.hipOut(f, "r"), ab, 3);
+  }
+  // the left leg out to its own side (the picture's right) is + too
+  const W = person(); set(W, 25, 0.1 + 0.42 * Math.sin(20 * R), 0.42 * Math.cos(20 * R), 0); near(M.hipOut(frame(W), "l"), 20, 3);
+  // turned 90 degrees to the camera: the same kick reads the same
+  const T = person(); rightLeg(T, 30);
+  const turn = T.map((p) => ({ x: -p.z, y: p.y, z: p.x, v: p.v })); near(M.hipSwing(frame(turn), "r"), 30, 3);
+});
+test("knee bend and hip bend: straight leg 0, a bent knee reads its bend", () => {
+  const W = person(); const s = W[26]; set(W, 28, s.x, s.y + 0.42 * Math.cos(60 * R), s.z + 0.42 * Math.sin(60 * R));
+  near(M.knee(frame(W), "r", "3d"), 60, 3); near(M.knee(frame(person()), "r", "3d"), 0, 3);
+  near(M.hipBend(frame(person()), "r"), 0, 3);
+  const K = person(); rightLeg(K, 0); set(K, 26, -0.1 - 0.42 * Math.sin(40 * R), 0.42 * Math.cos(40 * R), 0); near(M.hipBend(frame(K), "r"), 40, 3);
+});
+test("pelvis roll: 0 while the hips stay stacked, the turn in degrees once they roll back", () => {
+  // lying on the left side, facing the camera: the right hip is on top
+  const lying = (deg) => { const W = person(), c = 0.1 * Math.cos(deg * R), n = 0.1 * Math.sin(deg * R); set(W, 23, 0, c, -n); set(W, 24, 0, -c, n); return W; };
+  const st = {}; for (let i = 0; i < 12; i++) M.pelvisRoll(frame(lying(0)), st);
+  near(M.pelvisRoll(frame(lying(0)), st), 0, 1); near(M.pelvisRoll(frame(lying(30)), st), 30, 3);
+});
+test("feet apart: as a share of the hip width", () => {
+  near(M.feetApart(frame(person())), 1, 0.05);
+  const W = person(); set(W, 27, -0.1, 0.84, 0); near(M.feetApart(frame(W)), 0, 0.05);
+});

@@ -58,11 +58,12 @@ With `MEND_API_URL` empty, everything stays in one browser:
   (patients people added themselves stay). The sample data remains in `js/data.js` (`resetDemo()`) for the tests.
 
 - **Provider:** pick a patient (or add one), set a start date, and build the 30-day plan: choose a day, add
-  exercises with their level and reps or time. The exercise picker is grouped by **body part** (Shoulder, Elbow,
+  exercises with their level and reps or time. For exercises measured in degrees, **Target** sets the goal itself in
+  steps of 5 (between or past the three levels); Hip Three-Way can be kept to one direction. The exercise picker is grouped by **body part** (Shoulder, Elbow,
   Forearm, Wrist, Hand & fingers, Neck, Trunk & core, Hip, Knee, Ankle & foot, Standing & balance, then the
   thinking skills), and each exercise leads with its medical name ("Shoulder flexion · arm raise") with the
   game's name second (`js/bodyparts.js`); mark rest days, and **Copy week 1 to all weeks**. Standing
-  exercises (17 of them, such as Sit to Stand, Balance Hold, Standing Weight Shift, Mini Squats and Cone Reach) stay
+  exercises (7 of them: Sit to Stand, Balance Hold, Standing Weight Shift, Mini Squats, Ski Slalom, Standing Knee Curl and Hip Three-Way) stay
   locked until you turn them on for that patient. The **Progress** tab
   shows days done, extra sessions, a 30-day adherence strip and every session tagged Assigned, Extra or Before plan,
   with **Export CSV** and **Print report**.
@@ -98,14 +99,14 @@ plans, sessions tagged with `patientId` and `assigned`) is built so that move do
 No phone? Tick **Use the mouse instead of a phone** in the same panel: the pointer stands in for the tilt of the
 hand, holding the mouse button stands in for a push, and touch exercises work with the mouse or a touchscreen.
 
-## The 134 exercises
+## The 137 exercises
 
 | Section | Exercises |
 | --- | --- |
 | Arm & shoulder (24) | Lantern Lift, Side Raise, Reach Targets, Cup to Mouth, Push Away, Trace It, Swing the Gate, Paint the Fence, Follow the Moon, Stir the Pot, Pendulum Swing, Fruit Catch, Quick Reach, Reach and Turn, Draw the Sword, Bowling, Press Down, Aim the Spotlight, Tennis Swing, Airplane Arms, Thumbs-Up Raise (scaption); camera-counted Shoulder Shrugs, Shoulder Blade Squeeze, Reach Punches |
 | Wrist & forearm (16) | Pour the Tea, Combination Lock, Tilt Maze, Wrist Bend, Wrist Wiper, Steady Cup, Turn the Key, Raise the Drawbridge, Steering Wheel, Wrist Circles, Water the Plants, Open the Jar, Scoop and Hold, Fill to the Line, Spoon the Soup, Sail the Boat |
 | Hand & fingers (24) | Finger Tap, Finger Rhythm, Dial a Number, Pinch & Place, Whack-a-Mole, Piano Scales, Drum Roll, Tap the Beat, Number Hunt, Type the Word, Count the Taps, Peg Board, Shake the Bottle; counted by webcam hand tracking: Grip & Release, Fingertip Pinch, Key Pinch, Tripod Pinch; follow-along Putty Squeeze, Finger Curls, Thumb Touches, Clothespins, Coins, Buttons, Knife & Fork |
-| Trunk & legs (38) | Lean & Shift, Trunk Twist, Sit to Stand, Balance Hold, Seated March, Reach to the Floor, Side Reach, Forward and Back, Trunk Circles, Knee Straighten, Knees Apart, Foot Lift, Ankle Trace, Toe Taps, Bridges, Standing Weight Shift, Mini Squats, Lean Forward and Hold, Reach Across, Head Turns, Yes Nods, Gaze Stabilization, Ear to Shoulder, Side Bend Hold, Knee Lift Hold, Penalty Kick, Ankle Circles, Ankle In and Out, Gas Pedal, Seated Cycling, Side-Lying Leg Lift, Knee Rolls, Ski Slalom, Heel-Toe Rock, Sit Up Tall, Toes Up Hold, Heel Raises, Ankle Pumps (these two counted by the camera; Done still works) |
+| Trunk & legs (41) | Lean & Shift, Trunk Twist, Sit to Stand, Balance Hold, Seated March, Reach to the Floor, Side Reach, Forward and Back, Trunk Circles, Knee Straighten, Knees Apart, Foot Lift, Ankle Trace, Toe Taps, Bridges, Standing Weight Shift, Mini Squats, Lean Forward and Hold, Reach Across, Head Turns, Yes Nods, Gaze Stabilization, Ear to Shoulder, Side Bend Hold, Knee Lift Hold, Penalty Kick, Ankle Circles, Ankle In and Out, Gas Pedal, Seated Cycling, Side-Lying Leg Lift, Knee Rolls, Ski Slalom, Sit Up Tall, Clamshells, Straight Leg Raise, Heel Slides, Standing Knee Curl, Hip Three-Way (all camera only), Heel Raises, Ankle Pumps (these two counted by the camera; Done still works) |
 | Therapy sessions (2) | Mirror Therapy, Mental Practice |
 | Visual scanning (5) | Cancel It, Look Left Search, Find the Middle; eye movements: Quick Looks (saccades), Follow the Dot (smooth pursuit) |
 | Attention (5) | Quick Catch, Go / No-Go, Night Watch, Two at Once, Trail Connect |
@@ -221,8 +222,9 @@ The whole app is static files, which is why it can run on GitHub Pages.
       lanterns and constellations light up), Side Bend Hold (heel the sailboat over), Knee Lift Hold (a hot-air
       balloon), Penalty Kick, Ankle Circles (the potter's wheel), Ankle In and Out (rock the cradle), Gas Pedal
       (match the speed on the sign), Seated Cycling, Side-Lying Leg Lift (raise the toll gate for the cars), Knee
-      Rolls (paint a rainbow), Ski Slalom, Heel-Toe Rock (a playground seesaw), Sit Up Tall (a sunflower stands
-      up to the sun) and Toes Up Hold (reel in a fish).
+      Rolls (paint a rainbow), Ski Slalom and Sit Up Tall (a sunflower stands up to the sun). The leg exercises
+      added in Dec 2026 borrow a scene: Clamshells the butterfly, Straight Leg Raise the toll gate, Heel Slides the
+      frog and Standing Knee Curl the farm gate. Hip Three-Way shows its three steps as cards (no 3D scene yet).
     - **Hand and brain:** Shake the Bottle (a snow globe; each shake builds the village inside), Grip & Release
       (squeeze lemons), Fingertip Pinch (pick blueberries), Key Pinch (turn the key of a chest), Tripod Pinch (pick up
       a pencil with three fingertips), Memory Moves (four bell flowers round a frog ring in order; repeat the pattern)

@@ -14,10 +14,13 @@
   const MAX_SESSIONS = 2000;
   const NAMES = { lift: "Lantern Lift", pour: "Pour the Tea", lock: "Combination Lock", maze: "Tilt Maze", sort: "Sort It", simon: "Memory Moves",
     pairs: "Card Pairs", wiper: "Wrist Wiper", trail: "Trail Connect", cancel: "Cancel It", reach: "Reach Targets" };
-  // Pen Grip Drawing went in December 2026: holding a pencil is practised as Tripod Pinch.
+  // Pen Grip Drawing went in December 2026: holding a pencil is practised as Tripod Pinch. Also in December, with the
+  // camera leg exercises: Toes Up Hold is now Foot Lift (which holds longer at the higher levels) and Heel-Toe Rock is Ankle
+  // Pumps (the same toes up, toes down). Clamshells, Heel Slides and Straight Leg Raise came back as camera exercises of
+  // their own, so they are no longer switched to Side-Lying Leg Lift and Knee Straighten.
   // Exercises removed in October 2026 because they repeated another's phone movement, and the one kept.
   const REPLACED = {
-    pengrip: "tripod",
+    pengrip: "tripod", toeshold: "foottilt", heeltoe: "anklepump",
     shelf: "lift", comb: "lift", curl: "lift", zipper: "lift", bowl: "lift", wandlift: "lift", ladder: "lift",
     lever: "pressdown", torch: "drawbridge", wallslide: "drawbridge", griphold: "drawbridge", curtains: "gate",
     slide: "gate", cointurn: "key", doorknob: "key", pancake: "key", nose: "wristbend", hitchhike: "wristbend",
@@ -34,7 +37,7 @@
     turnaround: "crossreach", pelvictilt: "rock", lookback: "twist", header: "slalom", followsway: "slalom",
     hipcircles: "trunkcircle", conereach: "lean", onelegstand: "balance", tandem: "balance",
     marchstand: "march", stepups: "march", sidesteps: "march", backsteps: "march", wallsit: "kneelift",
-    bridgehold: "kneelift", clamshell: "sidelegs", heelslide: "kneeext", slr: "kneeext",
+    bridgehold: "kneelift",
   };
   const OLD_DEMO = { p_ruth: { name: "Ruth A.", to: "p_bhuvan", rename: "Bhuvan K." }, p_james: { name: "James O.", to: "p_argye", rename: "Basant K." }, p_mei: { name: "Mei L.", to: null } };
   const item = (exerciseId, reps = 10, level = 2) => ({ exerciseId, reps, level, durationS: null });
