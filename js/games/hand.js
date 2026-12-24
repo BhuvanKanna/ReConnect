@@ -53,14 +53,22 @@ function FingerRhythm(S) {
   };
   G.pointer = (e) => { if (e.type !== "down") return; const i = rects.findIndex((r) => inRect(e.x, e.y, r)); if (i >= 0) press(i); };
   G.pad = (e) => press(Number(e.key) - 1);
-  G.key = (k) => { if (/^[1-4]$/.test(k)) press(Number(k) - 1); };
+  // On a computer keyboard the lanes are also the home-row keys of the trained hand (A S D F for the left, J K L ; for
+  // the right), so the game practises the fingers' places for typing (Spero Rehab's therapists, Dec 2026). Both rows work.
+  const ROWS = ["asdf", "jkl;"], row = S.side === "left" ? ROWS[0] : ROWS[1], names = S.side === "left" ? FINGERS.slice().reverse() : FINGERS;
+  G.key = (k) => {
+    if (/^[1-4]$/.test(k)) return press(Number(k) - 1);
+    const c = String(k).toLowerCase(), i = ROWS[0].indexOf(c) >= 0 ? ROWS[0].indexOf(c) : ROWS[1].indexOf(c);
+    if (i >= 0) press(i);
+  };
+  G.typing = true; // input.js passes letter keys on
   G.padLabels = () => ["1", "2", "3", "4"];
-  G.status = () => ({ title: "Tap when a note reaches the line", text: streak > 2 ? `${streak} in a row` : "Match the lane of each note." });
+  G.status = () => ({ title: "Tap when a note reaches the line", text: streak > 2 ? `${streak} in a row` : `Match the lane of each note. On a keyboard: ${row.toUpperCase().split("").join(" ")}.` });
   G.stats = () => { const hits = notes.filter((x) => x.hit).length; return [["Notes hit", `${hits} / ${total}`], ["Hit rate", `${Math.round((hits / total) * 100)}%`], ["Longest streak", String(best)]]; };
   G.debug = () => ({ t, notes, rects, win });
   G.draw = function (g, W, H) {
     bg(g, W, H); rects = laneRects(W, H, 4, top); hitY = H - 90;
-    rects.forEach((r, i) => { rr(g, r.x, r.y, r.w, r.h, 18); g.fillStyle = alpha(T.ink, 0.05); g.fill(); txt(g, FINGERS[i], r.x + r.w / 2, r.y + r.h - 18, 14, T.muted, { font: T.body, weight: 400 }); });
+    rects.forEach((r, i) => { rr(g, r.x, r.y, r.w, r.h, 18); g.fillStyle = alpha(T.ink, 0.05); g.fill(); txt(g, names[i], r.x + r.w / 2, r.y + r.h - 18, 14, T.muted, { font: T.body, weight: 400 }); txt(g, row[i].toUpperCase(), r.x + r.w / 2, r.y + r.h - 40, 18, T.ink, { font: T.mono, weight: 600 }); });
     g.fillStyle = alpha(T.go, 0.3); g.fillRect(rects[0].x, hitY - 4, rects[3].x + rects[3].w - rects[0].x, 8);
     for (const x of notes) {
       if (x.hit === true) continue;

@@ -50,7 +50,7 @@ window.addEventListener("pointerup", (e) => routePointer("up", e));
 
 window.addEventListener("keydown", (e) => {
   if ($("vPlay").hidden) return;
-  if (playing() && Game.inst.key && !e.repeat && (e.key === " " || e.key === "Enter" || /^[0-9]$/.test(e.key))) {
+  if (playing() && Game.inst.key && !e.repeat && (e.key === " " || e.key === "Enter" || /^[0-9]$/.test(e.key) || (Game.inst.typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z;]$/i.test(e.key)))) {
     Game.inst.key(e.key); e.preventDefault(); return;
   }
 });

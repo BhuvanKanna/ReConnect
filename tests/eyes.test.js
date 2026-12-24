@@ -172,3 +172,22 @@ test("Lost face: the exercise waits, then carries on without the camera", async 
   assert.ok(G.done, "finishes without the camera");
   assert.match(Object.fromEntries(G.stats())["Eye tracking"], /^Stopped partway/);
 });
+
+test("Quick Looks finds the missed area and sends more targets there", async () => {
+  const { defs } = load(), G = defs.saccades.make({ reps: 30, level: 2 });
+  G.draw(ctx, W, H, {}, 0); G.key("2"); await flush(); // no camera
+  const seen = [];
+  for (let i = 0; i < 30 * 200 && !G.done; i++) {
+    step(G, null); const d = G.debug();
+    if (d.phase === "ask") {
+      const lowerRight = d.target.x > W / 2 + 50 && d.target.y > 150 + (H - 200) / 2 + 30;
+      seen.push(lowerRight);
+      G.key(String((d.opts.indexOf(d.letter) + (lowerRight ? 1 : 0)) % 3 + 1)); // misses everything at the lower right
+    }
+  }
+  assert.ok(G.done);
+  const later = seen.slice(8), share = later.filter(Boolean).length / later.length;
+  assert.ok(share > 0.3, `lower right after the map: ${share}`);
+  assert.match(Object.fromEntries(G.stats())["Missed most"], /^lower right/);
+  assert.ok(G.eyeSummary().field.dr.missed >= 3);
+});

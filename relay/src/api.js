@@ -294,8 +294,10 @@ async function route(request, env, path, url) {
   if ((m = /^\/api\/patients\/([\w-]+)$/.exec(path)) && method === "PUT") {
     await needFacility(env, me, m[1]);
     const enabled = body.enabled && typeof body.enabled === "object" ? Object.fromEntries(Object.entries(body.enabled).filter(([k]) => /^[\w-]{1,40}$/.test(k)).map(([k, v]) => [k, !!v])) : null;
-    if (!enabled) throw bad("enabled must be an object");
-    await env.DB.prepare("UPDATE patients SET enabled = ? WHERE id = ?").bind(JSON.stringify(enabled), m[1]).run();
+    if (body.side !== undefined && body.side !== "left" && body.side !== "right") throw bad("side must be left or right");
+    if (!enabled && body.side === undefined) throw bad("enabled must be an object");
+    if (enabled) await env.DB.prepare("UPDATE patients SET enabled = ? WHERE id = ?").bind(JSON.stringify(enabled), m[1]).run();
+    if (body.side !== undefined) await env.DB.prepare("UPDATE patients SET side = ? WHERE id = ?").bind(body.side, m[1]).run();
     return { ok: true };
   }
   if ((m = /^\/api\/patients\/([\w-]+)\/password$/.exec(path)) && method === "POST") {

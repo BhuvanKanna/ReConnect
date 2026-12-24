@@ -105,6 +105,15 @@ function levelOpts(d, p, it, opt) {
   return extra + opt(vals, it.deg != null ? null : it.level, (v) => `${LEVELS[v] || v} (${d.levelDeg[v]}${unit})`);
 }
 
+// Form checks the camera makes for this exercise (`form` in js/cammoves.js), and what the provider can relax for this
+// patient: a little shoulder hike, or the elbow bent instead of straight.
+function formOptions(it, opt) {
+  const m = RC.CamMoves && RC.CamMoves.MOVES[it.exerciseId];
+  if (!m || !m.form) return "";
+  const cur = (k) => (it[k] === 1 ? 1 : 0);
+  return `${m.form.includes("hike") ? `<label>Shoulder hike <select name="allowHike">${opt([0, 1], cur("allowHike"), (v) => (v ? "Allow a little" : "Remind them"))}</select></label>` : ""}${
+    m.elbowChoice ? `<label>Elbow <select name="elbow">${opt([0, 1], cur("elbow"), (v) => (v ? "Bent" : "Straight"))}</select></label>` : ""}`;
+}
 function itemRow(it, i) {
   const d = RC.exercise(it.exerciseId) || { name: it.exerciseId, params: {} }, p = d.params || {};
   const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${fmt(v)}</option>`).join("");
@@ -113,6 +122,7 @@ function itemRow(it, i) {
     <label>Level <select name="level">${levelOpts(d, p, it, opt)}</select></label>
     ${p.reps ? `<label>Reps <select name="reps">${opt(p.reps, it.reps, String)}</select></label>` : ""}
     ${p.durationS ? `<label>Time <select name="durationS">${opt(p.durationS, it.durationS, RC.fmtTime)}</select></label>` : ""}
+    ${formOptions(it, opt)}
     <button class="iconbtn remove" aria-label="Remove ${esc(d.name)}">×</button></li>`;
 }
 
@@ -163,7 +173,7 @@ function render() {
   $("vProvider").innerHTML = `<div class="pv">
     ${renderSidebar()}
     <div class="pv-main">${pt ? `
-      <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted">${esc(pt.side === "left" ? "Left" : "Right")} side affected${cloud() && pt.username ? ` · username <b class="pv-user">${esc(pt.username)}</b> · <button class="linkbtn" id="pvPwOpen" type="button">Set a new password</button>` : ""}</p>
+      <div class="pv-head"><div><h1>${esc(pt.name)}</h1><p class="muted"><span class="pv-sidepick">Affected side <span class="seg" role="group" aria-label="Affected side"><button type="button" id="pvSide-right" aria-pressed="${pt.side !== "left"}">Right</button><button type="button" id="pvSide-left" aria-pressed="${pt.side === "left"}">Left</button></span></span>${cloud() && pt.username ? ` · username <b class="pv-user">${esc(pt.username)}</b> · <button class="linkbtn" id="pvPwOpen" type="button">Set a new password</button>` : ""}</p>
         ${cloud() && UI.pw ? `<form class="pv-pw" id="pvPwForm"><label for="pvPw">New password for ${esc(pt.name)}</label><input id="pvPw" type="text" autocomplete="off" minlength="8" required>
           <button class="btn" type="submit">Save</button><button class="btn alt" type="button" id="pvPwCancel">Cancel</button>
           <span class="pv-msg" id="pvPwMsg" role="status"></span></form>` : ""}</div>
@@ -235,6 +245,8 @@ function addItem(id) {
 
 const pv = $("vProvider");
 pv.addEventListener("click", (e) => {
+  const sideBtn = e.target.closest("[id^=pvSide-]");
+  if (sideBtn) { const p = current(), side = sideBtn.id.slice(7) === "left" ? "left" : "right"; if (p && p.side !== side) { db().savePatient(Object.assign({}, p, { side })); render(); } return; }
   const t = e.target;
   const pt = t.closest(".pt[data-id]");
   if (pt) { UI.patientId = pt.dataset.id; UI.day = 0; UI.safety = null; UI.pw = false; UI.msg = ""; render(); return; }

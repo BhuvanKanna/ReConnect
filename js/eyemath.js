@@ -185,7 +185,33 @@ function pursuit(samples, opts = {}) {
   return { onTarget, rawOnTarget, lag, gain, jumpsPerS: secs > 0 ? jumps / secs : 0, offset: Math.hypot(ox, oy) };
 }
 
-const api = { EYES, features, isBlink, fit, predict, calibrate, OneEuro, median, saccade, pursuit };
+// ---- visual field map for Quick Looks (asked for by Spero Rehab's therapists, Dec 2026, for neglect and field cuts):
+// the first targets go once to each of eight areas around the cross to find where the patient misses, then most of
+// the rest go to the missed areas. `prior`: the same counts from the patient's last session, given half the weight.
+const REGIONS = [
+  { id: "ul", name: "upper left", x: -1, y: -1 }, { id: "u", name: "top", x: 0, y: -1 }, { id: "ur", name: "upper right", x: 1, y: -1 },
+  { id: "l", name: "left", x: -1, y: 0 }, { id: "r", name: "right", x: 1, y: 0 },
+  { id: "dl", name: "lower left", x: -1, y: 1 }, { id: "d", name: "bottom", x: 0, y: 1 }, { id: "dr", name: "lower right", x: 1, y: 1 },
+];
+function fieldNew() { const f = {}; for (const r of REGIONS) f[r.id] = { shown: 0, missed: 0 }; return f; }
+// Areas missed often enough to work on, worst first: at least one miss, and a third or more of the looks there missed.
+function fieldWeak(field, prior) {
+  const rate = (id) => {
+    const a = field[id] || { shown: 0, missed: 0 }, b = (prior && prior[id]) || { shown: 0, missed: 0 };
+    const shown = a.shown + b.shown * 0.5, missed = a.missed + b.missed * 0.5;
+    return missed >= 0.5 && shown > 0 ? missed / shown : 0;
+  };
+  return REGIONS.map((r) => [r.id, rate(r.id)]).filter(([, v]) => v >= 1 / 3).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+}
+// The area for target number k: `order` (every area once, shuffled) first, then 7 in 10 to the two weakest areas.
+function fieldPick(field, k, order, prior, rnd = Math.random) {
+  if (k < order.length) return order[k];
+  const weak = fieldWeak(field, prior);
+  if (!weak.length || rnd() >= 0.7) return order[k % order.length];
+  return weak[Math.floor(rnd() * Math.min(2, weak.length))];
+}
+
+const api = { EYES, features, isBlink, fit, predict, calibrate, OneEuro, median, saccade, pursuit, REGIONS, fieldNew, fieldWeak, fieldPick };
 if (typeof module === "object" && module.exports) module.exports = api;
 else root.RC.EyeMath = api;
 })(typeof window !== "undefined" ? window : globalThis);

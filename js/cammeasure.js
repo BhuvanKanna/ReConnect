@@ -306,6 +306,57 @@ function shrugOf(f, s, st) {
   return rise[0] - Math.max(0, rise[1] - rise[0]);
 }
 
+// ---- form checks (asked for by Spero Rehab's therapists, Dec 2026): the ways a patient makes a movement easier without
+// the joint being trained doing it. Shoulder flexion gets "cheated" by hiking the shoulder, leaning, bending the elbow
+// or swinging the arm out to the side; a shoulder rotation by letting the elbow leave the side.
+// Which way the upper arm points around the body, from above: 0 = straight in front (flexion), 90 = straight out to
+// that arm's side (abduction). From the 3D estimate, measured against the shoulder line, so it doesn't matter where
+// the camera is. null while the arm hangs or points straight up (no direction to speak of).
+function armPlane(f, s) {
+  const W = f.world, sh = pick(s, L.SH_L), el = pick(s, L.EL_L);
+  if (!W || !all(W, 11, 12, sh, el)) return null;
+  const left = norm(sub(W[11], W[12])); if (!left) return null;
+  const up0 = all(W, 23, 24) ? norm(sub(mid(W[11], W[12]), mid(W[23], W[24]))) : [0, -1, 0];
+  const up = up0 && norm(up0.map((x, i) => x - dot(up0, left) * left[i])); if (!up) return null;
+  const fwd = cross(left, up), a = sub(W[el], W[sh]);
+  const out = dot(a, left) * (s === "l" ? 1 : -1), ahead = dot(a, fwd);
+  if (Math.hypot(out, ahead) < 0.35 * norm3(a)) return null;
+  return Math.atan2(out, ahead) * D;
+}
+// Side lean: from the picture when facing the camera, else the 3D estimate.
+const trunkLateral = (f) => (sideOn(f) ? (f.angles ? f.angles.trunk_lateral : null) : trunkSide(f));
+// Each check: what is measured, when it counts as a problem, and what the patient is told. The limits are first guesses,
+// to be tuned with therapists (a raised arm lifts the shoulder point a little by itself, so `hike` allows some).
+const FORM = {
+  hike: { say: "Keep your shoulder down", short: "Shoulder hike", read: (f, s, st) => shrugOf(f, s, (st.hk = st.hk || {})), bad: (v) => v > 12 },
+  lean: { say: "Sit up straight, don't lean", short: "Leaning", read: (f, s, st) => {
+    const a = trunkForward(f), b = trunkLateral(f); if (a == null || b == null) return null;
+    const q = (st.lq = st.lq || []);
+    if (q.length < 15) { q.push([a, b]); const m = (i) => q.map((x) => x[i]).sort((x, y) => x - y)[q.length >> 1]; st.l0 = [m(0), m(1)]; return 0; }
+    return Math.max(Math.abs(a - st.l0[0]), Math.abs(b - st.l0[1]));
+  }, bad: (v) => v > 12 },
+  elbow: { say: "Keep your elbow straight", short: "Elbow bent", read: (f, s, st) => elbow(f, s, st.plane), bad: (v) => v > 30 },
+  forward: { say: "Lift it in front of you, not out to the side", short: "Out to the side", read: (f, s, st) => {
+    const e = elevation(f, s, "3d"); return e == null || e < 45 ? 0 : armPlane(f, s);
+  }, bad: (v) => v > 40 },
+  tucked: { say: "Keep your elbow at your side", short: "Elbow left the side", read: (f, s) => elevation(f, s, "3d"), bad: (v) => v > 35 },
+};
+// The first problem that has lasted half a second, or null. `checks`: keys of FORM. `st`: one per session; it also
+// keeps how many times each problem came up (st.times) for the session's record.
+function formIssue(f, s, st, checks) {
+  const t = f.t || 0, dt = st.ft == null ? 0 : clamp(t - st.ft, 0, 0.5); st.ft = t;
+  const held = (st.held = st.held || {}), times = (st.times = st.times || {});
+  let found = null;
+  for (const k of checks) {
+    const c = FORM[k], v = c && c.read(f, s, st);
+    if (v == null || !c.bad(v)) { held[k] = 0; continue; }
+    const was = held[k] || 0; held[k] = was + dt;
+    if (was < 0.5 && held[k] >= 0.5) times[k] = (times[k] || 0) + 1;
+    if (!found && held[k] >= 0.5) found = { key: k, say: c.say };
+  }
+  return found;
+}
+
 // ---- legs and feet
 // Ankle: + = toes up (dorsiflexion), - = toes pointed down. Angle between the shin and the foot, minus a right angle.
 // In the picture when side-on (best), else 3D.
@@ -367,7 +418,7 @@ function swingCounter(size) {
   };
 }
 
-const CamMeasure = { sideOn, elevation, elbow, hand, mouthAt, handToMouth, armSwing, forearmOut, forearmTurn, pushReach, fistsApart, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, shrugOf, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
+const CamMeasure = { sideOn, elevation, elbow, hand, mouthAt, handToMouth, armSwing, forearmOut, forearmTurn, pushReach, fistsApart, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, shrugOf, armPlane, formIssue, FORM, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
 if (typeof module === "object" && module.exports) module.exports = CamMeasure;
 else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
 })(typeof window !== "undefined" ? window : globalThis);
