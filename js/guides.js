@@ -267,8 +267,8 @@ G.tap = { unit: "",
   tip: "Keep your wrist down. Tap with your finger." };
 G.rhythm = { unit: "note",
   goal: "Play the music! Tap each note when it reaches the green line.",
-  ready: "Put one finger over each lane.",
-  steps: ["<b>Watch the notes</b> fall down.", "A note reaches the <b>green line</b>.", "<b>Tap its lane</b> right then.", "Use the finger over that lane.", "Get ready for the next note."],
+  ready: "Put one finger over each lane. On a computer keyboard, rest your fingers on the keys shown in the lanes (A S D F for your left hand, J K L ; for your right), like for typing.",
+  steps: ["<b>Watch the notes</b> fall down.", "A note reaches the <b>green line</b>.", "<b>Tap its lane</b> right then, or press its key.", "Use the finger over that lane.", "Get ready for the next note."],
   rep: "Each note, hit or missed.",
   tip: "Watch the green line, not the top." };
 G.dial = { unit: "number",
