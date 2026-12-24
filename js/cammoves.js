@@ -10,9 +10,10 @@
 //            push     hand in front of the shoulder, share of the arm's length x 100 (straight arm = 100)
 //            swing    hanging arm swinging sideways, degrees      fout  forearm swinging out, elbow at the side
 //            aout     whole arm sweeping out to the side          rot   forearm rotation: thumb up 0, palm down +
-//            trot     forearm rotation from the thumb (thumbs-up = 0, palm down +), hand tracker only (handOnly: no
-//                     body model; see js/handmeasure.js thumbRot). Zero is where the thumb points at the start
-//            tlean    the same turn as the patient sees it: thumb leaning to their right + (either hand). For games
+//            trot     forearm rotation from the line across the knuckles (thumbs-up fist = 0, palm down +), hand tracker
+//                     only (handOnly: no body model; see js/handmeasure.js knuckleRot; the thumb isn't needed, so a
+//                     tucked-in or hidden thumb doesn't matter). Zero is where the knuckles point at the start
+//            tlean    the same turn as the patient sees it: leaning to their right + (either hand). For games
 //                     where something on the screen tips or steers the way the hand does
 //            wave     raised hand tipping side to side at the wrist, right +, hand tracker only
 //            circX/Y  hand pointing at the camera: knuckles right + / up + of where they started, hand tracker only
@@ -46,8 +47,8 @@ const FRONT_ARM = "Face the camera, far enough back that it sees your head, both
 const SIDE_ARM = "Turn sideways to the camera with your exercising arm nearest it. It needs to see your shoulder, elbow and hand.";
 const TABLE_SIDE = "Sit at a table, side-on to the camera, with your exercising arm nearest it. Rest your forearm on the table, hand past the edge, in clear view.";
 const TABLE_FRONT = "Sit at a table facing the camera. Rest your forearm on the table with your hand in clear view.";
-const THUMB = "Sit at a table facing the camera, about an arm's length away. Rest your {side} forearm on the table, hand in a loose fist with your thumb pointing up, in clear view. Keep your other hand out of view.";
-const THUMB_SEES = "your {side} hand, thumb up";
+const THUMB = "Sit at a table facing the camera, about an arm's length away. Rest your {side} forearm on the table, hand in a loose fist with your knuckles in clear view (your thumb can rest wherever is comfortable). Keep your other hand out of view.";
+const THUMB_SEES = "your {side} knuckles";
 const TRUNK = "Sit facing the camera, far enough back that it sees you from your head to your hips.";
 const TRUNK_SIDE = "Sit side-on to the camera, far enough back that it sees you from your head to your hips.";
 const HEAD = "Sit facing the camera, close enough that it sees your face and both shoulders clearly.";
@@ -86,7 +87,7 @@ const MOVES = {
   lock: { axes: { roll: "tlean" }, deg: { 1: 25, 2: 35, 3: 45 }, handOnly: true, name: "Forearm turn", cam: THUMB, sees: THUMB_SEES },
   maze: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
   wristbend: { axes: { pitch: "wflex" }, deg: { 1: 15, 2: 25, 3: 40 }, show: "wrist lift", tau: 0.18, med: 5, quiet: 1.5, cam: TABLE_SIDE, sees: HANDS },
-  wiper: { axes: { yaw: "wave" }, deg: { 1: 8, 2: 12, 3: 18 }, handOnly: true, name: "Side tip", show: "to each side", tau: 0.1, med: 3, quiet: 0.7, cam: "Sit at a table facing the camera, about an arm's length away. Rest your elbow on the table and hold your {side} hand up, fingers pointing up, palm toward the camera. Keep your other hand out of view.", sees: "your {side} hand, held up" },
+  wiper: { axes: { yaw: "wave" }, deg: { 1: 8, 2: 12, 3: 18 }, handOnly: true, name: "Side tip", show: "to each side", tau: 0.1, med: 3, quiet: 0.7, cam: "Sit at a table facing the camera, about an arm's length away. Rest your elbow on the table and hold your {side} hand up, palm toward the camera (fingers up, or a loose fist if they don't open: it follows your knuckles, not your fingertips). Keep your other hand out of view.", sees: "your {side} hand, held up" },
   steady: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: HANDS },
   key: { axes: { roll: "trot" }, deg: { 1: 25, 2: 35, 3: 50 }, handOnly: true, name: "Forearm turn", cam: THUMB, sees: THUMB_SEES },
   drawbridge: { axes: { pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TABLE_SIDE, sees: HANDS },

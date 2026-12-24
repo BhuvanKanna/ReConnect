@@ -66,6 +66,24 @@ function thumbRot(W, s) {
   if (!u || !th) return null;
   return (s === "l" ? -1 : 1) * Math.atan2(dot(cross(th, u), fa), dot(th, u)) * 180 / Math.PI;
 }
+// Forearm rotation from the knuckles: the same turn as thumbRot, read from the line across the knuckles (little
+// knuckle -> index knuckle, which points up in a thumbs-up fist) instead of the thumb. Therapists asked for this (Spero
+// Rehab, Dec 2026): the tracker loses the thumb when it points down or tucks in, and many stroke patients can't hold
+// it out, but the four knuckles stay in view in a fist, a loose fist or an open hand. Same signs as thumbRot.
+function knuckleRot(W, s) {
+  if (!W || !W[0] || !W[5] || !W[9] || !W[17]) return null;
+  const n = (v) => { const L = Math.hypot(v[0], v[1], v[2]); return L > 1e-6 ? v.map((x) => x / L) : null; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const flat = (v, ax) => n(v.map((x, i) => x - dot(v, ax) * ax[i]));
+  const fa = n([W[9].x - W[0].x, W[9].y - W[0].y, W[9].z - W[0].z]); if (!fa) return null;
+  const up = [0, -1, 0];
+  if (Math.abs(dot(up, fa)) > 0.94) return null;
+  const u = flat(up, fa), kn = flat([W[5].x - W[17].x, W[5].y - W[17].y, W[5].z - W[17].z], fa);
+  if (!u || !kn) return null;
+  return (s === "l" ? -1 : 1) * Math.atan2(dot(cross(kn, u), fa), dot(kn, u)) * 180 / Math.PI;
+}
+function knuckleLean(W, s) { const v = knuckleRot(W, s); return v == null ? null : s === "l" ? v : -v; }
 // The same turn as thumbRot, as it looks to the patient instead of by its medical name: + = the thumb leaning toward the
 // patient's right, on either hand. For games where something on the screen tips or steers the way the hand does.
 function thumbLean(W, s) { const v = thumbRot(W, s); return v == null ? null : s === "l" ? v : -v; }
@@ -163,7 +181,7 @@ function gripCounter(opts) {
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, thumbLean, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

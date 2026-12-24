@@ -190,7 +190,7 @@ G.wristbend = { unit: "strike",
   tip: "Keep your arm on the table. Only your hand moves." };
 G.wiper = { unit: "wipe",
   goal: "Clear the rain off the car window. Tip your hand side to side, like a wiper.",
-  ready: "Rest your {side} elbow on the table. Hold your {side} hand up, fingers pointing up, palm toward the camera.",
+  ready: "Rest your {side} elbow on the table. Hold your {side} hand up, palm toward the camera. If your fingers don't open, a loose fist is fine.",
   steps: ["Check the camera can see your <b>hand</b> in the corner window.", "Hold your hand <b>straight up</b> for a moment.", "<b>Tip your hand to one side</b> at the wrist, to the green ring.", "<b>Tip it to the other side.</b>", "Keep going, side to side. The wiper moves with your hand."],
   rep: "One wipe to each side.",
   tip: "Keep your arm still, like a post. Only your hand tips." };

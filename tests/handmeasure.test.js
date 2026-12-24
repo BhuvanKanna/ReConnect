@@ -118,6 +118,19 @@ test("thumb lean: toward the patient's right reads + on either hand", () => {
   assert.ok(H.thumbLean(left, "l") < -30);
 });
 
+test("knuckle rotation: reads the same turn as the thumb, open hand or fist, and when the thumb is tucked or lost", () => {
+  for (const deg of [-60, -30, 0, 25, 50, 80]) {
+    const v = H.knuckleRot(thumbsUp(deg), "r");
+    assert.ok(Math.abs(v - deg) < 8, `${deg}: ${v}`);
+    for (const curl of [0, 0.5]) assert.ok(Math.abs(H.knuckleRot(thumbsUp(deg, curl), "r") - v) < 0.5, `curl ${curl}`);
+  }
+  const lost = thumbsUp(30); for (const i of [1, 2, 3, 4]) lost[i] = { ...lost[9] }; // thumb folded in or not found
+  assert.equal(H.thumbRot(lost, "r"), null);
+  assert.ok(Math.abs(H.knuckleRot(lost, "r") - 30) < 8);
+  assert.ok(Math.abs(H.knuckleRot(thumbsUp(40), "r") + H.knuckleRot(thumbsUp(40), "l")) < 0.01);
+  assert.ok(H.knuckleLean(thumbsUp(-40), "r") > 30);
+});
+
 // A hand somewhere in the picture, with the tracker's name for it.
 const named = (label, x) => { const W = hand(); return { world: W, lm: W.map((p) => ({ x: x + p.x, y: 0.5 + p.y })), label }; };
 test("side lock: takes the trained hand, never the other, and one wrong name doesn't lose it", () => {

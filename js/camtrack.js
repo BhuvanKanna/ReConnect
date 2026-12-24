@@ -52,7 +52,7 @@ Cam.onHand((h) => {
   status(main ? true : null);
 });
 // Hand exercises: ring the fingertips being measured.
-const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [2, 4], tlean: [2, 4], wave: [0, 9], circX: [5, 9, 13, 17] };
+const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [5, 9, 13, 17], tlean: [5, 9, 13, 17], wave: [0, 9], circX: [5, 9, 13, 17] };
 Cam.decorateHand = (g, X, Y, px) => {
   const li = lastInput; if (!li || !li.hand || li.stale) return;
   const L = li.hand.lm;
@@ -304,11 +304,11 @@ function handInput(m, S, now) {
   lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
   return lastInput;
 }
-// Motion exercises measured from the hand alone (handOnly in js/cammoves.js): forearm turns from the thumb, the wrist
+// Motion exercises measured from the hand alone (handOnly in js/cammoves.js): forearm turns from the line across the knuckles, the wrist
 // wiper from the raised hand, wrist circles from the hand pointing at the camera. Zero is where the hand was in the
 // first second, when that was near the asked-for start (within 30 degrees), else the asked-for start itself.
 const HAND_MEASURE = {
-  trot: (hand, s) => HM.thumbRot(hand.world, s), tlean: (hand, s) => HM.thumbLean(hand.world, s),
+  trot: (hand, s) => HM.knuckleRot(hand.world, s), tlean: (hand, s) => HM.knuckleLean(hand.world, s),
   wave: (hand, s, st, t) => HM.wave(hand, aspect(), st, t),
   circX: (hand) => { const p = HM.pointing(hand.world); return p && p.x; }, circY: (hand) => { const p = HM.pointing(hand.world); return p && p.y; },
 };
