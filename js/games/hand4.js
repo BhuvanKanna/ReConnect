@@ -118,9 +118,10 @@ function HandCam(S, spec) {
         if (ctr.closed && a.turn != null) { if (turn0 == null) turn0 = a.turn; turned = Math.max(turned, Math.abs(((a.turn - turn0 + 540) % 360) - 180)); }
       }
       if (ctr.count > lastCount) {
-        lastCount = ctr.count; ctr.best = 0;
+        lastCount = ctr.count;
         if (need && turned < need) { notTurned++; flash = "Keep pinching and turn the key"; flashT = 2.2; }
         else { if (need) turns.push(turned); rep(true); }
+        ctr.best = 0; // after rep() has kept it as this hold's length
       }
       if (!ctr.closed) { turn0 = null; turned = 0; }
       wasClosed = ctr.closed;
