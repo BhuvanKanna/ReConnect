@@ -31,7 +31,7 @@ CHECK = r"""
       RC.openActivity(d); if (+($(`#${id} [aria-pressed=true]`) || { dataset: {} }).dataset.v !== v) note(d, `${key} ${v} isn't remembered`);
     }
     for (const key of ["reps", "deg"]) {
-      RC.openActivity(d); const st = () => $(`.stepper[data-key="${key}"]`), val = () => parseFloat(st().querySelector("b").textContent);
+      RC.openActivity(d); const st = () => $(`.stepper[data-key="${key}"]`), val = () => { const box = st().querySelector("input"); return box ? parseFloat(box.value) : parseFloat(st().querySelector("b").textContent); };
       if (!st()) { if (key === "reps" ? p.reps : L) note(d, `no - and + for ${key}`); continue; }
       const seen = [val()];
       for (const dir of [1, -1]) {

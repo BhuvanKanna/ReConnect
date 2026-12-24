@@ -35,8 +35,8 @@
 //            punch    fist in front of the trunk, share of arm length x 100       punches   reach punches counted by the camera
 //   deg    the game's size setting (S.amp) at levels 1, 2 and 3, in the measurement's own units. Each game sets its
 //          targets from it (see each exercise's file), so for most exercises it is the target itself.
-//   extra  more target choices below level 1 (e.g. Lantern Lift's 20° for a patient who can only lift a little). The
-//          setup sheet shows each as a chip before the levels, and the therapist can assign one as the plan's target
+//   typed  { min, max }: the target can be typed in as any whole number in this range (Lantern Lift), on the setup
+//          sheet and in the therapist's Target on the plan, besides the three levels and - and +
 //   show   what the setup sheet says the target is, e.g. "arm raise" (with deg: "90° arm raise"); null = Easy/Medium/Hard
 //   name, unit  the header gauge's name and unit when the reading isn't an angle in degrees
 //   cam    where the camera goes (shown on the setup sheet)
@@ -67,7 +67,7 @@ const ARMS = "your head, shoulders and arms", HANDS = "your {side} shoulder, elb
 const reach = { 1: 20, 2: 30, 3: 40 }; // pointer games: how far the pointer moves for each level (share of reach x 60)
 const MOVES = {
   // ---- arm and shoulder
-  lift: { axes: { pitch: "elev" }, form: ["hike", "lean", "elbow", "forward"], deg: { 1: 75, 2: 100, 3: 130 }, extra: [20], show: "arm raise", cam: SIDE_ARM, sees: HANDS },
+  lift: { axes: { pitch: "elev" }, form: ["hike", "lean", "elbow", "forward"], deg: { 1: 75, 2: 100, 3: 130 }, typed: { min: 15, max: 160 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
   sideraise: { axes: { roll: "elev" }, form: ["hike", "lean", "elbow"], elbowChoice: true, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   scaption: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 120 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
@@ -174,7 +174,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 for (const [id, m] of Object.entries(MOVES)) {
   const d = RC.exercise(id); if (!d) continue;
   // header gauge: name and unit (m.name / m.unit where the reading isn't an angle)
-  Object.assign(d, { camera: true, camMount: m.cam, levelDeg: m.show ? m.deg : null, extraDeg: m.show && m.extra ? m.extra : null, camLabel: m.show, camUnit: m.unit != null ? m.unit : UNIT_SHOW(m), camName: d.camName || m.name || (m.show ? cap(m.show) : "Movement") });
+  Object.assign(d, { camera: true, camMount: m.cam, levelDeg: m.show ? m.deg : null, typedDeg: m.show && m.typed ? m.typed : null, camLabel: m.show, camUnit: m.unit != null ? m.unit : UNIT_SHOW(m), camName: d.camName || m.name || (m.show ? cap(m.show) : "Movement") });
 }
 for (const [id, m] of Object.entries(POINT)) { const d = RC.exercise(id); if (d) Object.assign(d, { camPoint: true, camMount: m.cam }); }
 for (const [id, m] of Object.entries(HAND_EX)) { const d = RC.exercise(id); if (d) Object.assign(d, { camera: true, camHand: true, camMount: m.cam, levelDeg: null, camLabel: null, camUnit: "%", camName: "Hand closed" }); }

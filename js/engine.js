@@ -65,7 +65,8 @@ function degRange(d) {
   const a = d.levelDeg[1], b = d.levelDeg[3], span = b - a, step = span <= 12 ? 1 : span <= 24 ? 2 : 5;
   const top = d.camUnit === "%" ? 100 : b + span / 2; // never easier than the resting position, for the leg exercises
   const lo = Math.max(step, d.body && d.body.rest ? d.body.rest + 4 : 0, a - span / 2);
-  return { step, lo: Math.min(a, ...(d.extraDeg || []), Math.ceil(lo / step) * step), hi: Math.max(b, Math.floor(top / step) * step) }; // whole steps, so - and + switch off right at the ends
+  if (d.typedDeg) return { step, lo: d.typedDeg.min, hi: d.typedDeg.max }; // a target typed in: its own range
+  return { step, lo: Math.min(a, Math.ceil(lo / step) * step), hi: Math.max(b, Math.floor(top / step) * step) }; // whole steps, so - and + switch off right at the ends
 }
 RC.degRange = degRange;
 // The hardest level whose target this reaches: what counts toward the plan. 0 = easier than level 1.
@@ -88,15 +89,14 @@ function settingsObj() {
 function setupControls() {
   const d = Game.current.def, c = Game.current.cfg, item = Game.current.item, p = d.params || {}, unit = d.camUnit || "°";
   const lvl = (v) => (d.levelDeg ? `${d.levelDeg[v]}${unit}` : ["Easy", "Medium", "Hard"][v - 1] || v);
-  const seg = (id, key, vals, label, fmt, cur, more = "", pre = "") => (vals ? `<div class="field"><label id="${id}L">${label}</label><div class="segrow"><div class="seg" id="${id}" data-key="${key}" role="group" aria-labelledby="${id}L">${pre}${vals.map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${fmt(v)}</button>`).join("")}</div>${more}</div></div>` : "");
-  const stepper = (key, value, text, r, what) => `<div class="stepper" data-key="${key}"><button type="button" data-d="-1" aria-label="${what}: less"${value <= r.lo ? " disabled" : ""}>−</button><b class="num" aria-live="polite">${text}</b><button type="button" data-d="1" aria-label="${what}: more"${value >= r.hi ? " disabled" : ""}>+</button></div>`;
+  const seg = (id, key, vals, label, fmt, cur, more = "") => (vals ? `<div class="field"><label id="${id}L">${label}</label><div class="segrow"><div class="seg" id="${id}" data-key="${key}" role="group" aria-labelledby="${id}L">${vals.map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${fmt(v)}</button>`).join("")}</div>${more}</div></div>` : "");
+  // `typed`: the middle is a box to type the number in (d.typedDeg), not just the number shown
+  const stepper = (key, value, text, r, what, typed) => `<div class="stepper" data-key="${key}"><button type="button" data-d="-1" aria-label="${what}: less"${value <= r.lo ? " disabled" : ""}>−</button>${typed ? `<span class="num typed"><input type="number" inputmode="numeric" min="${r.lo}" max="${r.hi}" step="1" value="${value}" aria-label="${what} in ${unit === "°" ? "degrees" : unit}, ${r.lo} to ${r.hi}"><span aria-hidden="true">${unit}</span></span>` : `<b class="num" aria-live="polite">${text}</b>`}<button type="button" data-d="1" aria-label="${what}: more"${value >= r.hi ? " disabled" : ""}>+</button></div>`;
   const deg = targetDeg();
-  // Extra targets below level 1 (Lantern Lift's 20°, d.extraDeg): chips before the levels that set the target itself.
-  const extra = d.levelDeg && d.extraDeg ? d.extraDeg.map((v) => `<button type="button" data-deg="${v}" aria-pressed="${c.deg === v}">${v}${unit}</button>`).join("") : "";
   // Exercises with several worlds to choose from (Trunk Twist): the patient can always pick, even for assigned work.
   const scenes = d.scenes ? `<div class="field scenefield"><label>Scene</label><div class="scenes" id="setScene">${d.scenes.map((s) => `<button data-s="${s.id}" aria-pressed="${s.id === c.scene}"><span class="sc-ic" aria-hidden="true">${s.icon}</span>${s.name}</button>`).join("")}</div></div>` : "";
   return `${scenes}<div class="setctl">${
-    seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl, c.deg != null ? p.level.find((v) => d.levelDeg[v] === c.deg) : c.level, d.levelDeg ? stepper("deg", deg, `${deg}${unit}`, degRange(d), "Target") : "", extra)}${
+    seg("setLevel", "level", p.level, d.levelDeg ? `Target ${d.camLabel}` : "Level", lvl, c.deg != null ? p.level.find((v) => d.levelDeg[v] === c.deg) : c.level, d.levelDeg ? stepper("deg", deg, `${deg}${unit}`, degRange(d), "Target", !!d.typedDeg) : "")}${
     seg("setReps", "reps", p.reps, "Repetitions", String, c.reps, p.reps ? stepper("reps", c.reps, c.reps, repRange(d), "Repetitions") : "")}${
     seg("setDur", "durationS", p.durationS, "Time", fmtTime, c.durationS)}</div>
     ${item ? `<p class="note assigned" id="planNote">${planNote()}</p>` : ""}`;
@@ -160,7 +160,7 @@ function renderSetup(opts = {}) {
     <div class="brief-head">
       <div class="brief-title"><h2>${d.name}</h2><button class="btn alt readit" id="readIt" type="button" aria-pressed="false">${SPEAKER}Read it to me</button></div>
       <p class="brief-goal">${gd.goal}</p>
-      ${amount || level ? `<p class="brief-today"><span class="btag">Today</span>${[amount, level].filter(Boolean).map((s) => `<b>${s}</b>`).join('<span aria-hidden="true">·</span>')}</p>` : ""}
+      ${amount || level ? `<p class="brief-today"><span class="btag">Today</span>${[amount, level].filter(Boolean).map((s) => `<b${s === level && d.levelDeg ? ' id="briefTarget"' : ""}>${s}</b>`).join('<span aria-hidden="true">·</span>')}</p>` : ""}
     </div>
     ${readyCard || moveCard ? `<div class="brief-grid${readyCard && moveCard ? " two" : ""}">${readyCard}${moveCard}</div>` : ""}
     ${!moves && gd.ready ? `<p class="brief-note"><span class="btag">Get ready</span>${gd.ready}</p>` : ""}
@@ -193,9 +193,8 @@ function renderSetup(opts = {}) {
     RC.voice.stop(); renderSetup({ quiet: true });
   });
   $("sheet").querySelectorAll(".setctl .seg").forEach((el) => el.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-v], button[data-deg]"); if (!b || b.disabled) return;
-    if (b.dataset.deg) change("deg", Number(b.dataset.deg), `.seg [data-deg="${b.dataset.deg}"]`);
-    else change(el.dataset.key, Number(b.dataset.v));
+    const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
+    change(el.dataset.key, Number(b.dataset.v));
   }));
   $("sheet").querySelectorAll(".setctl .stepper").forEach((el) => el.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-d]"); if (!b || b.disabled) return;
@@ -205,11 +204,33 @@ function renderSetup(opts = {}) {
     const next = dir > 0 ? Math.floor(now / r.step + 1) * r.step : Math.ceil(now / r.step - 1) * r.step;
     change(key, clamp(next, r.lo, r.hi), `.stepper[data-key="${key}"] [data-d="${dir}"]`);
   }));
-  function change(key, v, refocus) {
+  // A target typed in the box (d.typedDeg). Each keystroke that makes a whole number in range sets it at once, without
+  // drawing the sheet again: a redraw as the box loses focus would swallow the click on Start that took the focus.
+  // Leaving the box (or Enter) puts a number out of range back inside it, or the current target if it isn't one.
+  const box = $("sheet").querySelector('.stepper[data-key="deg"] input');
+  if (box) {
+    const r = degRange(d), read = () => (box.value.trim() === "" ? NaN : Math.round(Number(box.value)));
+    box.addEventListener("input", () => { const v = read(); if (v >= r.lo && v <= r.hi) { set("deg", v); quietRefresh(); } });
+    box.addEventListener("change", () => { const v = read(), ok = Number.isFinite(v) ? clamp(v, r.lo, r.hi) : targetDeg(); box.value = ok; if (ok !== targetDeg()) { set("deg", ok); quietRefresh(); } });
+    box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); box.dispatchEvent(new Event("change")); } });
+  }
+  // What depends on the target, brought up to date in place: the level chips, - and +, today's line and the plan note.
+  function quietRefresh() {
+    const cfg = Game.current.cfg, r = degRange(d), deg = targetDeg(), unit = d.camUnit || "°", sh = $("sheet");
+    sh.querySelectorAll("#setLevel [data-v]").forEach((b) => b.setAttribute("aria-pressed", String(cfg.deg == null && Number(b.dataset.v) === cfg.level)));
+    const st = sh.querySelector('.stepper[data-key="deg"]');
+    st.querySelector('[data-d="-1"]').disabled = deg <= r.lo; st.querySelector('[data-d="1"]').disabled = deg >= r.hi;
+    const today = sh.querySelector("#briefTarget"); if (today) today.textContent = `${deg}${unit} ${d.camLabel}`;
+    const note = $("planNote"); if (note) note.textContent = planNote();
+  }
+  function set(key, v) {
     const cfg = Game.current.cfg;
     cfg[key] = v; if (key === "level") cfg.deg = null; // a level is its own target
     if (key === "deg") { const l = [1, 2, 3].find((x) => d.levelDeg[x] === v); cfg.level = Math.max(1, reachedLevel(d, v, cfg.level)); if (l) cfg.deg = null; }
     if (!Game.current.item) { settings.per[d.id] = Object.assign({}, cfg); saveSettings(); } // assigned work always starts from the plan
+  }
+  function change(key, v, refocus) {
+    set(key, v);
     RC.voice.stop(); renderSetup({ quiet: true });
     // the sheet was drawn again: keep the keyboard on the button just pressed
     const again = $("sheet").querySelector(refocus || `.seg[data-key="${key}"] [data-v="${v}"]`); if (again) again.focus({ preventScroll: true });

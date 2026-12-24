@@ -11,7 +11,9 @@ const in3D = (G, id) => (RC.Play3D ? RC.Play3D.wrap(G, id) : G);
 // WebGL isn't available, the same exercise draws as a flat 2D view.
 function LanternLift(S) {
   const amp = S.amp, G = base(S, S.reps), HOLD = 1.2;
-  const newTarget = () => amp * (0.9 + Math.random() * 0.2);
+  // a little different every rep, but never past 165° (the camera rarely reads a raised arm higher), so a high typed
+  // target can still be reached
+  const newTarget = () => Math.min(165, amp * (0.9 + Math.random() * 0.2));
   // The arm is back down below `rest`. A third of the target is plenty for the usual targets, but a small one (20°)
   // would ask for under 7°, closer to hanging straight than the camera reads a relaxed arm: so never under 12° (or
   // 60% of the target, to leave room between down and up).

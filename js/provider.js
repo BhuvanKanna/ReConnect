@@ -111,6 +111,8 @@ function formOptions(it, opt) {
 function targetOption(it, d, opt) {
   if (!d.levelDeg || !RC.degRange) return "";
   const r = RC.degRange(d), unit = d.camUnit || "°", vals = [0];
+  // Lantern Lift (d.typedDeg): typed in as any whole number in its range; left empty = the level's own
+  if (d.typedDeg) return `<label>Target <span class="typedtarget"><input type="number" name="deg" inputmode="numeric" min="${r.lo}" max="${r.hi}" step="1" value="${it.deg > 0 ? it.deg : ""}" placeholder="${d.levelDeg[it.level] || d.levelDeg[2]}" aria-label="Target in degrees, ${r.lo} to ${r.hi}, empty for the level's own">${unit}</span></label>`;
   for (let v = Math.ceil(r.lo / 5) * 5; v <= r.hi; v += 5) vals.push(v);
   const cur = it.deg > 0 ? it.deg : 0;
   if (cur && !vals.includes(cur)) vals.push(cur), vals.sort((a, b) => a - b);
@@ -296,7 +298,12 @@ pv.addEventListener("change", (e) => {
   if (t.id && t.id.startsWith("pvEnable-")) { const p = current(); p.enabled = Object.assign({}, p.enabled, { [t.id.slice(9)]: t.checked }); db().savePatient(p); render(); return; }
   const row = t.closest(".item[data-index]");
   // picking a level picks that level's target too, so a target set in degrees goes back to the level's own
-  if (row && t.name) { const i = +row.dataset.index; mutatePlan((pl) => { const it = pl.days[UI.day].items[i]; it[t.name] = Number(t.value); if (t.name === "level") delete it.deg; }); }
+  if (row && t.name) {
+    const i = +row.dataset.index;
+    // a typed target: a whole number kept inside the exercise's range; empty (or 0) = the level's own
+    const typed = (it) => { const d = RC.exercise(it.exerciseId), r = d && d.typedDeg, v = Math.round(Number(t.value)); return !t.value.trim() || !(v > 0) ? 0 : Math.min(r.max, Math.max(r.min, v)); };
+    mutatePlan((pl) => { const it = pl.days[UI.day].items[i]; it[t.name] = t.type === "number" ? typed(it) : Number(t.value); if (t.name === "level") delete it.deg; });
+  }
 });
 pv.addEventListener("input", (e) => {
   if (e.target.id === "pvSearch") { UI.search = e.target.value; $("pvPatients").innerHTML = renderPatientList(current()); return; }
