@@ -131,6 +131,12 @@ test("knuckle rotation: reads the same turn as the thumb, open hand or fist, and
   assert.ok(H.knuckleLean(thumbsUp(-40), "r") > 30);
 });
 
+test("knuckle yaw: an upright hand turning like a key turns the knuckle line by the same angle", () => {
+  const turned = (deg) => { const a = (deg * Math.PI) / 180; return hand().map((p) => P(p.x * Math.cos(a) - p.z * Math.sin(a), p.y, p.x * Math.sin(a) + p.z * Math.cos(a))); };
+  const d = (a, b) => Math.abs(((H.knuckleYaw(turned(a)) - H.knuckleYaw(turned(b)) + 540) % 360) - 180);
+  assert.ok(Math.abs(d(40, 0) - 40) < 1); assert.ok(Math.abs(d(-30, 0) - 30) < 1);
+});
+
 // A hand somewhere in the picture, with the tracker's name for it.
 const named = (label, x) => { const W = hand(); return { world: W, lm: W.map((p) => ({ x: x + p.x, y: 0.5 + p.y })), label }; };
 test("side lock: takes the trained hand, never the other, and one wrong name doesn't lose it", () => {

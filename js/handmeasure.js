@@ -83,6 +83,13 @@ function knuckleRot(W, s) {
   if (!u || !kn) return null;
   return (s === "l" ? -1 : 1) * Math.atan2(dot(cross(kn, u), fa), dot(kn, u)) * 180 / Math.PI;
 }
+// Which way the knuckle line points from above (degrees in the floor plane), for a hand held up: turning a key with
+// the hand upright turns this line. Only its change is used (Key Pinch's turn), so where zero is doesn't matter.
+function knuckleYaw(W) {
+  if (!W || !W[5] || !W[17]) return null;
+  const dx = W[5].x - W[17].x, dz = (W[5].z || 0) - (W[17].z || 0);
+  return Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dz, dx) * 180 / Math.PI : null;
+}
 function knuckleLean(W, s) { const v = knuckleRot(W, s); return v == null ? null : s === "l" ? v : -v; }
 // The same turn as thumbRot, as it looks to the patient instead of by its medical name: + = the thumb leaning toward the
 // patient's right, on either hand. For games where something on the screen tips or steers the way the hand does.
@@ -181,7 +188,7 @@ function gripCounter(opts) {
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

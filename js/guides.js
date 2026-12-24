@@ -315,7 +315,7 @@ G.tippinch = { unit: "pinch|pinches",
 G.keypinch = { unit: "pinch|pinches",
   goal: "Press your thumb against the side of your index finger, like holding a key. Each one opens a lock!",
   ready: "Rest your elbow on the table. Turn your hand so the camera sees your thumb from the side. Keep your hand empty.",
-  steps: ["Check the camera can see your <b>hand</b> in the corner window.", "Curl your index finger a little.", "<b>Press your thumb pad</b> against the side of your index finger. Hold.", "<b>Lift your thumb</b> away.", "The camera counts it. Do it again."],
+  steps: ["Check the camera can see your <b>hand</b> in the corner window.", "Curl your index finger a little.", "<b>Press your thumb pad</b> against the side of your index finger. Hold.", "On Medium and Hard, <b>keep pinching and turn your hand</b>, like turning a key in a lock.", "<b>Lift your thumb</b> away. The camera counts it. Do it again."],
   rep: "Press, hold, lift away.",
   tip: "Press with the flat of your thumb, not the tip." };
 G.tripod = { unit: "pinch|pinches",
