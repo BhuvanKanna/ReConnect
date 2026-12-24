@@ -18,7 +18,11 @@
     ]
   },
   "r2_buckets": [{ "binding": "BIG", "bucket_name": "reconnect-big-files" }],
-  // After the domain is on Cloudflare, add it here (or in the dashboard: Worker > Settings > Domains):
-  // "routes": [{ "pattern": "DOMAIN", "custom_domain": true }, { "pattern": "www.DOMAIN", "custom_domain": true }],
+  // The domain (reconnectrehab.app). Uncomment once it is bought and shows as a zone in this Cloudflare
+  // account; deploying with these lines before then fails. www. is sent on to the bare name by worker.js.
+  // "routes": [
+  //   { "pattern": "reconnectrehab.app", "custom_domain": true },
+  //   { "pattern": "www.reconnectrehab.app", "custom_domain": true }
+  // ],
   "observability": { "enabled": true }
 }

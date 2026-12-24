@@ -35,10 +35,12 @@ the steps below are done.
    npx wrangler d1 migrations apply reconnect --remote   # adds the audit table (0003_audit.sql)
    npx wrangler deploy
    ```
-5. **Attach the domain.** Uncomment `routes` in `wrangler.jsonc` with the real domain and deploy again
-   (or Worker > Settings > Domains & Routes in the dashboard). Optionally give the relay its own name:
-   `api.<domain>` on `reconnect-relay`, then set `MEND_RELAY_URL` in `../js/config.js` to it and add it to
-   `connect-src` in `../_headers`.
+5. **Attach the domain** (reconnectrehab.app). Once it shows as a zone in the account, uncomment `routes`
+   in `wrangler.jsonc` here (site on `reconnectrehab.app`, `www.` redirects to it) and in
+   `../relay/wrangler.jsonc` (accounts server and phone relay on `api.reconnectrehab.app`), then deploy both.
+   `../js/config.js` already uses `api.reconnectrehab.app` when the page is on that domain, and the relay's
+   `ALLOWED_ORIGINS` and `_headers` already list it. Patients and providers sign in once more on the new
+   address (sign-ins are kept per address); their data comes back from the accounts server.
 6. **Automatic deploys.** Worker > Settings > Builds > connect the GitHub repo, root directory `site`,
    deploy command `npx wrangler deploy`. Pushes to `main` then deploy, and other branches get preview links.
 7. **Retire GitHub Pages.** When the new address has worked for a while, point people there and turn off

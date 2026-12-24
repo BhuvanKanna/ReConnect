@@ -10,7 +10,9 @@ const BIG = new Set([
 
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url), path = url.pathname;
+    // www.reconnectrehab.app -> reconnectrehab.app, one address for everyone (sign-ins live per address).
+    if (url.hostname.startsWith("www.")) { url.hostname = url.hostname.slice(4); return Response.redirect(url.href, 301); }
     if (!BIG.has(path)) return env.ASSETS.fetch(request);
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     if (!env.BIG) return new Response("Not found", { status: 404 });

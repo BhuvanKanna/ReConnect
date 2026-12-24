@@ -12,10 +12,14 @@
   "d1_databases": [{ "binding": "DB", "database_name": "reconnect", "database_id": "0543d217-24fd-4a60-877c-eaa8198d3e42", "migrations_dir": "migrations" }],
   "vars": {
     // e.g. "https://yourname.github.io" to stop other sites using your free quota. Empty = allow all.
-    "ALLOWED_ORIGINS": "https://bhuvankanna.github.io",
+    // The new domain's origins are listed already; they do nothing until the site is served there.
+    "ALLOWED_ORIGINS": "https://bhuvankanna.github.io,https://reconnectrehab.app,https://www.reconnectrehab.app",
     // Google sign-in: the OAuth client ID from Google Cloud Console (public, not a secret). Must match
     // MEND_GOOGLE_CLIENT_ID in ../js/config.js. Empty = "Continue with Google" is off.
     "GOOGLE_CLIENT_ID": ""
   },
+  // The accounts server and phone relay at api.reconnectrehab.app. Uncomment once the domain is a zone in
+  // this account (deploying with it before then fails). The workers.dev address keeps working too.
+  // "routes": [{ "pattern": "api.reconnectrehab.app", "custom_domain": true }],
   "observability": { "enabled": true }
 }
