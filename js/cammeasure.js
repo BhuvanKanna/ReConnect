@@ -340,6 +340,12 @@ const FORM = {
     const e = elevation(f, s, "3d"); return e == null || e < 45 ? 0 : armPlane(f, s);
   }, bad: (v) => v > 40 },
   tucked: { say: "Keep your elbow at your side", short: "Elbow left the side", read: (f, s) => elevation(f, s, "3d"), bad: (v) => v > 35 },
+  // legs (Dec 2026). Same rule: first guesses, to be tuned with therapists.
+  standlean: { say: "Stand tall, don't lean", short: "Leaning", read: (f, s, st) => FORM.lean.read(f, s, (st.sl = st.sl || {})), bad: (v) => v > 12 },
+  knee: { say: "Keep your knee straight", short: "Knee bent", read: (f, s, st) => knee(f, s, st.plane), bad: (v) => v > 25 },
+  thigh: { say: "Keep your knee pointing down", short: "Thigh came forward", read: hipBend, bad: (v) => v > 25 },
+  roll: { say: "Keep your hips stacked, don't roll back", short: "Hips rolled", read: (f, s, st) => pelvisRoll(f, st), bad: (v) => v > 20 },
+  feet: { say: "Keep your feet together", short: "Feet apart", read: feetApart, bad: (v) => v > 0.8 },
 };
 // The first problem that has lasted half a second, or null. `checks`: keys of FORM. `st`: one per session; it also
 // keeps how many times each problem came up (st.times) for the session's record.
@@ -376,6 +382,52 @@ function heelLift(f, s) {
   if (Math.hypot(dx, dy) < 0.01) return null; // foot pointing at the camera: no tilt to read
   return Math.atan2(dy, dx) * D;
 }
+// ---- hip and knee (Dec 2026, Spero Rehab's leg list). The pelvis' own directions, from the 3D estimate: `left` across
+// the hips, `up` along the trunk, `fwd` out of the belly. They follow the body, so they don't depend on where the camera is.
+function pelvis(W) {
+  if (!W || !all(W, 11, 12, 23, 24)) return null;
+  const left = norm(sub(W[23], W[24])), up0 = norm(sub(mid(W[11], W[12]), mid(W[23], W[24])));
+  if (!left || !up0) return null;
+  const up = norm(up0.map((x, i) => x - dot(up0, left) * left[i])); if (!up) return null;
+  return { left, up, fwd: cross(left, up) };
+}
+// Where the thigh points, standing or sitting up: flexion (+ = forward, - = back past straight down, i.e. extension)
+// and abduction (+ = out to that leg's side). Degrees from hanging straight down, 3D.
+function thighDir(f, s) {
+  const W = f.world, Q = pelvis(W), hp = pick(s, L.HIP_L), kn = pick(s, L.KN_L);
+  if (!Q || !all(W, hp, kn)) return null;
+  const a = sub(W[kn], W[hp]), down = Q.up.map((x) => -x), out = Q.left.map((x) => (s === "l" ? x : -x));
+  return { flex: Math.atan2(dot(a, Q.fwd), dot(a, down)) * D, abd: Math.atan2(dot(a, out), dot(a, down)) * D };
+}
+const hipSwing = (f, s) => { const d = thighDir(f, s); return d && d.flex; };
+const hipOut = (f, s) => { const d = thighDir(f, s); return d && d.abd; };
+// Knee bend: 0 = straight. In the picture when side-on (the knee bends across the camera's view), else 3D.
+function knee(f, s, plane) { const A = plane === "2d" ? f.angles2d : f.angles; return A ? A[`knee_${s}_flex`] : null; }
+// Hip bend in the picture, without a sign: 0 = trunk and thigh in line (standing, or lying flat), 90 = sitting.
+// Measured from the body's centre line, as for the shoulder: the shoulder-to-hip line on one side leans in by about 10.
+function hipBend(f, s) {
+  const P = flat(f), hp = pick(s, L.HIP_L), kn = pick(s, L.KN_L);
+  if (!all(P, 11, 12, 23, 24, kn)) return null;
+  const down = norm(sub(mid(P[23], P[24]), mid(P[11], P[12]))), th = norm(sub(P[kn], P[hp]));
+  return down && th ? Math.acos(clamp(dot(down, th), -1, 1)) * D : null;
+}
+// Lying on one side: how far the pelvis has rolled from where it started, in degrees. The line from the bottom hip to
+// the top one points at the ceiling at the start; rolling back (or forward) turns it. The usual way a clamshell or a
+// side-lying leg lift gets easier without the hip doing the work.
+function pelvisRoll(f, st) {
+  const W = f.world; if (!W || !all(W, 23, 24)) return null;
+  const v = norm(sub(W[23], W[24])); if (!v) return null;
+  const q = (st.prq = st.prq || []);
+  if (q.length < 12) { q.push(v); const m = [0, 1, 2].map((i) => q.reduce((a, x) => a + x[i], 0) / q.length); st.pr0 = norm(m); return 0; }
+  return st.pr0 ? Math.acos(clamp(dot(v, st.pr0), -1, 1)) * D : null;
+}
+// Feet apart, as a share of the distance between the hips (3D): a clamshell keeps the feet together.
+function feetApart(f) {
+  const W = f.world; if (!W || !all(W, 23, 24, 27, 28)) return null;
+  const hw = norm3(sub(W[23], W[24])); if (!(hw > 0.05)) return null;
+  return norm3(sub(W[27], W[28])) / hw;
+}
+
 // Foot turned out (+) or in (-): the foot's horizontal direction from straight ahead, 3D. Coarse.
 function footOut(f, s) { return outward(f, s, pick(s, L.HE_L), pick(s, L.FT_L)); }
 // Lying on the back with knees bent, knees rolled to one side: angle between the trunk line and the line from the
@@ -418,7 +470,7 @@ function swingCounter(size) {
   };
 }
 
-const CamMeasure = { sideOn, elevation, elbow, hand, mouthAt, handToMouth, armSwing, forearmOut, forearmTurn, pushReach, fistsApart, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, shrugOf, armPlane, formIssue, FORM, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
+const CamMeasure = { sideOn, elevation, elbow, hand, mouthAt, handToMouth, armSwing, forearmOut, forearmTurn, pushReach, fistsApart, punchReach, armOut, wristFlex, wristDev, forearmRot, wheel, trunkForward, trunkSide, trunkTurn, weightShift, headTurn, headPitch, headTilt, shoulderRise, shrugOf, armPlane, formIssue, FORM, pelvis, thighDir, hipSwing, hipOut, knee, hipBend, pelvisRoll, feetApart, ankle, heelLift, footOut, kneeRoll, speedMeter, swingCounter, pick, ok, MIN_VIS };
 if (typeof module === "object" && module.exports) module.exports = CamMeasure;
 else (root.RC = root.RC || {}).CamMeasure = CamMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

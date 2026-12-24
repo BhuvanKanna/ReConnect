@@ -473,7 +473,7 @@ G.kneeout = { unit: "opening",
   ready: "Sit up tall. Feet flat on the floor.",
   steps: ["<b>Face the camera.</b> Let it see your whole body.", "<b>Move your knee out</b> to the side.", "Keep your foot on the floor.", "<b>Hold</b> while the wings are open.", "<b>Bring your knee back</b> to the middle."],
   rep: "Knee out, hold, back in.",
-  tip: "Keep your back still." };
+  tip: "Keep your back still. With the camera on, you will hear a reminder if you lean." };
 G.foottilt = { unit: "lift",
   goal: "Lift your toes to lift the marble run. The marble rolls into the jar!",
   ready: "Sit with your foot flat on the floor.",
@@ -492,6 +492,39 @@ G.toetap = { unit: "tap",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Tap your foot</b> forward on the floor.", "<b>Bring it back.</b>", "Do it again.", "Keep a steady beat."],
   rep: "Each tap.",
   tip: "Lift your foot up off the floor each time." };
+G.clamshell = { unit: "opening",
+  safe: "Lie on a firm bed or a mat. Take your time getting down and back up. Move only as far as is comfortable, and stop if anything hurts.",
+  goal: "Open your knee like a clamshell. The butterfly opens its wings!",
+  ready: "Lie on your side on a bed or mat, {side} leg on top. Bend your knees. Feet together.",
+  steps: ["<b>Face the camera.</b> Let it see your whole body.", "Keep your <b>feet together</b>.", "<b>Open your top knee</b> up toward the ceiling.", HOLD, "<b>Close your knee</b> slowly."],
+  rep: "Knee open, hold, close.",
+  tip: "Keep your hips stacked. Don't roll back. With the camera on, you will hear a reminder." };
+G.slr = { unit: "lift",
+  safe: "Lie on a firm bed or a mat. Take your time getting down and back up. Move only as far as is comfortable, and stop if anything hurts.",
+  goal: "Lift your straight leg. The gate goes up for the little cars!",
+  ready: "Lie on your back on a bed or mat. Bend your other knee, foot flat.",
+  steps: ["<b>Camera to your side.</b> Let it see your whole body.", "Tighten the top of your {side} thigh.", "<b>Lift your {side} leg up.</b> Keep it straight.", HOLD, "<b>Lower it down</b> slowly."],
+  rep: "Lift, hold, down.",
+  tip: "Keep your knee straight. With the camera on, you will hear a reminder if it bends." };
+G.heelslide = { unit: "slide",
+  safe: "Lie on a firm bed or a mat. Take your time getting down and back up. Move only as far as is comfortable, and stop if anything hurts.",
+  goal: "Help the frog jump! Slide your heel up to bend your knee.",
+  ready: "Lie on your back on a bed or mat. Legs out straight.",
+  steps: ["<b>Camera to your side.</b> Let it see your whole body.", "<b>Slide your {side} heel up</b> toward your bottom.", "Keep your heel on the bed.", HOLD, "<b>Slide it back down</b> until your leg is straight."],
+  rep: "Slide up, hold, slide down.",
+  tip: "A sock on a smooth sheet helps it slide." };
+G.kneecurl = { unit: "curl",
+  goal: "Lift your heel behind you. The gate opens and the sheep walks through!",
+  ready: "Stand at a counter you can hold. Chair behind you. Someone near you.",
+  steps: ["<b>Stand sideways</b> to the camera. Let it see your whole body.", "<b>Bend your {side} knee</b>. Lift your heel up behind you.", "Keep your knee pointing down at the floor.", HOLD, "<b>Put your foot down</b> slowly."],
+  rep: "Heel up, hold, down.",
+  tip: "Stand tall. With the camera on, you will hear a reminder if your knee comes forward or you lean." };
+G.hip3way = { unit: "round",
+  goal: "Swing your leg three ways: forward, out to the side, and back.",
+  ready: "Stand at a counter and hold it with both hands if you can. Chair behind you. Someone near you.",
+  steps: ["<b>Turn partly toward the camera.</b> Let it see your whole body.", "<b>Swing your {side} leg forward.</b> Keep it straight. Hold.", "<b>Swing it out to the side.</b> Hold.", "<b>Swing it back behind you.</b> Hold.", "Bring your foot back under you."],
+  rep: "Forward, side and back, then foot down. Your therapist may set just one way.",
+  tip: "Stand tall and keep your knee straight. With the camera on, you will hear a reminder if you lean." };
 G.bridge = { unit: "bridge|bridges",
   goal: "Lift your hips. The bridge comes up and an animal walks across!",
   ready: "Lie on your back on a bed or mat. Knees bent. Feet flat.",
@@ -593,7 +626,7 @@ G.sidelegs = { unit: "lift",
   ready: "Lie on your side on a bed or mat. Weaker leg on top. Bottom knee bent.",
   steps: ["<b>Lie facing the camera.</b> Let it see your whole body.", "<b>Lift your top leg up.</b> Keep it straight.", "<b>Hold</b> while the car drives through.", "<b>Lower it down</b> slowly.", "Rest. Then do it again."],
   rep: "Lift, hold, down.",
-  tip: "Toes point forward, not up." };
+  tip: "Toes point forward, not up. Keep your hips stacked: with the camera on, you will hear a reminder if you roll back." };
 G.kneerolls = { unit: "roll",
   goal: "Paint a rainbow! Roll your knees from side to side.",
   ready: "Lie on your back on a bed or mat. Knees bent and together.",
@@ -606,24 +639,12 @@ G.slalom = { unit: "gate",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "Look at the next <b>flag gate</b>.", "<b>Move your weight</b> left or right to steer.", "Line up with the gate early.", "<b>Hold steady</b> as you ski through."],
   rep: "Each gate.",
   tip: "Keep both feet on the floor." };
-G.heeltoe = { unit: "rock",
-  goal: "Ride the seesaw! Rock your foot up and down.",
-  ready: "Sit with your foot flat on the floor.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your toes.</b> Rock back on your heel.", "<b>Lift your heel.</b> Rock forward on your toes.", "Keep rocking.", "Slow and steady."],
-  rep: "One rock each way.",
-  tip: "Go all the way each way, slowly." };
 G.chestup = { unit: "lift",
   goal: "Wake up the sunflower! Sit up tall and lift your chest.",
   ready: "Sit near the front of the chair. Feet flat.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your chest up.</b> Lean back a little.", "<b>Hold</b> it tall while the bees come.", "<b>Relax</b> forward.", "Rest. Then do it again."],
   rep: "Lift, hold, relax.",
   tip: "Squeeze your shoulder blades together gently." };
-G.toeshold = { unit: "fish|fish",
-  goal: "Catch a fish! Lift your toes and hold to reel it in.",
-  ready: "Sit with your heel on the floor.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your toes up</b> toward you.", "Stop when the dot is in the <b>green band</b>.", HOLDBAND, "<b>Put your foot down</b> and rest."],
-  rep: "Lift, hold until the fish is in, down.",
-  tip: "Heel stays down. Lift from your ankle." };
 
 // ---------------------------------------------------------------- Therapy sessions
 G.mirror = { unit: "",

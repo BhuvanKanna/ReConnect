@@ -96,32 +96,35 @@ function renderCalendar(pl) {
   return `<div class="calhead">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<span>${w}</span>`).join("")}</div><div class="cal">${cells.join("")}</div>`;
 }
 
-// The Level choices. An exercise with extra targets below level 1 (Lantern Lift's 20°, d.extraDeg) offers them first,
-// saved on the item as `deg` (value "deg-20"), and its levels show their degrees too.
-function levelOpts(d, p, it, opt) {
-  const vals = p.level || [1, 2, 3], unit = d.camUnit || "°";
-  if (!d.levelDeg || !d.extraDeg) return opt(vals, it.level, (v) => LEVELS[v] || v);
-  const extra = d.extraDeg.map((v) => `<option value="deg-${v}"${it.deg === v ? " selected" : ""}>Very easy (${v}${unit})</option>`).join("");
-  return extra + opt(vals, it.deg != null ? null : it.level, (v) => `${LEVELS[v] || v} (${d.levelDeg[v]}${unit})`);
-}
-
 // Form checks the camera makes for this exercise (`form` in js/cammoves.js), and what the provider can relax for this
-// patient: a little shoulder hike, or the elbow bent instead of straight.
+// patient: a little shoulder hike, or the elbow bent instead of straight. Hip Three-Way can be kept to one direction.
 function formOptions(it, opt) {
   const m = RC.CamMoves && RC.CamMoves.MOVES[it.exerciseId];
-  if (!m || !m.form) return "";
+  if (!m) return "";
   const cur = (k) => (it[k] === 1 ? 1 : 0);
-  return `${m.form.includes("hike") ? `<label>Shoulder hike <select name="allowHike">${opt([0, 1], cur("allowHike"), (v) => (v ? "Allow a little" : "Remind them"))}</select></label>` : ""}${
-    m.elbowChoice ? `<label>Elbow <select name="elbow">${opt([0, 1], cur("elbow"), (v) => (v ? "Bent" : "Straight"))}</select></label>` : ""}`;
+  return `${m.form && m.form.includes("hike") ? `<label>Shoulder hike <select name="allowHike">${opt([0, 1], cur("allowHike"), (v) => (v ? "Allow a little" : "Remind them"))}</select></label>` : ""}${
+    m.elbowChoice ? `<label>Elbow <select name="elbow">${opt([0, 1], cur("elbow"), (v) => (v ? "Bent" : "Straight"))}</select></label>` : ""}${
+    m.dirChoice ? `<label>Directions <select name="dirs">${opt([0, 1, 2, 3], it.dirs || 0, (v) => (v ? RC.DIRS[v] : "All three"))}</select></label>` : ""}`;
+}
+// The target for an exercise measured in degrees (or %): the level's own, or a value in steps of 5 (Spero Rehab's
+// therapists asked for 5 to 10 degree steps). Saved on the item as `deg` (0 = the level's own).
+function targetOption(it, d, opt) {
+  if (!d.levelDeg || !RC.degRange) return "";
+  const r = RC.degRange(d), unit = d.camUnit || "°", vals = [0];
+  for (let v = Math.ceil(r.lo / 5) * 5; v <= r.hi; v += 5) vals.push(v);
+  const cur = it.deg > 0 ? it.deg : 0;
+  if (cur && !vals.includes(cur)) vals.push(cur), vals.sort((a, b) => a - b);
+  return `<label>Target <select name="deg">${opt(vals, cur, (v) => (v ? `${v}${unit}` : `Level's (${d.levelDeg[it.level] || d.levelDeg[2]}${unit})`))}</select></label>`;
 }
 function itemRow(it, i) {
   const d = RC.exercise(it.exerciseId) || { name: it.exerciseId, params: {} }, p = d.params || {};
   const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${fmt(v)}</option>`).join("");
   return `<li class="item" data-index="${i}">
     <span class="item-name"><b>${esc(RC.medName(d))}</b> ${RC.partTag(it.exerciseId)}${d.safety ? ' <span class="warn-tag">Standing</span>' : ""}<small>${esc(d.name)}</small></span>
-    <label>Level <select name="level">${levelOpts(d, p, it, opt)}</select></label>
+    <label>Level <select name="level">${opt(p.level || [1, 2, 3], it.level, (v) => LEVELS[v] || v)}</select></label>
     ${p.reps ? `<label>Reps <select name="reps">${opt(p.reps, it.reps, String)}</select></label>` : ""}
     ${p.durationS ? `<label>Time <select name="durationS">${opt(p.durationS, it.durationS, RC.fmtTime)}</select></label>` : ""}
+    ${targetOption(it, d, opt)}
     ${formOptions(it, opt)}
     <button class="iconbtn remove" aria-label="Remove ${esc(d.name)}">×</button></li>`;
 }
@@ -292,16 +295,8 @@ pv.addEventListener("change", (e) => {
   if (t.id === "pvRest") { mutatePlan((pl) => { pl.days[UI.day].rest = t.checked; }); return; }
   if (t.id && t.id.startsWith("pvEnable-")) { const p = current(); p.enabled = Object.assign({}, p.enabled, { [t.id.slice(9)]: t.checked }); db().savePatient(p); render(); return; }
   const row = t.closest(".item[data-index]");
-  if (row && t.name) {
-    const i = +row.dataset.index;
-    mutatePlan((pl) => {
-      const it = pl.days[UI.day].items[i];
-      // a target in degrees (value "deg-20") takes the level's place, and a level clears it
-      if (t.name === "level" && t.value.startsWith("deg-")) { it.deg = Number(t.value.slice(4)); it.level = null; return; }
-      if (t.name === "level") delete it.deg;
-      it[t.name] = Number(t.value);
-    });
-  }
+  // picking a level picks that level's target too, so a target set in degrees goes back to the level's own
+  if (row && t.name) { const i = +row.dataset.index; mutatePlan((pl) => { const it = pl.days[UI.day].items[i]; it[t.name] = Number(t.value); if (t.name === "level") delete it.deg; }); }
 });
 pv.addEventListener("input", (e) => {
   if (e.target.id === "pvSearch") { UI.search = e.target.value; $("pvPatients").innerHTML = renderPatientList(current()); return; }

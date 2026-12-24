@@ -184,3 +184,11 @@ test("a target set in degrees (Lantern Lift's 20°) is met by any session at tha
   // a 20° session doesn't fill a level 1 (75°) item
   assert.equal(plan.meets(S("lift", 10, 0, "2026-12-22T10:00:00Z", { targetDeg: 20 }), { exerciseId: "lift", reps: 10, level: 1, durationS: null }), false);
 });
+
+test("a target in degrees set by the provider counts instead of the level", () => {
+  const KNEE = { exerciseId: "heelslide", reps: 10, level: 1, durationS: null, deg: 85 };
+  assert.deepEqual(plan.matchDay([KNEE], [S("heelslide", 10, 2, "a", { targetDeg: 80 })]).done, [false]);
+  assert.deepEqual(plan.matchDay([KNEE], [S("heelslide", 10, 1, "a", { targetDeg: 85 })]).done, [true]);
+  // deg 0 means the level's own target
+  assert.deepEqual(plan.matchDay([Object.assign({}, KNEE, { deg: 0, level: 2 })], [S("heelslide", 10, 1, "a", { targetDeg: 120 })]).done, [false]);
+});

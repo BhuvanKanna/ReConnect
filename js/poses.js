@@ -159,7 +159,7 @@ const USE = {
   thigh: "",
   thighLying: "kneerolls",
   shin: "",
-  foot: "foottilt ankletrace toetap anklecircles anklerock gaspedal heeltoe toeshold",
+  foot: "foottilt ankletrace toetap anklecircles anklerock gaspedal",
   sideLying: "",
 };
 const POSE_OF = {};

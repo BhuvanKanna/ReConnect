@@ -18,9 +18,9 @@ const IDS = {
   wrist: "maze wristbend wiper steady drawbridge wristcircle scoophold",
   neck: "neckturn nod gaze eartilt",
   trunk: "lean twist floor sidereach rock trunkcircle leanhold crossreach sidebendhold kneerolls chestup",
-  hip: "march kneeout bridge kneelift sidelegs",
-  knee: "kneeext penalty cycling",
-  ankle: "heelraise anklepump foottilt ankletrace toetap anklecircles anklerock gaspedal heeltoe toeshold",
+  hip: "march kneeout bridge kneelift sidelegs clamshell slr hip3way",
+  knee: "kneeext penalty cycling heelslide kneecurl",
+  ankle: "heelraise anklepump foottilt ankletrace toetap anklecircles anklerock gaspedal",
   balance: "sit2stand balance standshift minisquat slalom",
 };
 const PART_OF = {};

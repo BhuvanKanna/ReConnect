@@ -40,9 +40,9 @@
     if (!session.completed || session.id !== item.exerciseId) return false;
     // targetReps is the reps setting the session ran at; some exercises count rounds, not reps.
     if (item.reps && !(realReps(session.id, session.targetReps != null ? session.targetReps : session.reps) >= realReps(item.exerciseId, item.reps))) return false;
-    if (item.level && !(session.level >= item.level)) return false;
-    // A target set in degrees instead of a level (Lantern Lift's 20°): the session's target has to be at least that.
-    if (item.deg != null && !(session.targetDeg >= item.deg)) return false;
+    // A target in degrees (or %) set by the therapist counts instead of the level: the session's target must reach it.
+    if (item.deg > 0 && session.targetDeg != null) { if (!(session.targetDeg >= item.deg)) return false; }
+    else if (item.level && !(session.level >= item.level)) return false;
     if (item.durationS && !(session.seconds >= item.durationS * 0.9)) return false;
     return true;
   }

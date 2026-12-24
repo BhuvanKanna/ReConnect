@@ -21,7 +21,7 @@ kneeout foottilt ankletrace toetap bridge standshift minisquat""".split()
 # The third batch: phone motion only (tilt or acceleration), no touch and no follow-along.
 MOTION = """drawsword bowling pressdown spotlight tennis airplane jar scoophold fill soup sail leanhold
 crossreach neckturn nod gaze eartilt sidebendhold kneelift penalty anklecircles anklerock gaspedal
-cycling sidelegs kneerolls slalom heeltoe chestup toeshold scaption""".split()
+cycling sidelegs kneerolls slalom chestup scaption clamshell slr heelslide kneecurl hip3way""".split()
 NEW = NEW + MOTION
 
 AUTOPILOT = r"""
