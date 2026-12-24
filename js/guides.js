@@ -24,13 +24,13 @@ G.lift = { unit: "lift",
   ready: "Sit up tall at a table. Rest your arm on the table.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your arm up</b> in front of you. Keep it straight.", "Stop when the lantern is in the <b>gold ring</b>.", HOLD, "<b>Put your arm down</b> slowly on the table."],
   rep: "Up, hold, down.",
-  tip: "Keep your shoulder down, away from your ear." };
+  tip: "Keep your shoulder down, away from your ear, and don't lean. With the camera on, you will hear a reminder if you do." };
 G.sideraise = { unit: "raise",
   goal: "Lift your arm out to the side. The scarecrow copies you, and a bird lands on its hand!",
   ready: "Sit up tall. Let your arm hang down by your side.",
-  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your arm out to the side.</b> Keep it straight.", "Stop when the dot on the bar is in the <b>green</b>.", HOLD, "<b>Put your arm down</b> slowly."],
+  steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your arm out to the side.</b> Keep your elbow straight, or bent if your therapist said so.", "Stop when the dot on the bar is in the <b>green</b>.", HOLD, "<b>Put your arm down</b> slowly."],
   rep: "Out to the side, hold, down.",
-  tip: "Keep your body straight. Only your arm moves." };
+  tip: "Keep your body straight. Only your arm moves. If your therapist asked for your elbow bent, keep it bent the whole time." };
 G.reach = { unit: "window",
   goal: "Shine your torch on the window with the green ring. The light comes on and someone waves!",
   ready: "Sit up tall. Face the screen.",
@@ -166,10 +166,10 @@ G.spotlight = { unit: "bow",
 // ---------------------------------------------------------------- Wrist & forearm
 G.pour = { unit: "cup",
   goal: "Pour the tea! Fill each cup up to the green line.",
-  ready: "Sit at a table. Rest your {side} forearm on the table. Make a loose fist with your <b>thumb pointing up</b>.",
+  ready: "Sit at a table with your {side} <b>elbow tucked against your side</b>. Rest your forearm on the table. Make a loose fist with your <b>thumb pointing up</b>.",
   steps: ["Start with your <b>thumb up</b>. Check the camera can see your <b>hand</b> in the corner window.", "<b>Turn your hand</b> the way the arrow points. The teapot tips with it.", "The tea pours into the cup.", "<b>Stop at the green line.</b>", "<b>Turn your hand back</b>, thumb up. A new cup comes."],
   rep: "Fill one cup and turn back.",
-  tip: "Any speed is fine on Easy and Medium. On Hard, pour slowly or the tea splashes!" };
+  tip: "Keep your elbow at your side. Only your forearm turns. On Hard, pour slowly or the tea splashes!" };
 G.lock = { unit: "code",
   goal: "Open the safe! Remember the numbers. Then turn your wrist to dial each one.",
   ready: "Sit at a table. Rest your forearm on the table. Make a loose fist with your <b>thumb pointing up</b>.",

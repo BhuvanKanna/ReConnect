@@ -39,6 +39,9 @@
 //   tau, med, quiet   smoothing (see js/camtrack.js): glide time in seconds, readings to take the middle of, and the
 //          size of trembling to ignore
 //   aim    true: the hand has to point at the camera
+//   form   form checks (js/cammeasure.js FORM): the ways of cheating the movement that the camera watches for and says
+//          out loud, e.g. a hiked shoulder. A provider can allow a little shoulder hike for one patient (plan item
+//          allowHike = 1) and, where `elbowChoice` is set, ask for the elbow bent instead of straight (item elbow = 1)
 (() => {
 "use strict";
 const RC = window.RC;
@@ -59,15 +62,15 @@ const ARMS = "your head, shoulders and arms", HANDS = "your {side} shoulder, elb
 const reach = { 1: 20, 2: 30, 3: 40 }; // pointer games: how far the pointer moves for each level (share of reach x 60)
 const MOVES = {
   // ---- arm and shoulder
-  lift: { axes: { pitch: "elev" }, deg: { 1: 75, 2: 100, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
-  sideraise: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
+  lift: { axes: { pitch: "elev" }, form: ["hike", "lean", "elbow", "forward"], deg: { 1: 75, 2: 100, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
+  sideraise: { axes: { roll: "elev" }, form: ["hike", "lean", "elbow"], elbowChoice: true, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   scaption: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 120 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
   cupmouth: { axes: { body: "cup" }, deg: { 1: 60, 2: 80, 3: 95 }, unit: "%", show: "of the way to your mouth", tau: 0.1, med: 3, cam: "Sit at a table, facing the camera straight on. It needs to see your whole face, both shoulders and the hand holding the cup.", sees: "your face and your {side} hand" },
   reach: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
   push: { axes: { pitch: "push" }, deg: { 1: 55, 2: 68, 3: 80 }, unit: "%", name: "Arm reach", show: "of a full reach", tau: 0.1, med: 3, cam: SIDE_ARM, sees: HANDS },
   trace: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
-  gate: { axes: { yaw: "fturn" }, deg: { 1: 20, 2: 35, 3: 50 }, show: "outward turn", tau: 0.1, med: 3, cam: FRONT, sees: HANDS },
+  gate: { axes: { yaw: "fturn" }, form: ["tucked", "hike"], deg: { 1: 20, 2: 35, 3: 50 }, show: "outward turn", tau: 0.1, med: 3, cam: FRONT, sees: HANDS },
   paint: { axes: { pitch: "handY" }, deg: reach, cam: FRONT, sees: ARMS },
   moon: { axes: { pitch: "elev" }, deg: { 1: 45, 2: 65, 3: 90 }, cam: SIDE_ARM, sees: HANDS },
   stir: { axes: { pitch: "handY", roll: "handX" }, deg: { 1: 15, 2: 20, 3: 25 }, cam: FRONT, sees: ARMS },
