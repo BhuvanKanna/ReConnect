@@ -1,7 +1,10 @@
 // ReConnect website. Cloudflare serves the repo's files itself; this script only answers for the three
 // files over the 25 MiB per-file limit (listed in run_worker_first in wrangler.jsonc), from the R2
-// bucket "reconnect-big-files", at the same address, so the app needs no change.
+// bucket "reconnect-big-files", at the same address, so the app needs no change. The bucket fills itself.
 const TYPES = { task: "application/octet-stream", onnx: "application/octet-stream", wasm: "application/wasm" };
+// Where a big file comes from the first time it is asked for (public repo). To replace one, put the new
+// file on main and delete the old object from the bucket.
+const SOURCE = "https://raw.githubusercontent.com/BhuvanKanna/ReConnect/main/";
 const BIG = new Set([
   "/vendor/mediapipe/pose_landmarker_heavy.task",
   "/vendor/rtmpose/rtmpose-m-body7-256x192.onnx",
@@ -16,8 +19,16 @@ export default {
     if (!BIG.has(path)) return env.ASSETS.fetch(request);
     if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     if (!env.BIG) return new Response("Not found", { status: 404 });
-    const obj = await env.BIG.get(path.slice(1), { range: request.headers, onlyIf: request.headers });
-    if (!obj) return new Response("Not found", { status: 404 });
+    const key = path.slice(1);
+    let obj = await env.BIG.get(key, { range: request.headers, onlyIf: request.headers });
+    if (!obj) {
+      // First request after a deploy: copy the file from the repo's main branch into R2 once.
+      const src = await fetch(SOURCE + key);
+      if (!src.ok) return new Response("Not found", { status: 404 });
+      await env.BIG.put(key, await src.arrayBuffer());
+      obj = await env.BIG.get(key, { range: request.headers, onlyIf: request.headers });
+      if (!obj) return new Response("Not found", { status: 404 });
+    }
     const h = new Headers();
     obj.writeHttpMetadata(h);
     h.set("Content-Type", TYPES[path.split(".").pop()]);

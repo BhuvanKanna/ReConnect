@@ -14,18 +14,14 @@ the steps below are done.
 
 1. **Domain.** Buy it in the Cloudflare dashboard (Domain Registration > Register Domains). It then
    shows up as a zone in the same account.
-2. **R2 for the big files.** Turn on R2 in the dashboard (it asks for a card; three files, ~84 MB, are
-   well inside the free 10 GB), make a bucket named `reconnect-big-files`, then from the repo root:
-
-   ```bash
-   cd site
-   for f in vendor/mediapipe/pose_landmarker_heavy.task vendor/rtmpose/rtmpose-m-body7-256x192.onnx vendor/ort/ort-wasm-simd-threaded.jsep.wasm; do
-     npx wrangler r2 object put "reconnect-big-files/$f" --file "../$f" --remote
-   done
-   ```
-   (PowerShell: run the `npx wrangler r2 object put` line once per file.)
-3. **Deploy the site.** `cd site && npx wrangler deploy`. It answers on `reconnect-site.<you>.workers.dev`
-   first. Check the home page, sign-in, a camera exercise and phone pairing there.
+2. **R2 for the big files.** Turn on R2 in the dashboard and make a bucket named `reconnect-big-files`.
+   Nothing needs uploading: the first time one of the three big files is asked for, `worker.js` copies it
+   from the repo's `main` branch into the bucket.
+3. **Deploy the site.** Connect the repo once in the dashboard: Workers & Pages > Create > Import a
+   repository > GitHub > `BhuvanKanna/ReConnect`, project name `reconnect-site`, root directory `site`,
+   build command empty, deploy command `npx wrangler deploy`. Each push to the production branch then
+   deploys to `reconnectrehab.app` (the routes in `wrangler.jsonc`). Or from a computer: `cd site && npx wrangler deploy`.
+   Check the home page, a camera exercise and phone pairing there.
 4. **Let the site talk to the accounts server.** In `../relay/wrangler.jsonc` add the new origins to
    `ALLOWED_ORIGINS`, comma-separated (keep the GitHub Pages one until the move is done), apply the audit
    migration and deploy the relay:
@@ -35,9 +31,8 @@ the steps below are done.
    npx wrangler d1 migrations apply reconnect --remote   # adds the audit table (0003_audit.sql)
    npx wrangler deploy
    ```
-5. **Attach the domain** (reconnectrehab.app). Once it shows as a zone in the account, uncomment `routes`
-   in `wrangler.jsonc` here (site on `reconnectrehab.app`, `www.` redirects to it) and in
-   `../relay/wrangler.jsonc` (accounts server and phone relay on `api.reconnectrehab.app`), then deploy both.
+5. **Attach the api. address.** The site's own `routes` are on already (`www.` redirects to the bare name).
+   Uncomment `routes` in `../relay/wrangler.jsonc` (accounts server and phone relay on `api.reconnectrehab.app`), then deploy both.
    `../js/config.js` already uses `api.reconnectrehab.app` when the page is on that domain, and the relay's
    `ALLOWED_ORIGINS` and `_headers` already list it. Patients and providers sign in once more on the new
    address (sign-ins are kept per address); their data comes back from the accounts server.
