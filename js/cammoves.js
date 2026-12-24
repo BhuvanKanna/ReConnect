@@ -10,9 +10,10 @@
 //            push     hand in front of the shoulder, share of the arm's length x 100 (straight arm = 100)
 //            swing    hanging arm swinging sideways, degrees      fout  forearm swinging out, elbow at the side
 //            aout     whole arm sweeping out to the side          rot   forearm rotation: thumb up 0, palm down +
-//            trot     forearm rotation from the thumb (thumbs-up = 0, palm down +), hand tracker only (handOnly: no
-//                     body model; see js/handmeasure.js thumbRot). Zero is where the thumb points at the start
-//            tlean    the same turn as the patient sees it: thumb leaning to their right + (either hand). For games
+//            trot     forearm rotation from the line across the knuckles (thumbs-up fist = 0, palm down +), hand tracker
+//                     only (handOnly: no body model; see js/handmeasure.js knuckleRot; the thumb isn't needed, so a
+//                     tucked-in or hidden thumb doesn't matter). Zero is where the knuckles point at the start
+//            tlean    the same turn as the patient sees it: leaning to their right + (either hand). For games
 //                     where something on the screen tips or steers the way the hand does
 //            wave     raised hand tipping side to side at the wrist, right +, hand tracker only
 //            circX/Y  hand pointing at the camera: knuckles right + / up + of where they started, hand tracker only
@@ -38,6 +39,9 @@
 //   tau, med, quiet   smoothing (see js/camtrack.js): glide time in seconds, readings to take the middle of, and the
 //          size of trembling to ignore
 //   aim    true: the hand has to point at the camera
+//   form   form checks (js/cammeasure.js FORM): the ways of cheating the movement that the camera watches for and says
+//          out loud, e.g. a hiked shoulder. A provider can allow a little shoulder hike for one patient (plan item
+//          allowHike = 1) and, where `elbowChoice` is set, ask for the elbow bent instead of straight (item elbow = 1)
 (() => {
 "use strict";
 const RC = window.RC;
@@ -46,8 +50,8 @@ const FRONT_ARM = "Face the camera, far enough back that it sees your head, both
 const SIDE_ARM = "Turn sideways to the camera with your exercising arm nearest it. It needs to see your shoulder, elbow and hand.";
 const TABLE_SIDE = "Sit at a table, side-on to the camera, with your exercising arm nearest it. Rest your forearm on the table, hand past the edge, in clear view.";
 const TABLE_FRONT = "Sit at a table facing the camera. Rest your forearm on the table with your hand in clear view.";
-const THUMB = "Sit at a table facing the camera, about an arm's length away. Rest your {side} forearm on the table, hand in a loose fist with your thumb pointing up, in clear view. Keep your other hand out of view.";
-const THUMB_SEES = "your {side} hand, thumb up";
+const THUMB = "Sit at a table facing the camera, about an arm's length away. Rest your {side} forearm on the table, hand in a loose fist with your knuckles in clear view (your thumb can rest wherever is comfortable). Keep your other hand out of view.";
+const THUMB_SEES = "your {side} knuckles";
 const TRUNK = "Sit facing the camera, far enough back that it sees you from your head to your hips.";
 const TRUNK_SIDE = "Sit side-on to the camera, far enough back that it sees you from your head to your hips.";
 const HEAD = "Sit facing the camera, close enough that it sees your face and both shoulders clearly.";
@@ -58,15 +62,15 @@ const ARMS = "your head, shoulders and arms", HANDS = "your {side} shoulder, elb
 const reach = { 1: 20, 2: 30, 3: 40 }; // pointer games: how far the pointer moves for each level (share of reach x 60)
 const MOVES = {
   // ---- arm and shoulder
-  lift: { axes: { pitch: "elev" }, deg: { 1: 75, 2: 100, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
-  sideraise: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
+  lift: { axes: { pitch: "elev" }, form: ["hike", "lean", "elbow", "forward"], deg: { 1: 75, 2: 100, 3: 130 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
+  sideraise: { axes: { roll: "elev" }, form: ["hike", "lean", "elbow"], elbowChoice: true, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   scaption: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 120 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
   airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
   cupmouth: { axes: { body: "cup" }, deg: { 1: 60, 2: 80, 3: 95 }, unit: "%", show: "of the way to your mouth", tau: 0.1, med: 3, cam: "Sit at a table, facing the camera straight on. It needs to see your whole face, both shoulders and the hand holding the cup.", sees: "your face and your {side} hand" },
   reach: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
   push: { axes: { pitch: "push" }, deg: { 1: 55, 2: 68, 3: 80 }, unit: "%", name: "Arm reach", show: "of a full reach", tau: 0.1, med: 3, cam: SIDE_ARM, sees: HANDS },
   trace: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
-  gate: { axes: { yaw: "fturn" }, deg: { 1: 20, 2: 35, 3: 50 }, show: "outward turn", tau: 0.1, med: 3, cam: FRONT, sees: HANDS },
+  gate: { axes: { yaw: "fturn" }, form: ["tucked", "hike"], deg: { 1: 20, 2: 35, 3: 50 }, show: "outward turn", tau: 0.1, med: 3, cam: FRONT, sees: HANDS },
   paint: { axes: { pitch: "handY" }, deg: reach, cam: FRONT, sees: ARMS },
   moon: { axes: { pitch: "elev" }, deg: { 1: 45, 2: 65, 3: 90 }, cam: SIDE_ARM, sees: HANDS },
   stir: { axes: { pitch: "handY", roll: "handX" }, deg: { 1: 15, 2: 20, 3: 25 }, cam: FRONT, sees: ARMS },
@@ -86,7 +90,7 @@ const MOVES = {
   lock: { axes: { roll: "tlean" }, deg: { 1: 25, 2: 35, 3: 45 }, handOnly: true, name: "Forearm turn", cam: THUMB, sees: THUMB_SEES },
   maze: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
   wristbend: { axes: { pitch: "wflex" }, deg: { 1: 15, 2: 25, 3: 40 }, show: "wrist lift", tau: 0.18, med: 5, quiet: 1.5, cam: TABLE_SIDE, sees: HANDS },
-  wiper: { axes: { yaw: "wave" }, deg: { 1: 8, 2: 12, 3: 18 }, handOnly: true, name: "Side tip", show: "to each side", tau: 0.1, med: 3, quiet: 0.7, cam: "Sit at a table facing the camera, about an arm's length away. Rest your elbow on the table and hold your {side} hand up, fingers pointing up, palm toward the camera. Keep your other hand out of view.", sees: "your {side} hand, held up" },
+  wiper: { axes: { yaw: "wave" }, deg: { 1: 8, 2: 12, 3: 18 }, handOnly: true, name: "Side tip", show: "to each side", tau: 0.1, med: 3, quiet: 0.7, cam: "Sit at a table facing the camera, about an arm's length away. Rest your elbow on the table and hold your {side} hand up, palm toward the camera (fingers up, or a loose fist if they don't open: it follows your knuckles, not your fingertips). Keep your other hand out of view.", sees: "your {side} hand, held up" },
   steady: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: HANDS },
   key: { axes: { roll: "trot" }, deg: { 1: 25, 2: 35, 3: 50 }, handOnly: true, name: "Forearm turn", cam: THUMB, sees: THUMB_SEES },
   drawbridge: { axes: { pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TABLE_SIDE, sees: HANDS },

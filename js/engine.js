@@ -100,7 +100,7 @@ function setupControls() {
 // Assigned work: what the therapist set, and whether the settings chosen now still fill it.
 function planNote() {
   const { item, def, cfg } = Game.current, R = RC.plan.realReps;
-  const set = [item.reps ? `${R(def.id, item.reps)} repetitions` : "", item.durationS ? fmtTime(item.durationS) : "", item.level ? (def.levelDeg ? `${def.levelDeg[item.level]}${def.camUnit || "°"} ${def.camLabel}` : `${["Easy", "Medium", "Hard"][item.level - 1]} level`) : ""].filter(Boolean).join(", ");
+  const set = [item.reps ? `${R(def.id, item.reps)} repetitions` : "", item.durationS ? fmtTime(item.durationS) : "", item.level ? (def.levelDeg ? `${def.levelDeg[item.level]}${def.camUnit || "°"} ${def.camLabel}` : `${["Easy", "Medium", "Hard"][item.level - 1]} level`) : "", item.elbow === 1 ? "elbow bent" : "", item.allowHike === 1 ? "a little shoulder lift is OK" : ""].filter(Boolean).join(", ");
   const less = (item.reps && cfg.reps < R(def.id, item.reps)) || (item.durationS && cfg.durationS < item.durationS) || (item.level && reachedLevel(def, cfg.deg, cfg.level) < item.level);
   return `Set by your therapist for today: ${set}. ${less ? "You picked less than that. That is fine for practice, but it won't tick off today's plan." : "You can change it if you need to."}`;
 }

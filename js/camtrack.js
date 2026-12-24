@@ -52,7 +52,7 @@ Cam.onHand((h) => {
   status(main ? true : null);
 });
 // Hand exercises: ring the fingertips being measured.
-const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [2, 4], tlean: [2, 4], wave: [0, 9], circX: [5, 9, 13, 17] };
+const HAND_RING = { open: [8, 12, 16, 20], tip: [4, 8], key: [4, 6], tripod: [4, 8, 12], trot: [5, 9, 13, 17], tlean: [5, 9, 13, 17], wave: [0, 9], circX: [5, 9, 13, 17] };
 Cam.decorateHand = (g, X, Y, px) => {
   const li = lastInput; if (!li || !li.hand || li.stale) return;
   const L = li.hand.lm;
@@ -236,9 +236,25 @@ function measureAll(m, f, S) {
   const s = S.side === "left" ? "l" : "r"; // the side being trained, always
   const vals = {};
   keys.forEach((k, i) => { vals[k] = COUNTS.has(names[i]) ? MEASURE[names[i]](f, s, mst) : median(mst, k, MEASURE[names[i]](f, s, mst), m.med); });
+  if (m.form) mst.issue = formNow(m, f, s, S);
   mst.ft = f.t; mst.vals = vals; mst.joint = RING[first] == null ? 0 : SIDED.has(first) ? P(s, RING[first]) : RING[first];
   if (T.sess && SIDED.has(first)) T.sess.arm = s === "l" ? "Left" : "Right";
   return vals;
+}
+// Form checks (`form` in js/cammoves.js): which apply, after what the provider allowed on the plan item.
+function formChecks(m) {
+  const it = (RC.Game && RC.Game.current && RC.Game.current.item) || {};
+  return m.form.filter((k) => !(k === "hike" && it.allowHike === 1) && !(k === "elbow" && m.elbowChoice && it.elbow === 1));
+}
+let formSaid = {};
+function formNow(m, f, s, S) {
+  const st = (mst.form = mst.form || {}); st.plane = plane2(f, mst);
+  const issue = CM.formIssue(f, s, st, formChecks(m));
+  if (T.sess) T.sess.form = st.times;
+  const now = performance.now();
+  // said out loud (and shown on the stage) at most every 5 seconds for the same problem
+  if (issue && RC.flash && !(formSaid[issue.key] > now - 5000)) { formSaid[issue.key] = now; RC.flash(issue.say, "", "warn"); }
+  return issue;
 }
 const counted = { n: 0, until: 0 };
 // ---- smoothing. The camera reads 10 to 20 times a second and the game draws 60, so the game glides to each reading
@@ -277,7 +293,7 @@ function mapInput(def, m, f, S, now) {
     out[k] = ease(k, v, now, m);
   }
   out.demo = false;
-  lastInput = { angles: out, value: vals[main], shown: out[main], joint: lastGood ? lastGood.joint : mst.joint, label: m.label || def.name, what: seesOf(m), plane: "camera", unit: m.unit != null ? m.unit : "°", stale: lastGood && now - lastGood.at > 300 };
+  lastInput = { angles: out, value: vals[main], shown: out[main], joint: lastGood ? lastGood.joint : mst.joint, label: m.label || def.name, what: seesOf(m), plane: "camera", unit: m.unit != null ? m.unit : "°", tip: mst.issue ? mst.issue.say.toLowerCase() : null, stale: lastGood && now - lastGood.at > 300 };
   return lastInput;
 }
 
@@ -301,14 +317,15 @@ function handInput(m, S, now) {
   if (v == null) return lost(m);
   // one game update per reading: the game's counter times holds from the readings themselves
   const isNew = h.t !== handT; handT = h.t;
-  lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
+  const turn = isNew && m.read === "key" ? HM.knuckleYaw(hand.world) : null; // Key Pinch: turning the key
+  lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, turn, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
   return lastInput;
 }
-// Motion exercises measured from the hand alone (handOnly in js/cammoves.js): forearm turns from the thumb, the wrist
+// Motion exercises measured from the hand alone (handOnly in js/cammoves.js): forearm turns from the line across the knuckles, the wrist
 // wiper from the raised hand, wrist circles from the hand pointing at the camera. Zero is where the hand was in the
 // first second, when that was near the asked-for start (within 30 degrees), else the asked-for start itself.
 const HAND_MEASURE = {
-  trot: (hand, s) => HM.thumbRot(hand.world, s), tlean: (hand, s) => HM.thumbLean(hand.world, s),
+  trot: (hand, s) => HM.knuckleRot(hand.world, s), tlean: (hand, s) => HM.knuckleLean(hand.world, s),
   wave: (hand, s, st, t) => HM.wave(hand, aspect(), st, t),
   circX: (hand) => { const p = HM.pointing(hand.world); return p && p.x; }, circY: (hand) => { const p = HM.pointing(hand.world); return p && p.y; },
 };
@@ -389,7 +406,7 @@ function begin() {
   const w = wants(currentDef());
   if (T.on && Cam.running && !T.starting && !sameModels(w)) { T.sess = null; stopCam().then(() => sync()); return; } // startCam calls begin() again
   handT = null; handCache.t = null; hst = {}; lock = null;
-  lastGood = null; drive = null; eased.v = null; mst = {}; glide = {}; counted.n = 0; counted.until = 0; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
+  lastGood = null; drive = null; eased.v = null; mst = {}; glide = {}; formSaid = {}; counted.n = 0; counted.until = 0; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
 const R1 = (x) => Math.round(x);
 const range = (r) => (r ? [R1(r.min), R1(r.max)] : null);
 function summary() {
@@ -398,6 +415,7 @@ function summary() {
   for (const k of ["game", "shoulder_l", "shoulder_r", "elbow_l_flex", "elbow_r_flex", "knee_l_flex", "knee_r_flex", "trunk_lean"]) if (s.cam[k]) out.cam[k] = range(s.cam[k]);
   if (lastInput) out.measure = lastInput.label;
   if (s.arm) out.arm = s.arm;
+  if (s.form && Object.keys(s.form).length) out.form = Object.assign({}, s.form);
   return out;
 }
 // Readable lines for the session's "extra" list (shown in the log and the provider's table).
@@ -409,6 +427,7 @@ function extraLines(sum) {
   if (sum.cam.shoulder_l) L.push(["Left shoulder (camera)", fmt(sum.cam.shoulder_l)]);
   if (sum.cam.shoulder_r) L.push(["Right shoulder (camera)", fmt(sum.cam.shoulder_r)]);
   if (sum.cam.trunk_lean) L.push(["Trunk lean (camera)", fmt(sum.cam.trunk_lean)]);
+  if (sum.form) L.push(["Form reminders (camera)", Object.entries(sum.form).map(([k, n]) => `${(CM.FORM[k] || { short: k }).short} ×${n}`).join(", ")]);
   L.push(["Body in view", `${sum.inView}%`]);
   return L;
 }

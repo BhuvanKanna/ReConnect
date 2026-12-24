@@ -263,3 +263,31 @@ test("reach punch (side-on): pushing the straight arm 5 cm further forward adds 
   near(d, (0.05 / 0.54) * 100, 1.5);
   assert.ok(M.punchReach(arm(0), "r") > 80); // the hand is well in front of the hips
 });
+
+test("arm plane: 0 straight in front, 90 out to the side, whichever way the camera looks", () => {
+  const fwd = person(); set(fwd, 14, -0.2, -0.5, -0.28); set(fwd, 16, -0.2, -0.5, -0.54);
+  near(M.armPlane(frame(fwd), "r"), 0, 3);
+  const side = person(); rightArmOut(side, 90); near(M.armPlane(frame(side), "r"), 90, 3);
+  // the same forward raise seen side-on: turn the whole body 90 degrees around the vertical
+  const turn = (W) => W.map((p) => ({ x: -p.z, y: p.y, z: p.x, v: p.v }));
+  near(M.armPlane(frame(turn(fwd)), "r"), 0, 3);
+  assert.equal(M.armPlane(frame(person()), "r"), null); // hanging: no direction
+});
+
+test("form checks: a problem counts once it lasts half a second, and is counted once per time", () => {
+  const out = person(); rightArmOut(out, 55);
+  const st = {}; let got = null;
+  for (let i = 0; i <= 12; i++) { const f = frame(out); f.t = i * 0.05; got = M.formIssue(f, "r", st, ["tucked"]); if (i < 9) assert.equal(got, null, `t ${f.t}`); }
+  assert.equal(got.key, "tucked"); assert.equal(st.times.tucked, 1);
+  const tucked = person(); const f = frame(tucked); f.t = 1; assert.equal(M.formIssue(f, "r", st, ["tucked"]), null);
+  // a bent elbow during a raise
+  const bent = person(); set(bent, 14, -0.2, -0.5, -0.28); set(bent, 16, -0.2, -0.76, -0.28);
+  const st2 = { plane: "3d" }; let b = null;
+  for (let i = 0; i <= 12; i++) { const g = frame(bent); g.t = i * 0.05; b = M.formIssue(g, "r", st2, ["elbow", "forward"]); }
+  assert.equal(b.key, "elbow");
+  // straight forward raise, elbow straight: nothing to say
+  const good = person(); set(good, 14, -0.2, -0.5, -0.28); set(good, 16, -0.2, -0.5, -0.54);
+  const st3 = { plane: "3d" }; let n = null;
+  for (let i = 0; i <= 12; i++) { const g = frame(good); g.t = i * 0.05; n = M.formIssue(g, "r", st3, ["elbow", "forward", "lean"]); }
+  assert.equal(n, null);
+});

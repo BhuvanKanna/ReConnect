@@ -115,3 +115,19 @@ test("pursuit: catch-up jumps are counted", () => {
   assert.ok(r.jumpsPerS > 0.8, `jumps a second ${r.jumpsPerS}`);
   assert.equal(M.pursuit(S.slice(0, 5)), null);
 });
+
+test("field map: every area once, then most targets go to the areas that were missed", () => {
+  const order = M.REGIONS.map((r) => r.id), f = M.fieldNew();
+  for (let k = 0; k < 8; k++) assert.equal(M.fieldPick(f, k, order, null, () => 0), order[k]);
+  for (const id of order) f[id].shown = 1;
+  f.dr.missed = 1; f.d.missed = 1;
+  assert.deepEqual(M.fieldWeak(f).sort(), ["d", "dr"]);
+  let toWeak = 0, seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 8; k < 208; k++) if (["d", "dr"].includes(M.fieldPick(f, k, order, null, rnd))) toWeak++;
+  assert.ok(toWeak > 140, `${toWeak} of 200 to the missed areas`);
+  // nothing missed: back to every area in turn
+  assert.deepEqual(M.fieldWeak(M.fieldNew()), []);
+  // the last session's misses count at half weight
+  const prior = M.fieldNew(); prior.l.shown = 2; prior.l.missed = 2;
+  assert.deepEqual(M.fieldWeak(M.fieldNew(), prior), ["l"]);
+});

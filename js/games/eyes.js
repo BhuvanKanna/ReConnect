@@ -184,6 +184,12 @@ function withEyes(G, eye) {
   return G;
 }
 
+// The field map from this patient's last Quick Looks session, if any (saved as entry.eye.field).
+function lastField() {
+  const db = RC.db; if (!db || !db.sessions || !db.activePatientId) return null;
+  const mine = db.sessions(db.activePatientId()).filter((x) => x.id === "saccades" && x.eye && x.eye.field);
+  return mine.length ? mine[mine.length - 1].eye.field : null;
+}
 // ---- Quick Looks: look from the centre to a dot that pops up, read its letter, pick it from three
 const LETTERS = "EFHKLNPTUZ".split("");
 function QuickLooks(S) {
@@ -192,11 +198,15 @@ function QuickLooks(S) {
   let phase = "fix", phaseT = rand(0.9, 1.6), tr = null, W = 800, H = 500, cards = [], fb = null;
   let right = 0, wrong = 0; const looks = [];
   const trace = []; let unsub = null;
+  // Where the patient misses (js/eyemath.js fieldPick): every area once, then most targets go to the missed ones. The
+  // last session's map, when there is one, starts the focus off.
+  const reachY = { 1: 0.24, 2: 0.3, 3: 0.36 }[lvl] || 0.3, field = M.fieldNew(), order = shuffle(M.REGIONS.map((r) => r.id)), prior = lastField();
+  const REG = Object.fromEntries(M.REGIONS.map((r) => [r.id, r]));
   function newTarget() {
-    const side = G._reps % 2 === 0 ? 1 : -1, vert = lvl >= 3 && Math.random() < 0.35;
-    const fx = vert ? 0.5 : 0.5 + side * reachX * rand(0.8, 1.0), fy = vert ? 0.5 + side * 0.36 : 0.5 + rand(-0.08, 0.08);
+    const reg = REG[M.fieldPick(field, G._reps, order, prior, Math.random)];
+    const fx = 0.5 + reg.x * reachX * rand(0.8, 1.0), fy = 0.5 + reg.y * reachY * rand(0.85, 1.0);
     const letter = pick(LETTERS), opts = shuffle([letter].concat(shuffle(LETTERS.filter((l) => l !== letter)).slice(0, 2)));
-    return { fx, fy, letter, opts, dir: vert ? (side > 0 ? "down" : "up") : side > 0 ? "right" : "left", t0: null };
+    return { fx, fy, letter, opts, region: reg.id, dir: reg.x ? (reg.x > 0 ? "right" : "left") : reg.y > 0 ? "down" : "up", t0: null };
   }
   const toStage = (fx, fy) => { const A = area(W, H); return { x: A.x + fx * A.w, y: A.y + fy * A.h }; };
   // gaze trace in stage widths (x 0..1, y scaled by height / width), kept only around each target
@@ -210,12 +220,14 @@ function QuickLooks(S) {
     if (!eye.on() || !tr || tr.t0 == null) return;
     const c = toStage(0.5, 0.5), p = toStage(tr.fx, tr.fy);
     const r = M.saccade(trace.slice(), tr.t0, { x: c.x / W, y: c.y / W }, { x: p.x / W, y: p.y / W });
-    looks.push(Object.assign({ dir: tr.dir }, r));
+    tr.look = r.result; looks.push(Object.assign({ dir: tr.dir }, r));
   }
   function answer(i) {
     if (phase !== "ask" || i < 0 || i >= 3) return;
     const ok = tr.opts[i] === tr.letter;
     if (ok) { right++; G.events.push("success"); } else { wrong++; G.events.push("error"); }
+    // a miss: the wrong letter, or the camera saw no jump to the dot (or one the wrong way)
+    const f = field[tr.region]; f.shown++; if (!ok || tr.look === "none" || tr.look === "wrong") f.missed++;
     fb = { ok, i }; phase = "fb"; phaseT = 0.6; G._reps++;
   }
   G.update = function (dt) {
@@ -264,7 +276,8 @@ function QuickLooks(S) {
     };
   }
   G.stats = function () {
-    const rows = [["Letters read right", `${right} / ${right + wrong}`], eye.statsLine()];
+    const weak = M.fieldWeak(field), name = (id) => REG[id].name;
+    const rows = [["Letters read right", `${right} / ${right + wrong}`], ["Missed most", weak.length ? weak.slice(0, 3).map((id) => `${name(id)} (${field[id].missed} of ${field[id].shown})`).join(", ") : "No area more than the others"], eye.statsLine()];
     if (eye.summary().calError == null) return rows;
     const e = eyeStats();
     return rows.concat([
@@ -275,7 +288,7 @@ function QuickLooks(S) {
       ["Jumped the wrong way or too early", String(e.wrongWay + e.early)],
     ]);
   };
-  G.eyeSummary = () => Object.assign({ kind: "saccades", letters: { right, wrong } }, eye.summary(), eye.summary().calError != null ? eyeStats() : {});
+  G.eyeSummary = () => Object.assign({ kind: "saccades", letters: { right, wrong }, field: JSON.parse(JSON.stringify(field)) }, eye.summary(), eye.summary().calError != null ? eyeStats() : {});
   return withEyes(G, eye);
 }
 
@@ -354,7 +367,7 @@ function FollowDot(S) {
 const brain = { control: "touch", mount: "", section: "scanning" };
 [
   Object.assign({ id: "saccades", name: "Quick Looks", movement: "Saccades · eye movements",
-    desc: "Look from the cross to the dot that pops up and read its letter. The camera can measure your eye jumps.",
+    desc: "Look from the cross to the dot that pops up and read its letter. It finds the parts of your view you miss, then works on them. The camera can measure your eye jumps.",
     source: "Saccade training for oculomotor deficits after stroke and brain injury (vision therapy; Kerkhoff, neuro-optometric rehabilitation). Webcam eye tracking: MediaPipe Face Landmarker iris points.",
     params: { reps: [10, 20, 30], level: [1, 2, 3], durationS: null }, defaults: { reps: 20, level: 1, durationS: null },
     make: QuickLooks }, brain),

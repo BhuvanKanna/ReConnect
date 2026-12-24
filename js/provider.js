@@ -96,6 +96,15 @@ function renderCalendar(pl) {
   return `<div class="calhead">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<span>${w}</span>`).join("")}</div><div class="cal">${cells.join("")}</div>`;
 }
 
+// Form checks the camera makes for this exercise (`form` in js/cammoves.js), and what the provider can relax for this
+// patient: a little shoulder hike, or the elbow bent instead of straight.
+function formOptions(it, opt) {
+  const m = RC.CamMoves && RC.CamMoves.MOVES[it.exerciseId];
+  if (!m || !m.form) return "";
+  const cur = (k) => (it[k] === 1 ? 1 : 0);
+  return `${m.form.includes("hike") ? `<label>Shoulder hike <select name="allowHike">${opt([0, 1], cur("allowHike"), (v) => (v ? "Allow a little" : "Remind them"))}</select></label>` : ""}${
+    m.elbowChoice ? `<label>Elbow <select name="elbow">${opt([0, 1], cur("elbow"), (v) => (v ? "Bent" : "Straight"))}</select></label>` : ""}`;
+}
 function itemRow(it, i) {
   const d = RC.exercise(it.exerciseId) || { name: it.exerciseId, params: {} }, p = d.params || {};
   const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}"${v === cur ? " selected" : ""}>${fmt(v)}</option>`).join("");
@@ -104,6 +113,7 @@ function itemRow(it, i) {
     <label>Level <select name="level">${opt(p.level || [1, 2, 3], it.level, (v) => LEVELS[v] || v)}</select></label>
     ${p.reps ? `<label>Reps <select name="reps">${opt(p.reps, it.reps, String)}</select></label>` : ""}
     ${p.durationS ? `<label>Time <select name="durationS">${opt(p.durationS, it.durationS, RC.fmtTime)}</select></label>` : ""}
+    ${formOptions(it, opt)}
     <button class="iconbtn remove" aria-label="Remove ${esc(d.name)}">×</button></li>`;
 }
 
