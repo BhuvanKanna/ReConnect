@@ -77,6 +77,10 @@
     return { state: doneCount === items.length ? "done" : "progress", items: list, next: list.find((x) => !x.done) || null, doneCount, total: items.length };
   }
 
+  // True when a session's angles were measured on the body: by the camera, or by the phone link of older sessions.
+  // Mouse and touch sessions ("mouse", "screen") keep pointer angles that say nothing about movement.
+  function measured(s) { return !!s && s.input !== "mouse" && s.input !== "screen"; }
+
   function progress(plan, sessions, todayKey) {
     const byDay = new Map();
     for (const s of sessions) { const k = sessionDay(s); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(s); }
@@ -92,7 +96,7 @@
       }
     }
     const extra = sessions.filter((s) => !s.legacy && !assigned.has(s.at)).length;
-    const lifts = sessions.filter((s) => s.id === "lift" && Array.isArray(s.pitch) && s.completed !== false && s.input !== "mouse");
+    const lifts = sessions.filter((s) => s.id === "lift" && Array.isArray(s.pitch) && s.completed !== false && measured(s));
     const range = lifts.length ? { first: lifts[0].pitch[1], last: lifts[lifts.length - 1].pitch[1] } : null;
     return { daysDone, daysDue, extra, strip, range, assigned };
   }
@@ -124,7 +128,7 @@
   function bests(sessions) {
     const by = new Map();
     const span = (s) => {
-      if (s.input === "mouse") return null;
+      if (!measured(s)) return null;
       const w = (r) => (Array.isArray(r) && r.length === 2 ? Math.abs(r[1] - r[0]) : 0);
       const v = Math.max(w(s.pitch), w(s.roll));
       return v > 0 ? v : null;
@@ -142,5 +146,5 @@
     return [...by.values()].sort((a, b) => b.count - a.count || (a.lastAt < b.lastAt ? 1 : -1));
   }
 
-  return { DAYS, FEELS, dateKey, addDays, diffDays, sessionDay, emptyPlan, dayIndex, itemsFor, realReps, meets, matchDay, dayStatus, today, progress, copyWeek, streak, bests };
+  return { DAYS, FEELS, measured, dateKey, addDays, diffDays, sessionDay, emptyPlan, dayIndex, itemsFor, realReps, meets, matchDay, dayStatus, today, progress, copyWeek, streak, bests };
 });
