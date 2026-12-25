@@ -531,24 +531,25 @@ function backPoint(u, mode) {
     spots.forEach((q, i) => { path += rect(q.x - 11, q.y - 8, 22, 16, 3, i === n && out > 0.9 ? "#ffd35a" : "#c9d6dc"); });
     path += `<path d="M114 40 h12 M120 34 v12" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`;
   }
-  let s = rect(26, 2, 188, 76, 10, FRAME) + rect(32, 7, 176, 66, 6, SCREEN) + path;
+  let s = rect(26, 2, 188, 76, 10, FRAME) + rect(32, 7, 176, 66, 6, SCREEN) + circ(P(120, 4.6), 1.8, LENS) + path;
   const hand = add(P(144, 102), P((T.x - c.x) * 0.42, (T.y - c.y) * 0.5)), arm = ik2(SR, 22, 22, hand, 1);
   s += `<line x1="${f1(hand.x)}" y1="${f1(hand.y)}" x2="${f1(T.x)}" y2="${f1(T.y)}" stroke="${RING}" stroke-width="2" stroke-dasharray="2 5" opacity=".8"/>` + circ(T, 5, RING);
   // the person from behind: chair back, body, head, the other arm resting
   s += rect(80, 142, 80, 30, 8, C.woodD) + `<path d="M86 172 Q84 132 98 124 H142 Q156 132 154 172 Z" fill="${C.shirt}"/>` + seg(P(86, 128), P(78, 162), 11, C.shirtD);
   s += circ(P(120, 108), 16, C.hair) + `<ellipse cx="104" cy="110" rx="3" ry="5" fill="${C.skin}"/><ellipse cx="136" cy="110" rx="3" ry="5" fill="${C.skin}"/>`;
   s += limb(SR, arm.E, 11, C.shirt, C.shirtD) + limb(arm.E, arm.T, 9) + circ(arm.T, 6, C.skin);
-  return { svg: s, stage, ring: Object.assign(P(SR.x, SR.y), { r: 12 }) };
+  // the words go on top unmirrored, on the side away from the moving arm
+  return { svg: s, stage, ring: Object.assign(P(SR.x, SR.y), { r: 12 }), over: (flip) => (flip ? scrLabel(206, 90, "in front of you", "end") : scrLabel(34, 90, "in front of you", "start")) };
 }
 // Stirring from above: the hand goes round the pot in a circle, the arm following from the shoulder.
 function stirTop(u) {
-  const pot = P(150, 62), k = u < 0.12 ? 0 : u > 0.9 ? 1 : (u - 0.12) / 0.78, a = -Math.PI / 2 + TAU * 1.5 * ease(k);
+  const pot = P(150, 72), k = u < 0.12 ? 0 : u > 0.9 ? 1 : (u - 0.12) / 0.78, a = -Math.PI / 2 + TAU * 1.5 * ease(k);
   const T = add(pot, P(Math.cos(a) * 20, Math.sin(a) * 16)), SR = P(146, 138), arm = ik2(SR, 34, 32, T, -1);
-  let s = rect(10, 8, 220, 110, 12, C.wood, 'opacity=".55"') + circ(pot, 36, "#7a8790") + circ(pot, 30, "#e7a14a") + circ(pot, 30, "none", 'stroke="#5d6770" stroke-width="3"');
+  let s = rect(10, 14, 220, 106, 12, C.wood, 'opacity=".55"') + L.screenTop() + circ(P(120, 18), 2.6, DEV) + circ(P(120, 18), 1.3, LENS) + circ(pot, 36, "#7a8790") + circ(pot, 30, "#e7a14a") + circ(pot, 30, "none", 'stroke="#5d6770" stroke-width="3"');
   s += `<g opacity="${k > 0 && k < 1 ? 1 : 0.4}">${turn(pot, 44, -100, 220)}</g>`;
   s += `<path d="M70 150 Q72 128 96 124 H146 Q168 128 170 150 Z" fill="${C.shirt}"/>` + circ(P(120, 136), 15, C.hair) + `<polygon points="120,116 126,126 114,126" fill="${C.skin}"/>`;
   s += limb(SR, arm.E, 12, C.shirt, C.shirtD) + limb(arm.E, arm.T, 10) + circ(arm.T, 7.5, C.skin) + circ(arm.T, 3, "#8d6e63");
-  return { svg: s, stage: k > 0 && k < 1 ? 1 : 0, ring: Object.assign(P(SR.x, SR.y), { r: 12 }) };
+  return { svg: s, stage: k > 0 && k < 1 ? 1 : 0, ring: Object.assign(P(SR.x, SR.y), { r: 12 }), over: (flip) => (flip ? scrLabel(64, 12, "", "end") : scrLabel(176, 12, "", "start")) };
 }
 Object.assign(DEMO.trace, { custom: (u) => backPoint(u, "circle"), dur: 5.5, st: ["Point at the screen", "Draw the shape in the air"] });
 Object.assign(DEMO.reach, { custom: (u) => backPoint(u, "four"), dur: 7, st: ["Point at the middle", "Point at the lit window"] });
@@ -627,6 +628,93 @@ function knifeScene(u) {
 }
 DEMO.knifefork = { p: "Both hands", say: "Hold the food still with the fork. Cut small pieces, moving the knife back and forth.", custom: knifeScene, dur: 3, st: ["Fork holds, knife cuts", "Fork holds, knife cuts"] };
 
+// ---------------------------------------------------------------- where the screen is
+// Every demo shows the screen (with its camera) where the setup sheet puts it, labelled the same way each time.
+// "back": the screen faces the person and we look from behind it (the camera sees what we see). "side": the screen
+// in profile, its glass toward the person. "bar": the screen seen from above, ahead of the person. Positions are for
+// the right side; a left-side demo mirrors them, but never the words.
+const GLASS = "#7fb0e8", LENS = "#2fa36b", DEV = "#26313d"; // DEV: not the hand-held phone's colour, which tests look for
+function devBack(x, y, phone) {
+  if (phone) return `<path d="M${x - 10} ${y} L${x - 5} ${y - 8} H${x + 5} L${x + 10} ${y} Z" fill="#55626e"/>` +
+    rect(x - 11, y - 40, 22, 34, 4, DEV, `stroke="${GLASS}" stroke-width="1.5"`) + circ(P(x, y - 34), 2, "#3a4756");
+  return `<path d="M${x - 27} ${y} L${x - 22} ${y - 4} H${x + 22} L${x + 27} ${y} Z" fill="#55626e"/>` +
+    rect(x - 22, y - 33, 44, 30, 4, DEV, `stroke="${GLASS}" stroke-width="1.5"`) + circ(P(x, y - 18), 3.5, "#3a4756");
+}
+// In profile, the glass toward dir (-1 = facing left). The camera is the green dot at the top of the glass.
+function devSide(x, y, dir, phone) {
+  const h = phone ? 30 : 28, hinge = P(x - dir * (phone ? 2 : 16), y - 3), top = add(hinge, P(-dir * (phone ? -4 : 6), -h));
+  const g = (k) => add(lerpP(hinge, top, k), P(dir * 2.6, 0));
+  let s = phone ? `<path d="M${x + 6 * dir} ${y} l${-8 * dir} -16" stroke="#55626e" stroke-width="2.5" stroke-linecap="round"/>` : rect(x - 19, y - 4, 38, 4, 2, "#55626e");
+  s += seg(hinge, top, 4.5, DEV) + seg(g(0.12), g(0.86), 2, GLASS);
+  const lens = g(0.94);
+  return s + circ(lens, 2.6, DEV) + circ(lens, 1.3, LENS);
+}
+const lerpP = (a, b, k) => P(lerp(a.x, b.x, k), lerp(a.y, b.y, k));
+function scrLabel(x, y, sub, anchor = "middle") {
+  // keep the words inside the picture
+  const w = Math.max(42, sub ? sub.length * 4.9 : 0);
+  if (anchor === "middle") x = Math.max(4 + w / 2, Math.min(236 - w / 2, x));
+  else if (anchor === "start") x = Math.min(x, 236 - w); else x = Math.max(x, 4 + w);
+  const left = anchor === "middle" ? x - w / 2 : anchor === "start" ? x : x - w;
+  return rect(left - 4, y - 8, w + 8, sub ? 26 : 16, 6, "#fff", 'fill-opacity=".88"') +
+    text(x, y, "Screen", 12, DEV, 700, anchor) + (sub ? text(x, y + 11, sub, 9, "#5b6b78", 600, anchor) : "");
+}
+const sideTable = (x, y, floorY) => `<path d="M${x - 24} ${y} H${x + 24}" stroke="${C.wood}" stroke-width="6" stroke-linecap="round"/>` + (floorY ? `<path d="M${x} ${y} V${floorY}" stroke="${C.woodD}" stroke-width="4"/>` : "");
+// The spot for each exercise, from its camera setup text ("Face the camera", "side-on", "to your side, low down" ...).
+const SCR_AT = {
+  front: { k: "back", x: 34, y: 160, sub: "in front of you" },
+  frontR: { k: "back", x: 206, y: 160, sub: "in front of you" },
+  fist: { k: "back", x: 34, y: 166, sub: "in front of you", surf: 1 },
+  palmUp: { k: "back", x: 36, y: 148, sub: "in front of you" },
+  fingers: { k: "back", x: 36, y: 166, sub: "in front of you", surf: 1 },
+  flat: { k: "back", x: 32, y: 166, sub: "in front of you", surf: 1 },
+  hsideFree: { k: "back", x: 206, y: 166, sub: "in front of you", surf: 1 },
+  palm: { k: "side", x: 24, y: 112, dir: 1, sub: "palm faces it", stand: 1, lx: 30, ly: 52 },
+  lyingFront: { k: "back", x: 34, y: 58, sub: "in front of you", surf: 1 },
+  sideOn: { k: "back", x: 32, y: 160, sub: "at your side" },
+  // Hip Three-Way turns between a side and a front picture: the screen keeps clear of the counter in each
+  hip: { k: "back", x: 34, y: 160, sub: "beside you", front: { k: "back", x: 206, y: 160, sub: "beside you" } },
+  bed: { k: "back", x: 34, y: 58, sub: "at your side", surf: 1 },
+  ahead: { k: "side", x: 214, y: 100, dir: -1, sub: "in front of you", table: 1, lx: 200, ly: 120 },
+  thought: { k: "side", x: 214, y: 100, dir: -1, sub: "in front of you", table: 1, lx: 206, ly: 124 },
+  lowSeat: { k: "back", x: 32, y: 160, sub: "low, at your side" },
+  low: { k: "back", x: 206, y: 160, sub: "low, at your side" },
+  lowFront: { k: "side", x: 34, y: 160, dir: 1, sub: "low, at your side", lx: 40, ly: 112 },
+  feet: { k: "back", x: 206, y: 150, sub: "at your feet" },
+  wristSide: { k: "back", x: 34, y: 58, sub: "at your side", surf: 1 },
+  wristAhead: { k: "side", x: 214, y: 112, dir: -1, sub: "in front of you", stand: 1, lx: 206, ly: 52 },
+  top: { k: "bar" },
+  topBar: { k: "bar", draw: 1 },
+};
+const SCR_IDS = {
+  front: "sideraise cupmouth airplane scaption shrugs bladesqueeze drawsword lean sidereach trunkcircle kneeout standshift eartilt sidebendhold slalom",
+  frontR: "pendulum balance", fist: "pour lock key wheel wristcircle jar fill sail sort", palmUp: "wiper", fingers: "thumbs", flat: "buttons knifefork",
+  hsideFree: "putty curls clothespin coins", palm: "grip tippinch keypinch tripod", lyingFront: "clamshell sidelegs",
+  sideOn: "lift push pressdown scappunch moon bowling spotlight sit2stand floor rock kneeext kneecurl minisquat leanhold kneelift penalty cycling chestup march",
+  hip: "hip3way", bed: "slr heelslide bridge", ahead: "paint reachturn soup shake nod", thought: "imagery",
+  lowSeat: "toetap", low: "heelraise anklepump foottilt ankletrace anklecircles gaspedal", lowFront: "anklerock", feet: "kneerolls",
+  wristSide: "wristbend drawbridge scoophold", wristAhead: "maze steady", top: "gate tennis fruit twist crossreach neckturn gaze", topBar: "water simon mirror",
+};
+const SCREEN_OF = {};
+Object.entries(SCR_IDS).forEach(([k, ids]) => ids.split(" ").forEach((id) => { SCREEN_OF[id] = k; }));
+// The screen for one frame: drawn mirrored for a left-side demo, its words never mirrored.
+function screenMark(id, flip, phone, view) {
+  let at = SCR_AT[SCREEN_OF[id]]; if (!at) return "";
+  if (view && at[view]) at = at[view];
+  const X = (x) => (flip ? 240 - x : x);
+  if (at.k === "bar") return (at.draw ? L.screenTop() : "") + circ(P(120, 18), 2.6, DEV) + circ(P(120, 18), 1.3, LENS) + scrLabel(176, 12, "", "start");
+  const x = X(at.x);
+  if (at.k === "back") {
+    let s = at.surf ? `<path d="M${x - 32} ${at.y} H${x + 32}" stroke="${C.wood}" stroke-width="5" stroke-linecap="round"/>` : "";
+    // near the top there is no room above it, so the words go beside it, toward the middle
+    const lab = at.y < 80 ? (x < 120 ? scrLabel(x + 32, at.y - 24, at.sub, "start") : scrLabel(x - 32, at.y - 24, at.sub, "end")) : scrLabel(x, at.y - 58, at.sub);
+    return s + devBack(x, at.y - (at.surf ? 2.5 : 1.5), phone) + lab;
+  }
+  const dir = flip ? -at.dir : at.dir;
+  let s = at.table ? sideTable(x, at.y, L.FLOOR) : at.stand ? rect(x - 14, at.y, 28, 5, 2, C.woodD) + rect(x - 4, at.y + 5, 8, 26, 2, C.woodD) : "";
+  return s + devSide(x, at.y - (at.table ? 3 : 0), dir, phone) + scrLabel(X(at.lx), at.ly, at.sub);
+}
+
 // ---------------------------------------------------------------- clips and the timeline
 const ONE_SIDED = new Set(["shoulder", "shoulder blade", "elbow", "forearm", "wrist", "hand", "fingers", "thumb", "hip", "knee", "ankle"]);
 const sided = (d) => !!(d && (d.sided || ONE_SIDED.has(d.p)));
@@ -681,22 +769,24 @@ function trail(c, k) {
   for (let n = 0; n <= 14; n++) { const q = view(mix(c.frames[0], c.frames[c.frames.length - 1], ease(n / 14))).pts[k]; if (q) pts.push(q); }
   return pts.length > 1 ? `<polyline points="${pts.map((q) => `${f1(q.x)},${f1(q.y)}`).join(" ")}" fill="none" stroke="${RING}" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" opacity=".7"/>` : "";
 }
-function holdBar(k) {
-  return rect(70, 6, 100, 10, 5, "#dfe7ea") + rect(70, 6, f1(100 * Math.max(0, Math.min(1, k))), 10, 5, GO);
+function holdBar(k, y = 6) {
+  return rect(70, y, 100, 10, 5, "#dfe7ea") + rect(70, y, f1(100 * Math.max(0, Math.min(1, k))), 10, 5, GO);
 }
-// One frame of a demo as an SVG string. opts.side: "left" mirrors one-sided exercises; opts.camera: no phone in the hand.
+// One frame of a demo as an SVG string. opts.side: "left" mirrors one-sided exercises; opts.camera: no phone in the hand;
+// opts.device: "phone" draws the screen as a propped-up phone or tablet instead of a laptop.
 function frame(id, t, opts = {}) {
   const d = DEMO[id], clips = clipsOf(id); if (!clips.length) return { svg: "", stage: 0, clip: 0 };
   const hold = holds(id), lens = clips.map((c) => clipLen(c, hold)), total = lens.reduce((a, b) => a + b, 0);
   let tt = ((t % total) + total) % total, ci = 0;
   while (tt >= lens[ci]) { tt -= lens[ci]; ci++; }
   const c = clips[ci], flip = opts.side === "left" && sided(d);
-  let body = "", stage = 0, cap;
+  let body = "", stage = 0, cap, over = "";
   if (c.kind === "scene") {
     const r = c.f(tt / c.dur);
     body = r.svg; stage = r.stage || 0; cap = c.st[stage] || c.st[0];
     if (r.hand && r.hand.at) body += ripple(r.hand.at.x, r.hand.at.y, r.hand.tap) + hand(r.hand.at.x, r.hand.at.y, r.hand.press || 0);
     if (r.ring) body += ringAt(r.ring, t);
+    if (r.over) over = r.over(flip);
   } else {
     L.phoneless(opts.camera !== false);
     const view = V[c.v === "hand" && opts.camera !== false ? "fist" : c.v], A = view(c.frames[0]), last = c.frames[c.frames.length - 1], B = view(last);
@@ -712,9 +802,10 @@ function frame(id, t, opts = {}) {
     stage = at.stage;
     const t2 = c.t || ["Start", "Move"];
     cap = stage === 0 ? t2[0] : stage === 2 ? (c.still ? t2[0] : "Hold") : stage === 3 ? "Back to the start" : t2[1];
-    if (at.stage === 2 && at.hold != null) body += `<g transform="translate(${flip ? 240 : 0} 0) scale(${flip ? -1 : 1} 1)">${holdBar(at.hold)}</g>`;
+    if (at.stage === 2 && at.hold != null) body += `<g transform="translate(${flip ? 240 : 0} 0) scale(${flip ? -1 : 1} 1)">${holdBar(at.hold, (SCR_AT[SCREEN_OF[id]] || {}).k === "bar" ? 26 : 6)}</g>`;
   }
-  const svg = flip ? `<g transform="translate(240 0) scale(-1 1)">${body}</g>` : body;
+  const mark = screenMark(id, flip, opts.device === "phone", c.v);
+  const svg = (flip ? `<g transform="translate(240 0) scale(-1 1)">${body}</g>` : body) + mark + over;
   return { svg, stage, cap, clip: ci, clips: clips.length, total };
 }
 const has = (id) => clipsOf(id).length > 0;
@@ -734,6 +825,8 @@ const AGAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 
 function mount(el, id, opts = {}) {
   if (!el || !has(id)) return null;
   const side = opts.side === "left" ? "left" : "right", lb = label(id, side), esc = RC.esc || ((s) => s);
+  // on a phone or tablet by itself the screen in the picture is that device, propped up
+  const device = opts.device || (RC.device && RC.device.touch ? "phone" : "laptop");
   el.innerHTML = `<figure class="dm"><div class="dm-stage"><span class="dm-step" aria-hidden="true"></span><svg viewBox="0 0 240 172" role="img" aria-label="${esc(lb.part + ": " + lb.say)}"></svg></div>` +
     `<figcaption class="dm-say"><b>${esc(lb.part)}:</b> ${esc(lb.say)}</figcaption>` +
     `<div class="dm-ctl"><button class="btn alt dm-play" type="button" aria-label="Pause">${PAUSE}<span>Pause</span></button><button class="btn alt dm-again" type="button">${AGAIN}<span>Again</span></button><button class="btn alt dm-slow" type="button" aria-pressed="false">Slower</button></div></figure>`;
@@ -744,7 +837,7 @@ function mount(el, id, opts = {}) {
   // Reduced motion: start paused on the moving part, so the picture still shows the motion.
   if (reduce) t = Math.min(total * 0.4, 2.2);
   const draw = () => {
-    const f = frame(id, t, { side, camera: opts.camera });
+    const f = frame(id, t, { side, camera: opts.camera, device });
     svg.innerHTML = f.svg;
     const cap = (f.clips > 1 ? `${f.clip + 1} of ${f.clips}: ` : "") + (f.cap || "");
     if (cap !== lastCap) { step.textContent = cap; lastCap = cap; }

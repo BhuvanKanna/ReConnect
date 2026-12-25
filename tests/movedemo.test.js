@@ -97,3 +97,32 @@ test("Key Pinch adds the key turn as a second clip; Cup to Mouth faces you; circ
   for (let n = 0; n < 60; n++) { const m = /<circle cx="([\d.]+)" cy="([\d.]+)" r="5" fill="#ef7d22"/.exec(D.frame("trace", (T * n) / 60).svg); if (m) { xs.push(+m[1]); ys.push(+m[2]); } }
   assert.ok(Math.max(...xs) - Math.min(...xs) > 80 && Math.max(...ys) - Math.min(...ys) > 40, "a wide circle");
 });
+
+test("every demo shows where the screen is, with its camera, and the words are never mirrored", () => {
+  const onScreen = (id) => D.DEMO[id].screen || id === "saccades" || id === "pursuits"; // played on the screen itself
+  for (const id of IDS) {
+    if (onScreen(id)) continue;
+    for (const side of ["right", "left"]) for (const device of ["laptop", "phone"]) {
+      const T = D.totalOf(id);
+      for (const q of [0.1, 0.5, 0.9]) {
+        const svg = D.frame(id, T * q, { side, camera: true, device }).svg;
+        assert.ok(svg.includes(">Screen</text>"), `${id} ${side} ${device}: the screen is labelled`);
+        assert.ok(svg.includes('fill="#2fa36b"') || svg.includes("#7fb0e8"), `${id}: the screen's glass or camera is drawn`);
+        // a left-side demo is drawn inside a mirrored group; the label comes after it, so its words read normally
+        if (side === "left" && svg.startsWith('<g transform="translate(240 0) scale(-1 1)">')) assert.ok(svg.lastIndexOf(">Screen</text>") > svg.lastIndexOf("</g>"), `${id}: label outside the mirror`);
+      }
+    }
+  }
+});
+
+test("the screen sits where the camera setup puts it", () => {
+  const sub = (id) => (/>(in front of you|at your side|low, at your side|at your feet|beside you|palm faces it)<\/text>/.exec(D.frame(id, 0.2, { camera: true }).svg) || [])[1];
+  assert.equal(sub("sideraise"), "in front of you"); // Face the camera
+  assert.equal(sub("lift"), "at your side"); // Turn sideways to the camera, exercising arm nearest it
+  assert.equal(sub("heelraise"), "low, at your side"); // camera to your side, low down
+  assert.equal(sub("kneerolls"), "at your feet"); // camera at your feet
+  assert.equal(sub("grip"), "palm faces it"); // palm toward the camera
+  assert.equal(sub("wristbend"), "at your side"); // side-on to the camera
+  // a phone or tablet by itself is drawn as a propped-up phone, not a laptop
+  assert.notEqual(D.frame("lift", 0.2, { camera: true, device: "phone" }).svg, D.frame("lift", 0.2, { camera: true }).svg);
+});
