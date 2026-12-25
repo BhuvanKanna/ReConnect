@@ -3,18 +3,18 @@
 #
 # The Content-Security-Policy starts as Report-Only: browsers report what it would block in the
 # console but block nothing, so the camera, 3D and pairing keep working while it is checked. Once a
-# full pass through the app (patient, provider, phone pairing, every camera exercise) shows no
+# full pass through the app (patient, provider, every camera exercise) shows no
 # reports, change "Content-Security-Policy-Report-Only" to "Content-Security-Policy".
-# The two sha256 values are the inline scripts in index.html and phone.html: if either script
-# changes, its hash must change too (site/README.md says how).
+# The sha256 value is the inline script in index.html: if it changes, its hash must change too
+# (site/README.md says how).
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin
-  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self), magnetometer=(self), fullscreen=(self)
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c/Oozzl5EHjZG4eUo+LqV/icxnCcDOnwBTj5s8DM8Lo=' 'sha256-gK9334RUToKZSujb9MZoyUfRJB0A8dCzjjk7ywaMjPQ='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.reconnectrehab.app wss://api.reconnectrehab.app https://reconnect-relay.bhuvan-kanna14.workers.dev wss://reconnect-relay.bhuvan-kanna14.workers.dev https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c/Oozzl5EHjZG4eUo+LqV/icxnCcDOnwBTj5s8DM8Lo='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.reconnectrehab.app https://reconnect-relay.bhuvan-kanna14.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /vendor/*
   Cache-Control: public, max-age=604800

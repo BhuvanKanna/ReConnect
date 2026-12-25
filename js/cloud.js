@@ -123,7 +123,8 @@ function wrap(db) {
   db.savePatient = (p) => { orig.savePatient(p); if (role() === "provider") queue("PUT", "/api/patients/" + id(p.id), { enabled: p.enabled || {}, side: p.side === "left" ? "left" : "right" }); };
   db.addSession = (s) => { orig.addSession(s); if (role() === "patient") queue("POST", "/api/sessions", { session: s }); };
   db.updateSession = (pid, at, patch) => { const ok = orig.updateSession(pid, at, patch); if (ok && role() === "patient") queue("PATCH", "/api/sessions", { at, patch }); return ok; };
-  db.clearSessions = (pid) => { orig.clearSessions(pid); if (role() === "patient") queue("DELETE", "/api/sessions", {}); };
+  // Patients can't delete their session history (it's the clinic's record), so clearing is never sent.
+  db.clearSessions = () => {};
 }
 
 // A small "Not saved yet" note in the header while changes wait for the connection.

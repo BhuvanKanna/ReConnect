@@ -366,7 +366,7 @@ async function route(request, env, path, url) {
     return { ok: true };
   }
 
-  // Patient: record a session, add how it felt, or clear their log.
+  // Patient: record a session or add how it felt.
   if (path === "/api/sessions" && method === "POST") {
     needRole(me, "patient");
     const s = clean(body.session);
@@ -386,12 +386,7 @@ async function route(request, env, path, url) {
     await audit(env, request, "patient", me.id, "session_update", me.id);
     return { ok: true };
   }
-  if (path === "/api/sessions" && method === "DELETE") {
-    needRole(me, "patient");
-    await env.DB.prepare("DELETE FROM sessions WHERE patient_id = ?").bind(me.id).run();
-    await audit(env, request, "patient", me.id, "sessions_clear", me.id);
-    return { ok: true };
-  }
+  // There is no route that deletes session history: it is the clinic's record of the patient's work.
 
   throw new HttpError(404, "Not found");
 }

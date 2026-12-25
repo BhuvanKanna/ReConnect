@@ -21,7 +21,7 @@ the steps below are done.
    repository > GitHub > `BhuvanKanna/ReConnect`, project name `reconnect-site`, root directory `site`,
    build command empty, deploy command `npx wrangler deploy`. Each push to the production branch then
    deploys to `reconnectrehab.app` (the routes in `wrangler.jsonc`). Or from a computer: `cd site && npx wrangler deploy`.
-   Check the home page, a camera exercise and phone pairing there.
+   Check the home page and a camera exercise there.
 4. **Let the site talk to the accounts server.** In `../relay/wrangler.jsonc` add the new origins to
    `ALLOWED_ORIGINS`, comma-separated (keep the GitHub Pages one until the move is done), apply the audit
    migration and deploy the relay:
@@ -45,12 +45,11 @@ the steps below are done.
 ## Turning the Content-Security-Policy on
 
 Open the site with the browser console open and go through the home page, both sign-ins, a camera
-exercise, eye tracking, a 3D exercise and phone pairing. Each line that starts "[Report Only] Refused to"
+exercise, eye tracking and a 3D exercise. Each line that starts "[Report Only] Refused to"
 names something the policy would block: add its source to the right directive in `_headers`. When a full
 pass shows none, rename the header to `Content-Security-Policy`.
 
-The inline scripts in `index.html` and `phone.html` are allowed by their hashes. After editing either
-one, recompute with:
+The inline script in `index.html` is allowed by its hash. After editing it, recompute with:
 
 ```bash
 python -c "import re,hashlib,base64,sys;s=open(sys.argv[1]).read();[print(\"'sha256-\"+base64.b64encode(hashlib.sha256(m.encode()).digest()).decode()+\"'\") for m in re.findall(r'<script>(.*?)</script>',s,re.S)]" index.html
