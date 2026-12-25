@@ -133,7 +133,7 @@ function renderLibrary(S) {
   };
   // The search box is built once and kept, so typing never loses focus when the list below re-renders.
   if (!$("libSearch")) {
-    $("library").innerHTML = `<div class="libtop"><h2>All exercises <span class="demo-tag">Demo</span></h2>
+    $("library").innerHTML = `<div class="libtop"><h2>All exercises</h2>
       <div class="libsearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="search" id="libSearch" placeholder="Search exercises, like “wrist” or “memory”" aria-label="Search exercises" autocomplete="off" spellcheck="false">
         <button type="button" id="libClear" aria-label="Clear search" hidden>×</button></div></div>
@@ -182,7 +182,7 @@ function renderToday(S) {
 function renderDemoBar() {
   prev = { who: null, done: [], pct: 0, state: null };
   $("todayWrap").innerHTML = `<section id="demoBar" class="todaybar demobar"><div class="tb-main">
-    <p class="tb-hi">Demo</p><h2>Try any exercise</h2>
+    <h2>Try any exercise</h2>
     <p class="tb-sub">Every exercise is open here, and nothing you do is saved. A patient only sees the exercises their therapist assigned for today.</p></div></section>`;
 }
 
