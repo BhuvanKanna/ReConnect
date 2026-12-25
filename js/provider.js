@@ -149,7 +149,7 @@ function renderDay(pt, pl) {
   const when = new Date(y, m - 1, d).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   const s = UI.safety && RC.exercise(UI.safety);
   return `<div class="pv-day" id="pvDay">
-    <div class="pv-dayhead"><h3>Day ${UI.day + 1} · ${esc(when)}</h3>
+    <div class="pv-dayhead"><h2>Day ${UI.day + 1} · ${esc(when)}</h2>
       <label class="toggle"><input type="checkbox" id="pvRest"${day.rest ? " checked" : ""}> Rest day</label></div>
     ${day.rest ? '<p class="muted">Nothing is assigned on rest days.</p>' : `
       ${day.items.length ? `<ul class="items">${day.items.map(itemRow).join("")}</ul>` : '<p class="muted">No exercises yet. Add some below.</p>'}
@@ -162,7 +162,7 @@ function renderDay(pt, pl) {
 
 function renderPlanTab(pt) {
   const pl = db().plan(pt.id);
-  if (!pl) return `<div class="pv-card pv-start"><h3>No plan yet</h3><p class="muted">Choose the first day of ${esc(pt.name)}'s 30-day plan.</p>
+  if (!pl) return `<div class="pv-card pv-start"><h2>No plan yet</h2><p class="muted">Choose the first day of ${esc(pt.name)}'s 30-day plan.</p>
     <label>Start date <input type="date" id="pvStart"></label></div>`;
   return `<div class="pv-card">
       <div class="pv-planhead"><label>Start date <input type="date" id="pvStart" value="${esc(pl.start)}"></label>
@@ -182,7 +182,7 @@ function render() {
         ${cloud() && UI.pw ? `<form class="pv-pw" id="pvPwForm"><label for="pvPw">New password for ${esc(pt.name)}</label><input id="pvPw" type="text" autocomplete="off" minlength="8" required>
           <button class="btn" type="submit">Save</button><button class="btn alt" type="button" id="pvPwCancel">Cancel</button>
           <span class="pv-msg" id="pvPwMsg" role="status"></span></form>` : ""}</div>
-        <div class="seg" role="tablist"><button id="pvTabPlan" aria-pressed="${UI.tab === "plan"}">Plan</button><button id="pvTabProgress" aria-pressed="${UI.tab === "progress"}">Progress</button></div></div>
+        <div class="seg" role="group" aria-label="View"><button id="pvTabPlan" aria-pressed="${UI.tab === "plan"}">Plan</button><button id="pvTabProgress" aria-pressed="${UI.tab === "progress"}">Progress</button></div></div>
       <div class="pv-flags"><span class="muted">Standing exercises:</span>
         ${RC.EXERCISES.filter((d) => d.safety).map((d) => `<label class="toggle"><input type="checkbox" id="pvEnable-${esc(d.id)}"${enabled[d.id] ? " checked" : ""}> ${esc(d.name)}</label>`).join("")}</div>
       ${hurtAlert(pt)}
@@ -204,8 +204,8 @@ function progressView(pt) {
   const fmtDate = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
   const rows = sessions.slice().reverse().slice(0, 60).map((s) => {
     const i = P.dayIndex(pl, P.sessionDay(s));
-    return `<tr><td class="num">${i >= 0 ? i + 1 : "–"}</td><td class="num">${esc(fmtDate(s.at))}</td><td><b>${esc(s.name)}</b>${s.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td>
-      <td>${esc(resultOf(s))}</td><td class="num">${Array.isArray(s.pitch) ? `${esc(s.pitch[0])}° to ${esc(s.pitch[1])}°` : "–"}</td><td class="felt"${s.feel ? ` data-feel="${esc(s.feel)}"` : ""}>${esc(RC.FEEL_LABEL[s.feel] || "–")}</td><td class="kind">${kindOf(s, pr.assigned)}</td></tr>`;
+    return `<tr><td class="num">${i >= 0 ? i + 1 : "–"}</td><td class="num">${esc(fmtDate(s.at))}</td><td><b>${esc(s.name)}</b>${s.input === "mouse" ? ' <span class="chip">mouse</span>' : s.input === "screen" ? ' <span class="chip">on screen</span>' : ""}</td>
+      <td>${esc(resultOf(s))}</td><td class="num">${Array.isArray(s.pitch) && P.measured(s) ? `${esc(s.pitch[0])}° to ${esc(s.pitch[1])}°` : "–"}</td><td class="felt"${s.feel ? ` data-feel="${esc(s.feel)}"` : ""}>${esc(RC.FEEL_LABEL[s.feel] || "–")}</td><td class="kind">${kindOf(s, pr.assigned)}</td></tr>`;
   }).join("");
   const plan = pl ? pl.days.map((d, i) => `<li><b>Day ${i + 1}</b> ${d.rest || !d.items.length ? "Rest" : d.items.map((it) => esc((RC.exercise(it.exerciseId) || { name: it.exerciseId }).name) + (it.reps ? ` ×${esc(it.reps)}` : "")).join(", ")}</li>`).join("") : "";
   return `
@@ -215,14 +215,14 @@ function progressView(pt) {
       <div class="pv-card kpi"><b id="pvKpiRange" class="num">${pr.range ? `${esc(pr.range.first)}° → ${esc(pr.range.last)}°` : "–"}</b><span>Shoulder raise, first to latest</span></div>
     </div>
     <div class="pv-card">
-      <div class="pv-rowhead"><h3>Adherence</h3><span class="legend"><i class="lg done"></i>Done <i class="lg partly"></i>Partly <i class="lg missed"></i>Missed <i class="lg rest"></i>Rest</span></div>
+      <div class="pv-rowhead"><h2>Adherence</h2><span class="legend"><i class="lg done"></i>Done <i class="lg partly"></i>Partly <i class="lg missed"></i>Missed <i class="lg rest"></i>Rest</span></div>
       ${pl ? `<div class="strip">${pr.strip.map((st, i) => `<span data-status="${st}" title="Day ${i + 1}: ${STATUS_LABEL[st]}"></span>`).join("")}</div>` : '<p class="muted">No plan yet.</p>'}
     </div>
     <div class="pv-card">
-      <div class="pv-rowhead"><h3>Sessions</h3><div class="actions"><button class="btn alt" id="pvExportCsv">Export CSV</button><button class="btn alt" id="pvPrint">Print report</button></div></div>
-      ${rows ? `<div class="tablewrap"><table id="pvSessions"><thead><tr><th>Day</th><th>Date</th><th>Exercise</th><th>Result</th><th>Range</th><th>Felt</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">No sessions yet.</p>'}
+      <div class="pv-rowhead"><h2>Sessions</h2><div class="actions"><button class="btn alt" id="pvExportCsv">Export CSV</button><button class="btn alt" id="pvPrint">Print report</button></div></div>
+      ${rows ? `<div class="tablewrap" tabindex="0" role="region" aria-label="Sessions table"><table id="pvSessions"><thead><tr><th>Day</th><th>Date</th><th>Exercise</th><th>Result</th><th>Range</th><th>Felt</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">No sessions yet.</p>'}
     </div>
-    ${plan ? `<div class="pv-card print-only"><h3>Plan from ${esc(pl.start)}</h3><ol class="plan-list">${plan}</ol></div>` : ""}`;
+    ${plan ? `<div class="pv-card print-only"><h2>Plan from ${esc(pl.start)}</h2><ol class="plan-list">${plan}</ol></div>` : ""}`;
 }
 RC.providerProgress = progressView;
 

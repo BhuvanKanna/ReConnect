@@ -143,7 +143,7 @@ function renderLibrary(S) {
   const filtered = filter !== "all" || kind !== "all";
   $("libBody").innerHTML = `
     <div class="libhead">
-      <div class="libtabs" id="libTabs" role="tablist" aria-label="Filter exercises by area">
+      <div class="libtabs" id="libTabs" role="group" aria-label="Filter exercises by area">
         <button data-section="all" aria-pressed="${filter === "all"}">All ${RC.EXERCISES.length}</button>
         ${sections.map(([id, name]) => `<button data-section="${id}" aria-pressed="${filter === id}">${esc(name)}</button>`).join("")}
       </div>
@@ -248,7 +248,7 @@ function renderMine() {
       </section>
       <section class="mine-card">
         <h2>My exercises</h2>
-        ${rows ? `<p class="muted">Biggest movement is how far you moved the phone, measured from your starting position. It only counts sessions played with the phone.</p><ul class="mine-list" id="mineList">${rows}</ul>` : `<p class="muted">Nothing yet. Finish any exercise and it shows up here.</p>`}
+        ${rows ? `<p class="muted">Biggest movement is the widest range the camera measured in one session, in degrees. Exercises played with the mouse or by touch have no movement to measure.</p><ul class="mine-list" id="mineList">${rows}</ul>` : `<p class="muted">Nothing yet. Finish any exercise and it shows up here.</p>`}
       </section>
       <div class="actions"><button class="btn" id="mineHome">Back to today</button><button class="btn alt" id="mineLog">See all sessions</button></div>
     </div>`;

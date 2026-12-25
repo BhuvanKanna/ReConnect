@@ -46,7 +46,7 @@ function renderEvidence() {
       <header><h2>${s.sys}</h2><span class="kind">${s.kind}</span></header>
       <p class="evidence">${s.ev}</p>
       ${s.note ? `<p class="note">${s.note}</p>` : ""}
-      <div class="tablewrap"><table><thead><tr><th>Exercise</th><th>Movement or type</th><th>In ReConnect</th></tr></thead><tbody>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Exercise sources"><table><thead><tr><th>Exercise</th><th>Movement or type</th><th>In ReConnect</th></tr></thead><tbody>
       ${s.rows.map(([n, m, id]) => `<tr><td>${n}</td><td class="muted">${m}</td><td class="inmend">${id && nameOf(id) ? `<span class="tag">${nameOf(id)}</span>` : '<span class="muted">–</span>'}</td></tr>`).join("")}
       </tbody></table></div>
     </article>`).join("");

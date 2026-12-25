@@ -348,9 +348,12 @@ function finish() {
     ["Repetitions", `${entry.reps} / ${entry.goal}`],
     ["Time", fmtTime(entry.seconds)],
     ...own,
-    [def.camera ? `${def.camName} range` : "Pitch range", fmtR(a.pitch)],
-    ...(def.camera ? [] : [["Roll range", fmtR(a.roll)]]),
-    ["Speed peaks per rep (smoothness)", a.peaksPerRep == null ? "–" : String(a.peaksPerRep)],
+    // Angles only mean something when a camera (or the old phone link) measured the body; a mouse or touch session has none.
+    ...(RC.plan.measured(entry) ? [
+      [def.camera ? `${def.camName} range` : "Pitch range", fmtR(a.pitch)],
+      ...(def.camera ? [] : [["Roll range", fmtR(a.roll)]]),
+      ["Speed peaks per rep (smoothness)", a.peaksPerRep == null ? "–" : String(a.peaksPerRep)],
+    ] : []),
   ];
   $("sheet").innerHTML = `
     <span class="eyebrow">Session complete · ${{ mouse: "mouse mode", camera: "camera", screen: "on screen" }[entry.input] || "phone"}</span>
