@@ -22,14 +22,15 @@
   })();
 </script>
 <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1a1c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ReConnect">
@@ -64,19 +65,30 @@
       </div>
       <p class="hero-note">The app opens without an account and saves nothing. ReConnect runs in a web browser on a computer, phone or tablet, for stroke recovery and other conditions treated in physical therapy.</p>
     </div>
-    <figure class="hero-sheet">
-      <div class="sheet today" aria-hidden="true">
-        <div class="today-top"><b>Today</b><span class="num">2 of 4 done</span></div>
-        <div class="today-bar"><i></i></div>
-        <ol>
-          <li class="done"><span class="tick"></span><span class="what"><b>Lantern Lift</b><span>Shoulder flexion · arm raise</span></span><span class="felt">Just right</span></li>
-          <li class="done"><span class="tick"></span><span class="what"><b>Wrist Bend</b><span>Wrist flexion and extension</span></span><span class="felt">Easy</span></li>
-          <li class="next"><span class="tick"></span><span class="what"><b>Grip &amp; Release</b><span>Whole-hand grasp</span></span><span class="amt num">10 reps</span></li>
-          <li><span class="tick"></span><span class="what"><b>Quick Looks</b><span>Saccades · eye movements</span></span><span class="amt num">Level 1</span></li>
+    <figure class="hero-fig">
+      <div class="organizer" aria-hidden="true">
+        <ol class="week">
+          <li class="done"><span class="well"></span><span class="lid"><b>M</b><i class="chk"></i></span></li>
+          <li class="done"><span class="well"></span><span class="lid"><b>T</b><i class="chk"></i></span></li>
+          <li class="done"><span class="well"></span><span class="lid"><b>W</b><i class="chk"></i></span></li>
+          <li class="open"><span class="well"></span><span class="lid"><b>T</b></span></li>
+          <li><span class="well"></span><span class="lid"><b>F</b></span></li>
+          <li class="rest"><span class="well"></span><span class="lid"><b>S</b></span></li>
+          <li class="rest"><span class="well"></span><span class="lid"><b>S</b></span></li>
         </ol>
-        <div class="today-next"><span>Next: <b>Grip &amp; Release</b></span><span class="go">Start</span></div>
+        <div class="sheet today">
+          <div class="today-top"><b>Today</b><span>2 of 4 done</span></div>
+          <div class="today-bar"><i></i></div>
+          <ol>
+            <li class="done"><span class="tick"></span><span class="what"><b>Lantern Lift</b><span>Shoulder flexion · arm raise</span></span><span class="felt">Just right</span></li>
+            <li class="done"><span class="tick"></span><span class="what"><b>Wrist Bend</b><span>Wrist flexion and extension</span></span><span class="felt">Easy</span></li>
+            <li class="next"><span class="tick"></span><span class="what"><b>Grip &amp; Release</b><span>Whole-hand grasp</span></span><span class="amt">10 reps</span></li>
+            <li><span class="tick"></span><span class="what"><b>Quick Looks</b><span>Saccades · eye movements</span></span><span class="amt">Level 1</span></li>
+          </ol>
+          <div class="today-next"><span>Next: <b>Grip &amp; Release</b></span><span class="go">Start</span></div>
+        </div>
       </div>
-      <figcaption class="fig-cap">Illustration of a patient's Today screen.</figcaption>
+      <figcaption class="fig-cap">Illustration of a patient's week and Today screen.</figcaption>
     </figure>
   </div>
 </section>
@@ -152,23 +164,23 @@
     </div>
     <div class="lib">
       <div>
-        <h3>Movement <span class="num">107</span></h3>
+        <h3>Movement <span class="count">107</span></h3>
         <dl>
-          <div class="row"><dt>Arm and shoulder</dt><dd class="n num">24</dd><dd class="eg">Lantern Lift, Side Raise, Cup to Mouth, Swing the Gate</dd></div>
-          <div class="row"><dt>Wrist and forearm</dt><dd class="n num">16</dd><dd class="eg">Pour the Tea, Wrist Bend, Turn the Key, Steering Wheel</dd></div>
-          <div class="row"><dt>Hand and fingers</dt><dd class="n num">24</dd><dd class="eg">Finger Tap, Pinch &amp; Place, Grip &amp; Release, Tripod Pinch</dd></div>
-          <div class="row"><dt>Trunk, legs and balance</dt><dd class="n num">41</dd><dd class="eg">Sit to Stand, Seated March, Bridges, Heel Raises</dd></div>
-          <div class="row"><dt>Guided therapy sessions</dt><dd class="n num">2</dd><dd class="eg">Mirror Therapy, Mental Practice</dd></div>
+          <div class="row"><dt>Arm and shoulder</dt><dd class="n">24</dd><dd class="eg">Lantern Lift, Side Raise, Cup to Mouth, Swing the Gate</dd></div>
+          <div class="row"><dt>Wrist and forearm</dt><dd class="n">16</dd><dd class="eg">Pour the Tea, Wrist Bend, Turn the Key, Steering Wheel</dd></div>
+          <div class="row"><dt>Hand and fingers</dt><dd class="n">24</dd><dd class="eg">Finger Tap, Pinch &amp; Place, Grip &amp; Release, Tripod Pinch</dd></div>
+          <div class="row"><dt>Trunk, legs and balance</dt><dd class="n">41</dd><dd class="eg">Sit to Stand, Seated March, Bridges, Heel Raises</dd></div>
+          <div class="row"><dt>Guided therapy sessions</dt><dd class="n">2</dd><dd class="eg">Mirror Therapy, Mental Practice</dd></div>
         </dl>
       </div>
       <div>
-        <h3>Vision and cognition <span class="num">30</span></h3>
+        <h3>Vision and cognition <span class="count">30</span></h3>
         <dl>
-          <div class="row"><dt>Visual scanning</dt><dd class="n num">5</dd><dd class="eg">Cancel It, Look Left Search, Quick Looks, Follow the Dot</dd></div>
-          <div class="row"><dt>Attention</dt><dd class="n num">5</dd><dd class="eg">Quick Catch, Go / No-Go, Trail Connect</dd></div>
-          <div class="row"><dt>Memory</dt><dd class="n num">7</dd><dd class="eg">Card Pairs, Number Span, Shopping List</dd></div>
-          <div class="row"><dt>Reasoning</dt><dd class="n num">8</dd><dd class="eg">Errand Planner, Make Change, Tell the Time</dd></div>
-          <div class="row"><dt>Language</dt><dd class="n num">5</dd><dd class="eg">Name It, Finish the Sentence, Spell It</dd></div>
+          <div class="row"><dt>Visual scanning</dt><dd class="n">5</dd><dd class="eg">Cancel It, Look Left Search, Quick Looks, Follow the Dot</dd></div>
+          <div class="row"><dt>Attention</dt><dd class="n">5</dd><dd class="eg">Quick Catch, Go / No-Go, Trail Connect</dd></div>
+          <div class="row"><dt>Memory</dt><dd class="n">7</dd><dd class="eg">Card Pairs, Number Span, Shopping List</dd></div>
+          <div class="row"><dt>Reasoning</dt><dd class="n">8</dd><dd class="eg">Errand Planner, Make Change, Tell the Time</dd></div>
+          <div class="row"><dt>Language</dt><dd class="n">5</dd><dd class="eg">Name It, Finish the Sentence, Spell It</dd></div>
         </dl>
       </div>
     </div>

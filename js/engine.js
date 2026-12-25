@@ -300,7 +300,7 @@ function padDisconnected() {
 function pauseForPhone() {
   Game.state = "paused";
   $("overlay").hidden = false;
-  $("sheet").innerHTML = `<span class="eyebrow">Paused</span><h2>The phone disconnected</h2><p class="muted">Keep the ReConnect page open on the phone. The activity resumes as soon as it reconnects.</p>`;
+  $("sheet").innerHTML = `<h2>Paused: the phone disconnected</h2><p class="muted">Keep the ReConnect page open on the phone. The activity resumes as soon as it reconnects.</p>`;
 }
 function resume() { Game.state = "play"; $("overlay").hidden = true; pushStatus(true); }
 
@@ -366,8 +366,8 @@ function finish() {
     ] : []),
   ];
   $("sheet").innerHTML = `
-    <span class="eyebrow">Session complete · ${{ mouse: "mouse mode", camera: "camera", screen: "on screen" }[entry.input] || "phone"}</span>
     <h2>${def.name}: ${countWords(entry.reps)} in ${fmtTime(entry.seconds)}</h2>
+    <p class="muted sheet-sub">Session complete · ${{ mouse: "mouse mode", camera: "camera", screen: "on screen" }[entry.input] || "phone"}</p>
     <div class="feel" role="group" aria-labelledby="feelQ">
       <h3 id="feelQ">How did that feel?</h3>
       <div class="feel-btns">${Object.keys(FEEL_LABEL).map((k) => `<button type="button" data-feel="${k}" aria-pressed="false">${feelFace(k)}<span>${FEEL_LABEL[k]}</span></button>`).join("")}</div>
