@@ -1,6 +1,6 @@
 # ReConnect design
 
-How the public site (`index.html`, `demo.html`, `clinics.html`, `css/site.css`) and the app (`app.html`, `css/app.css`)
+How the public site (`index.html`, `how.html`, `clinics.html`, `css/site.css`) and the app (`app.html`, `css/app.css`)
 should look and feel. Laid out like the DESIGN.md files in the Awesome DESIGN.md collection. Written Dec 2026 with the
 redesign; keep it current when the look changes.
 
@@ -43,7 +43,7 @@ No serif, no uppercase labels, no eyebrow text above headings.
 - Sheet: `--sheet` with a soft shadow ring (no solid border), 14 to 18px radius. Every illustration sits on one and has
   a caption that says it is an illustration.
 - Lists of facts: a tick and a hairline above each item. No card grids.
-- Header: logo, three tabs (Demo, How it works, For clinics; `aria-current="page"` on the open one), Sign in, Try the app.
+- Header: logo, two tabs (How it works, For clinics; `aria-current="page"` on the open one), Sign in, Try the app.
 
 ## 5. Layout
 
