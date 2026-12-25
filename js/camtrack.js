@@ -323,7 +323,8 @@ function handInput(m, S, now) {
   // one game update per reading: the game's counter times holds from the readings themselves
   const isNew = h.t !== handT; handT = h.t;
   const turn = isNew && m.read === "key" ? HM.knuckleYaw(hand.world) : null; // Key Pinch: turning the key
-  lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, turn, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
+  const fit = isNew ? HM.fingers(m.read, hand.world) : null; // are the right fingers doing it (HandMeasure.fingers)
+  lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, turn, fit, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
   return lastInput;
 }
 // Motion exercises measured from the hand alone (handOnly in js/cammoves.js): forearm turns from the line across the knuckles, the wrist

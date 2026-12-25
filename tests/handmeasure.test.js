@@ -167,3 +167,82 @@ test("pointing at the camera: right and up are +, and side-on is noticed", () =>
   assert.ok(right.x - none.x > 11 && Math.abs(right.y - none.y) < 3); assert.ok(up.y - none.y > 11 && Math.abs(up.x - none.x) < 3);
   assert.ok(none.aim > 0.9); assert.ok(H.pointing(hand()).aim < 0.3);
 });
+
+// ---- Which fingers (HandMeasure.fingers): each exercise counts only with the fingers its instructions name.
+// The index and middle tips lie about 2.5 cm apart side by side in this hand, as in a real one, so a thumb on one tip
+// is within reach of the other: that is how a Tripod Pinch used to count with the thumb and middle finger alone.
+const along = (A, B, k) => P(A.x + (B.x - A.x) * k, A.y + (B.y - A.y) * k, (A.z || 0) + ((B.z || 0) - (A.z || 0)) * k);
+function tripodHand(side = 0.011) { // thumb, index and middle tips at the corners of a small triangle
+  const W = hand({ curl: 0.3 }), c = along(W[8], W[12], 0.5);
+  W[8] = P(c.x - side / 2, c.y, c.z); W[12] = P(c.x + side / 2, c.y, c.z); W[4] = P(c.x, c.y + side * 0.87, c.z);
+  return W;
+}
+const fit = (kind, W) => H.fingers(kind, W);
+
+test("fingers, Tripod Pinch: thumb, index and middle together count; two of them alone don't", () => {
+  assert.deepEqual(fit("tripod", tripodHand()), { ok: true, why: null });
+  const onTip = hand({ thumbTo: (W) => W[8] }); onTip[12] = P(onTip[8].x + 0.008, onTip[8].y, 0); // middle tucked against the pinch
+  assert.equal(fit("tripod", onTip).ok, true);
+  // the reported case: thumb on the middle tip, index straight beside it
+  const thumbMiddle = hand({ thumbTo: (W) => W[12] });
+  assert.ok(H.tripodGap(thumbMiddle) < 40, "close enough for the old pencil line");
+  assert.deepEqual(fit("tripod", thumbMiddle), { ok: false, why: "index" });
+  assert.deepEqual(fit("tripod", hand({ thumbTo: (W) => W[8] })), { ok: false, why: "middle" });
+  assert.equal(fit("tripod", hand()).ok, false); // open hand
+  assert.deepEqual(fit("tripod", tripodHand(0.04)), { ok: false, why: "apart" }); // near each other, not at one point
+});
+
+test("fingers, Fingertip Pinch: thumb to index tip only; the middle finger instead, or as well, doesn't count", () => {
+  assert.deepEqual(fit("tip", hand({ thumbTo: (W) => W[8] })), { ok: true, why: null });
+  assert.deepEqual(fit("tip", hand({ thumbTo: (W) => W[12] })), { ok: false, why: "swap" });
+  assert.deepEqual(fit("tip", tripodHand()), { ok: false, why: "middle" });
+  assert.deepEqual(fit("tip", hand()), { ok: false, why: "far" });
+  // no hand counts as both a tip pinch and a tripod pinch
+  for (const W of [hand({ thumbTo: (W) => W[8] }), tripodHand(), tripodHand(0.02), hand({ thumbTo: (W) => W[12] })]) assert.ok(!(fit("tip", W).ok && fit("tripod", W).ok));
+});
+
+test("fingers, Key Pinch: thumb on the side of the index finger; on its tip or on the middle finger doesn't count", () => {
+  const key = hand({ curl: 0.5, thumbTo: (W) => P(W[6].x - 0.008, W[6].y, W[6].z) });
+  assert.deepEqual(fit("key", key), { ok: true, why: null });
+  assert.deepEqual(fit("key", hand({ curl: 0.5, thumbTo: (W) => W[8] })), { ok: false, why: "tip" });
+  assert.deepEqual(fit("key", hand({ curl: 0.5, thumbTo: (W) => P(W[10].x + 0.008, W[10].y, W[10].z) })), { ok: false, why: "middle" });
+  assert.deepEqual(fit("key", hand({ curl: 0.5 })), { ok: false, why: "far" });
+});
+
+test("fingers, Grip: all four fingers bend, a half fist too; one finger left straight doesn't count", () => {
+  const curls = (o) => { const W = hand({ curl: 1 }); for (const [k, c] of Object.entries(o)) { const one = hand({ curl: c }); for (let j = 0; j < 4; j++) W[+k + j] = one[+k + j]; } return W; };
+  assert.equal(fit("open", hand({ curl: 1 })).ok, true);
+  assert.equal(fit("open", hand({ curl: 0.6 })).ok, true);
+  assert.equal(fit("open", curls({ 17: 0.7 })).ok, true); // the little finger a bit behind
+  assert.deepEqual(fit("open", curls({ 5: 0 })), { ok: false, why: "index" });
+  assert.deepEqual(fit("open", curls({ 13: 0.1 })), { ok: false, why: "ring" });
+});
+
+// Feed hand poses: [W, seconds] at 20 readings a second, with the score and the finger check the camera sends.
+function runHand(ctr, kind, seq) { for (const [W, s] of seq) for (let k = 0; k < Math.round(s * 20); k++) ctr.feed(H.read(kind, { world: W }), 0.05, H.fingers(kind, W)); return ctr; }
+
+test("grip counter with the finger check: the wrong fingers never count, even after the range is learned from them", () => {
+  const open = hand(), thumbMiddle = hand({ thumbTo: (W) => W[12] }), good = tripodHand();
+  const c = H.gripCounter({ minSpan: 24, hold: 1 });
+  runHand(c, "tripod", [[open, 1], [thumbMiddle, 2], [open, 1], [thumbMiddle, 2], [open, 1]]);
+  assert.equal(c.ready, true); assert.equal(c.count, 0); assert.equal(c.wrong, 2);
+  runHand(c, "tripod", [[thumbMiddle, 0.8]]);
+  assert.equal(c.miss, "index"); // what the game says while it waits
+  runHand(c, "tripod", [[good, 1.5], [open, 1]]);
+  assert.equal(c.count, 1); assert.equal(c.miss, null);
+});
+
+test("grip counter with the finger check: a moment's flicker keeps the rep, fingers that stay wrong lose it", () => {
+  const open = hand(), good = tripodHand(), off = hand({ thumbTo: (W) => W[12] });
+  const c = H.gripCounter({ minSpan: 24, hold: 1 });
+  runHand(c, "tripod", [[open, 1], [good, 1.5], [open, 1]]); // learns and counts
+  assert.equal(c.count, 1);
+  runHand(c, "tripod", [[good, 0.7], [off, 0.2], [good, 0.7], [open, 1]]); // tracker flicker
+  assert.equal(c.count, 2);
+  runHand(c, "tripod", [[good, 0.6], [off, 1], [open, 1]]); // the index drifts away and stays away
+  assert.equal(c.count, 2); assert.equal(c.wrong, 1);
+  // without a finger check (older callers) it counts as before
+  const plain = H.gripCounter({ minSpan: 24, hold: 1 });
+  for (const [W, s] of [[open, 1], [off, 1.5], [open, 1]]) for (let k = 0; k < s * 20; k++) plain.feed(H.read("tripod", { world: W }), 0.05);
+  assert.equal(plain.count, 1);
+});

@@ -3,7 +3,9 @@
 //
 // The camera sends one score a reading (a.hand: how open the hand is, or the gap of the pinch, small = closed; see
 // js/handmeasure.js and the HANDS table in js/cammoves.js). The game learns the patient's own range from the first
-// open-and-close, then counts a rep each time the hand closes, holds for the level's time, and opens again. Done
+// open-and-close, then counts a rep each time the hand closes, holds for the level's time, and opens again. A close
+// only counts when the fingers the exercise names are the ones doing it (a.fit, HandMeasure.fingers): a Tripod Pinch
+// with the thumb on the middle tip alone, or a Fingertip Pinch on the middle finger, says what to change instead. Done
 // (Space, or the button) still counts one, for when the camera can't see the hand.
 (() => {
 "use strict";
@@ -13,6 +15,7 @@ const { defineArt, inRect } = RC.kit;
 const HM = RC.HandMeasure;
 const REPS = { params: { reps: [8, 12, 16], level: [1, 2, 3], durationS: null }, defaults: { reps: 8, level: 1, durationS: null } };
 const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const FINGER_NAMES = ["index", "middle", "ring", "little"];
 const emoji = (g, s, x, y, size) => txt(g, s, x, y, size, T.ink, { font: T.body, weight: 400 });
 
 // The picture is a 3D hand that opens and closes as far as the patient's does (js/hand3d.js); the meter, the count and
@@ -97,12 +100,15 @@ function HandCam(S, spec) {
   // therapists, Dec 2026). The turn is how far the knuckle line has turned since the pinch closed.
   const need = spec.turn ? spec.turn[S.level] || 0 : 0;
   let turn0 = null, turned = 0, wasClosed = false, notTurned = 0, turns = [];
-  let t = 0, seen = false, lastCount = 0, lastShort = 0, lastTap = -9, pop = 0, world = null, lastT = null, drawnReps = 0, flash = null, flashT = 0, cam = 0, holds = [], c = 0, since = 0, least = Infinity, met = 0;
+  let t = 0, seen = false, lastCount = 0, lastShort = 0, lastWrong = 0, lastTap = -9, pop = 0, world = null, lastT = null, drawnReps = 0, flash = null, flashT = 0, cam = 0, holds = [], c = 0, since = 0;
   const btn = { x: 0, y: 0, w: 0, h: 0 };
+  let lastMiss = null;
+  // What to change when the wrong fingers close (the why from HandMeasure.fingers). Grip names the finger left out.
+  const fixWord = (why) => (spec.fix && spec.fix[why]) || (FINGER_NAMES.includes(why) ? `Curl your ${why} finger in too` : spec.cue);
   function rep(fromCam) {
     if (G.done) return;
     G._reps++; pop = 1; G.events.push(G._reps >= S.reps ? "big" : "success");
-    if (fromCam) { cam++; holds.push(ctr.best); if (spec.meet && least <= spec.meet) met++; least = Infinity; }
+    if (fromCam) { cam++; holds.push(ctr.best); }
     if (G._reps >= S.reps) G.done = true;
   }
   function tap() { const now = performance.now() / 1000; if (G.done || now - lastTap < 0.35) return; lastTap = now; rep(false); } // real time: the game's clock stops while the camera can't see the hand
@@ -110,9 +116,8 @@ function HandCam(S, spec) {
     t += dt; pop = Math.max(0, pop - dt * 1.6); flashT = Math.max(0, flashT - dt);
     since += dt;
     if (a && a.hand != null && !a.demo) { // a new camera reading (about 20 a second): time holds between readings
-      seen = true; ctr.feed(a.hand, Math.min(0.5, since)); since = 0;
+      seen = true; ctr.feed(a.hand, Math.min(0.5, since), a.fit); since = 0;
       c = ctr.ready ? 1 - ctr.share : c + (0 - c) * Math.min(1, dt * 4);
-      if (ctr.closed) least = Math.min(least, a.hand);
       if (need) {
         if (ctr.closed && !wasClosed) { turn0 = a.turn; turned = 0; }
         if (ctr.closed && a.turn != null) { if (turn0 == null) turn0 = a.turn; turned = Math.max(turned, Math.abs(((a.turn - turn0 + 540) % 360) - 180)); }
@@ -126,6 +131,8 @@ function HandCam(S, spec) {
       if (!ctr.closed) { turn0 = null; turned = 0; }
       wasClosed = ctr.closed;
       if (ctr.short > lastShort) { lastShort = ctr.short; ctr.best = 0; flash = `Hold it for ${hold} s before you let go`; flashT = 2.2; }
+      if (ctr.wrong > lastWrong) { lastWrong = ctr.wrong; ctr.best = 0; flash = `Not counted: ${fixWord(lastMiss)}`; flashT = 2.6; }
+      if (ctr.miss) lastMiss = ctr.miss;
     }
   };
   G.key = (k) => { if (k === " " || k === "Enter") tap(); };
@@ -138,6 +145,7 @@ function HandCam(S, spec) {
     if (flashT > 0) return { title: flash, text: `${G._reps} of ${S.reps} done`, tone: "warn" };
     if (!S.camera || !seen) return { title: spec.cue, text: `${G._reps} of ${S.reps} done · press Done if the camera can't see your hand` };
     if (!ctr.ready) return { title: spec.learn, text: "The camera is learning how far your hand opens and closes." };
+    if (ctr.miss) return { title: fixWord(ctr.miss), text: spec.which, tone: "warn" };
     if (ctr.closed && need && turned < need) return { title: "Now turn the key", text: `Keep pinching and turn your hand · ${Math.round(turned)}° of ${need}°`, tone: "good" };
     if (ctr.closed) return ctr.held >= hold ? { title: "Now let go", text: spec.release, tone: "good" } : { title: "Hold it", text: `${Math.max(0, hold - ctr.held).toFixed(1)} s`, tone: "good" };
     return { title: spec.cue, text: `${G._reps} of ${S.reps} done` };
@@ -148,10 +156,10 @@ function HandCam(S, spec) {
     if (ctr.short) out.push(["Let go too soon", `${ctr.short}`]);
     if (turns.length) out.push(["Average key turn", `${Math.round(turns.reduce((s, x) => s + x, 0) / turns.length)}°`]);
     if (notTurned) out.push(["Let go before turning the key", `${notTurned}`]);
-    if (spec.meet && cam) out.push(["Tips met, tight enough for a pencil", `${met} of ${cam}`]);
+    if (ctr.wrong) out.push(["Not counted: other fingers", `${ctr.wrong}`]);
     return out;
   };
-  G.debug = () => ({ kind: "hand", ready: ctr.ready, share: ctr.share, closed: ctr.closed, held: ctr.held, count: ctr.count, met, view: world ? "3d" : "2d" });
+  G.debug = () => ({ kind: "hand", ready: ctr.ready, share: ctr.share, closed: ctr.closed, held: ctr.held, count: ctr.count, wrong: ctr.wrong, miss: ctr.miss, view: world ? "3d" : "2d" });
   const P3 = RC.Play3D, S3 = RC.Scene3D, quality = S3 ? S3.quality() : { sample: () => 2 };
   if (P3) P3.ensure();
   G.dispose = () => { if (world) { world.dispose(); world = null; } };
@@ -208,16 +216,19 @@ function HandCam(S, spec) {
 const DEFS = [
   { id: "grip", name: "Grip & Release", movement: "Whole-hand grasp",
     desc: "Make a tight fist, hold it, then open your hand wide. The camera counts each one.", source: "FitMi gross grasp; GRASP hand strengthening.",
-    spec: { scene: "grip", cue: "Squeeze your hand into a fist", learn: "Open your hand wide, then make a fist", release: "Open your fingers wide", closedWord: "Fist", minSpan: 22, hold: { 1: 1, 2: 2, 3: 3 } } },
+    spec: { scene: "grip", cue: "Squeeze your hand into a fist", learn: "Open your hand wide, then make a fist", release: "Open your fingers wide", closedWord: "Fist", minSpan: 22, hold: { 1: 1, 2: 2, 3: 3 }, which: "All four fingers curl in, as far as you can." } },
   { id: "tippinch", name: "Fingertip Pinch", movement: "Tip pinch · thumb tip to index tip",
     desc: "Touch the tip of your thumb to the tip of your index finger, like picking up a bead. The camera counts each one.", source: "Tip pinch, one of the pinch grips practised in hand therapy.",
-    spec: { scene: "tip", cue: "Pinch your thumb tip to your index tip", learn: "Spread your thumb and finger, then pinch the tips", release: "Open your thumb and finger", closedWord: "Pinch", minSpan: 28, hold: { 1: 0.5, 2: 1, 3: 2 } } },
+    spec: { scene: "tip", cue: "Pinch your thumb tip to your index tip", learn: "Spread your thumb and finger, then pinch the tips", release: "Open your thumb and finger", closedWord: "Pinch", minSpan: 28, hold: { 1: 0.5, 2: 1, 3: 2 }, which: "Only your thumb and index finger touch. Keep the other fingers relaxed.",
+      fix: { far: "Touch your thumb tip to your index tip", swap: "That is your middle finger. Pinch with your index finger", middle: "Only your index finger touches your thumb. Move your middle finger away" } } },
   { id: "keypinch", name: "Key Pinch", movement: "Lateral pinch · thumb pad to side of index",
     desc: "Press your thumb pad against the side of your bent index finger, like holding a key. On Medium and Hard, keep pinching and turn the key. The camera counts each one.", source: "Lateral (key) pinch, one of the pinch grips practised in hand therapy.",
-    spec: { scene: "key", cue: "Press your thumb to the side of your index finger", learn: "Lift your thumb away, then press it to your finger's side", release: "Lift your thumb away", closedWord: "Pinch", minSpan: 18, hold: { 1: 1, 2: 2, 3: 3 }, turn: { 1: 0, 2: 30, 3: 45 } } },
+    spec: { scene: "key", cue: "Press your thumb to the side of your index finger", learn: "Lift your thumb away, then press it to your finger's side", release: "Lift your thumb away", closedWord: "Pinch", minSpan: 18, hold: { 1: 1, 2: 2, 3: 3 }, turn: { 1: 0, 2: 30, 3: 45 }, which: "Your thumb pad presses the side of your index finger.",
+      fix: { far: "Press your thumb to the side of your index finger", tip: "Press the side of your index finger, not its tip", middle: "Press on your index finger, not your middle finger" } } },
   { id: "tripod", name: "Tripod Pinch", movement: "Tripod pinch · thumb, index and middle tips",
     desc: "Open your thumb, index and middle finger wide, then close them so all three tips touch at one point, the way you hold a pencil. The camera counts each one.", source: "Three-jaw chuck (tripod) pinch, practised in hand therapy as the grip for holding a pencil.",
-    spec: { scene: "tripod", meet: 40, cue: "Close your three fingers. Make the tips touch", learn: "Open your three fingers wide, then make the tips touch", release: "Open your three fingers wide", closedWord: "Touch", minSpan: 24, hold: { 1: 1, 2: 2, 3: 3 } } },
+    spec: { scene: "tripod", cue: "Close your three fingers. Make the tips touch", learn: "Open your three fingers wide, then make the tips touch", release: "Open your three fingers wide", closedWord: "Touch", minSpan: 24, hold: { 1: 1, 2: 2, 3: 3 }, which: "Thumb, index and middle tips all touch at one point.",
+      fix: { index: "Bring your index finger in too", middle: "Bring your middle finger in too", apart: "Make all three tips touch at one point" } } },
 ];
 // Grip, Fingertip Pinch and Key Pinch were registered in js/games/hand.js (their place in the library); they get the
 // camera game here. Tripod Pinch is new and goes in after Key Pinch.

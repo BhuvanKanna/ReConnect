@@ -40,6 +40,63 @@ function tripodGap(W) { const a = gap(W, 4, 8), b = gap(W, 4, 12), c = gap(W, 8,
 const READ = { open: openness, tip: tipGap, key: keyGap, tripod: tripodGap };
 function read(kind, hand) { return hand && hand.world && READ[kind] ? READ[kind](hand.world) : null; }
 
+// Are the right fingers doing it? (Dec 2026: Tripod Pinch counted with only the thumb and middle finger.) The scores
+// above are counted against the patient's own range, so a close made with the wrong fingers could still look closed
+// once the range had been learned from it. This checks the fingers themselves, in palm lengths x 100 like `gap`. It
+// answers { ok, why }: why names what is wrong, for the game to say. First guesses, for the therapists to tune:
+// - TOUCH: a pinch's two fingertips count as touching within 40 (about 3.5 cm for an adult hand: the tracker's tip
+//   points are at the ends of the fingers, so pads that touch still read 1 to 2 cm apart).
+// - TRI: in Tripod Pinch all three tips are within 30 of each other, and the thumb is about as near the index tip as
+//   the middle tip (within SPLIT = 15 of each other). The index and middle fingers lie side by side, so their tips are
+//   only 2 to 3 cm apart anyway: a thumb on the middle tip alone is within reach of the index tip too, and only this
+//   balance tells the two apart. Fingertip Pinch is the other way round: the middle tip has to be at least SPLIT
+//   further from the thumb than the index tip is, so no hand counts as both.
+// - KEY_TOUCH: Key Pinch's thumb is on the side of the index finger within 25, nearer to it than to the index tip
+//   (by 8) and nearer than to the middle finger's side.
+// - CURL_SHARE: in a fist every finger bends at least half as far as the most bent one (a half fist is fine, one
+//   finger left straight is not).
+const FIT = { TOUCH: 40, TRI: 30, SPLIT: 15, KEY_TOUCH: 25, CURL_SHARE: 0.5 };
+const FINGER = { 5: "index", 9: "middle", 13: "ring", 17: "little" };
+// How bent a finger is: 0 straight, about 0.6 in a fist. The tip's distance from its knuckle against the finger's own
+// length (its three bones), so long and short fingers read alike.
+function curl(W, k) {
+  if (!W[k] || !W[k + 1] || !W[k + 2] || !W[k + 3]) return null;
+  const len = d3(W[k], W[k + 1]) + d3(W[k + 1], W[k + 2]) + d3(W[k + 2], W[k + 3]);
+  return len > 1e-6 ? 1 - d3(W[k], W[k + 3]) / len : null;
+}
+// The thumb tip's distance from the side of a finger (knuckle to last joint), in palm lengths x 100.
+function sideGap(W, k) { const p = palm(W); return p > 0.01 ? (Math.min(toSegment(W[4], W[k], W[k + 1]), toSegment(W[4], W[k + 1], W[k + 2])) / p) * 100 : null; }
+const yes = { ok: true, why: null }, no = (why) => ({ ok: false, why });
+function fingers(kind, W) {
+  if (!W || palm(W) <= 0.01) return null;
+  const { TOUCH, TRI, SPLIT, KEY_TOUCH, CURL_SHARE } = FIT;
+  if (kind === "tripod") { // thumb, index and middle tips all meet; ring and little can rest curled
+    const ti = gap(W, 4, 8), tm = gap(W, 4, 12), im = gap(W, 8, 12);
+    if (ti > TRI && tm > TRI) return no("apart");
+    if (Math.abs(ti - tm) >= SPLIT || Math.max(ti, tm) > TRI) return no(ti > tm ? "index" : "middle"); // the thumb is on one of them only
+    return im <= TRI ? yes : no("apart"); // each near the thumb, but not at one point
+  }
+  if (kind === "tip") { // thumb tip to index tip, and only the index
+    const ti = gap(W, 4, 8), tm = gap(W, 4, 12);
+    if (ti > TOUCH && tm > TOUCH) return no("far");
+    if (ti > TOUCH || tm < ti) return no("swap"); // the thumb is on the middle finger instead
+    return tm - ti >= SPLIT ? yes : no("middle");
+  }
+  if (kind === "key") { // thumb on the side of the index finger: not on its tip, not on the middle finger
+    const k = keyGap(W), ti = gap(W, 4, 8), mid = sideGap(W, 9);
+    if (k > KEY_TOUCH) return no(ti <= TOUCH ? "tip" : mid <= KEY_TOUCH ? "middle" : "far");
+    if (ti < k + 8) return no("tip");
+    return mid > k ? yes : no("middle");
+  }
+  if (kind === "open") { // a fist: all four fingers bend
+    const c = [5, 9, 13, 17].map((k) => curl(W, k));
+    if (c.some((x) => x == null)) return null;
+    const most = Math.max(...c), i = c.indexOf(Math.min(...c));
+    return c[i] >= most * CURL_SHARE ? yes : no(FINGER[[5, 9, 13, 17][i]]);
+  }
+  return null;
+}
+
 // The hand's directions in metres, for wrist angles: h = wrist -> middle knuckle, r = little knuckle -> index
 // knuckle (toward the thumb side).
 function axes(W) {
@@ -162,11 +219,16 @@ function sideLock(side) {
 // - Closed below 35% of the range, open again above 65%: a hand trembling at one edge isn't counted twice.
 // - A rep counts when the hand opens after staying closed for `hold` seconds. Shorter squeezes are reported as
 //   `short` so the game can say "hold it longer".
+// - With `fit` (from `fingers`), the hand only closes when the right fingers are doing it. A close made with the wrong
+//   fingers for half a second sets `miss` (what is wrong, for the game to say) and counts as `wrong` when the hand opens
+//   again; a counted close that goes wrong for more than 0.4 s is dropped (shorter flickers are tracker noise).
 function gripCounter(opts) {
   const minSpan = opts.minSpan || 20, hold = opts.hold || 0, closeAt = opts.closeAt || 0.35, openAt = opts.openAt || 0.65;
-  const st = { count: 0, closed: false, held: 0, share: 1, ready: false, lo: null, hi: null, short: 0, best: 0 };
-  st.feed = (v, dt) => {
+  const st = { count: 0, closed: false, held: 0, share: 1, ready: false, lo: null, hi: null, short: 0, best: 0, wrong: 0, miss: null };
+  let off = 0, bad = 0, tried = false; // off: seconds closed with the wrong fingers this time; bad: seconds a counted close has gone wrong
+  st.feed = (v, dt, fit) => {
     if (v == null) return st;
+    const ok = !fit || fit.ok !== false;
     if (st.lo == null) { st.lo = st.hi = v; return st; }
     const span0 = st.hi - st.lo, relax = Math.min(1, dt * 0.02); // the range eases in by 2% a second
     st.lo = Math.min(v, st.lo + span0 * relax); st.hi = Math.max(v, st.hi - span0 * relax);
@@ -174,21 +236,26 @@ function gripCounter(opts) {
     st.ready = span >= minSpan;
     st.share = span > 0 ? Math.max(0, Math.min(1, (v - st.lo) / span)) : 1;
     if (!st.ready) { st.closed = false; st.held = 0; return st; }
-    if (!st.closed && st.share < closeAt) { st.closed = true; st.held = 0; }
-    else if (st.closed) {
+    if (st.share > openAt) { // open again: this try is over
+      if (st.closed) { st.held += dt; st.best = Math.max(st.best, st.held); if (st.held >= hold) st.count++; else st.short++; }
+      else if (tried) st.wrong++;
+      st.closed = false; st.held = 0; off = 0; bad = 0; tried = false; st.miss = null;
+      return st;
+    }
+    if (!st.closed) {
+      if (st.share < closeAt && ok) { st.closed = true; st.held = 0; bad = 0; off = 0; tried = false; st.miss = null; }
+      else if (st.share < closeAt) { off += dt; if (off >= 0.5) { tried = true; st.miss = fit.why; } }
+    } else {
+      bad = ok ? 0 : bad + dt;
+      if (bad > 0.4) { st.closed = false; st.held = 0; bad = 0; off = 0.5; tried = true; st.miss = fit.why; return st; }
       st.held += dt; st.best = Math.max(st.best, st.held);
-      if (st.share > openAt) {
-        st.closed = false;
-        if (st.held >= hold) st.count++; else st.short++;
-        st.held = 0;
-      }
     }
     return st;
   };
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);
