@@ -81,13 +81,19 @@ function Errands(S) {
   G.debug = () => ({ list, order, rects });
   G.draw = function (g, W, H) {
     bg(g, W, H, true); dots(g, W, rounds, G._reps);
-    const cw = Math.min(560, W - 80), chh = Math.min(70, (H - 260) / k - 10), x0 = W / 2 - cw / 2;
+    // narrow (a phone held upright): the opening hours go on a second line under the name
+    const narrow = W < 520, cw = Math.min(560, W - (narrow ? 28 : 80)), chh = Math.min(narrow ? 64 : 70, (H - 260) / k - 10), x0 = W / 2 - cw / 2;
     rects = list.map((_, i) => ({ x: x0, y: 150 + i * (chh + 10), w: cw, h: chh }));
     list.forEach((e, i) => {
       const r = rects[i], pos = order.indexOf(i);
       rr(g, r.x, r.y, r.w, r.h, 14); g.fillStyle = pos >= 0 ? alpha(T.go, 0.14) : T.surface; g.fill();
-      txt(g, e.name, r.x + 70, r.y + r.h / 2, 22, T.ink, { align: "left", font: T.body });
-      txt(g, rule(e), r.x + r.w - 20, r.y + r.h / 2, 17, T.muted, { align: "right", font: T.body, weight: 400 });
+      if (narrow) {
+        txt(g, e.name, r.x + 64, r.y + r.h / 2 - 10, 19, T.ink, { align: "left", font: T.body });
+        txt(g, rule(e), r.x + 64, r.y + r.h / 2 + 12, 15, T.muted, { align: "left", font: T.body, weight: 400 });
+      } else {
+        txt(g, e.name, r.x + 70, r.y + r.h / 2, 22, T.ink, { align: "left", font: T.body });
+        txt(g, rule(e), r.x + r.w - 20, r.y + r.h / 2, 17, T.muted, { align: "right", font: T.body, weight: 400 });
+      }
       g.beginPath(); g.arc(r.x + 34, r.y + r.h / 2, 18, 0, TAU); g.fillStyle = pos >= 0 ? T.go : alpha(T.ink, 0.08); g.fill();
       if (pos >= 0) txt(g, hh(9 + pos).replace(":00", ""), r.x + 34, r.y + r.h / 2, 13, T.surface, { font: T.body });
     });

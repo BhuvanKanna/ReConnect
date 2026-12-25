@@ -44,7 +44,7 @@ function Mole(S) {
   G.debug = () => ({ kind: "pad", key: hole >= 0 ? NINE[hole] : null });
   G.draw = function (g, W, H) {
     bg(g, W, H); dots(g, W, S.reps, hits);
-    const side = Math.min(W * 0.6, H - 180); kp.place({ x: W / 2 - side / 2, y: 150, w: side, h: H - 170 });
+    const side = Math.min(W < 520 ? W - 32 : W * 0.6, H - 180); kp.place({ x: W / 2 - side / 2, y: 150, w: side, h: H - 170 }); // a phone held upright: the full width
     NINE.forEach((l, i) => {
       const r = kp.rects[l]; if (!r) return; const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
       g.beginPath(); g.ellipse(cx, cy + r.h * 0.18, r.w * 0.4, r.h * 0.16, 0, 0, TAU); g.fillStyle = alpha(T.ink, 0.25); g.fill();

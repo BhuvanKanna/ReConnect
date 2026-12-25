@@ -23,7 +23,8 @@ const REASON = {
   denied: "The camera wasn't allowed.",
   nocamera: "No camera was found.",
   busy: "Another app is using the camera.",
-  model: "The eye tracker couldn't start on this computer.",
+  model: "The eye tracker couldn't start on this device.",
+  phone: "Eye tracking needs a bigger screen.",
   choice: "You chose to play without the camera.",
   lost: "The camera lost sight of your eyes.",
   calib: "Calibration didn't work this time.",
@@ -94,7 +95,7 @@ function EyeSession() {
   s.key = function (k) { if (s.phase === "ask" && (k === "1" || k === "Enter" || k === " ")) s.choose(true); else if (s.phase === "ask" && k === "2") s.choose(false); };
   s.status = function () {
     switch (s.phase) {
-      case "ask": return { title: "Use the camera to follow your eyes?", text: "Optional. Video stays on this computer." };
+      case "ask": return { title: "Use the camera to follow your eyes?", text: `Optional. Video stays on ${(RC.device && RC.device.here) || "this computer"}.` };
       case "starting": return { title: "Starting the camera", text: "Allow the camera if your browser asks." };
       case "facecheck": return { title: "Face the screen", text: "Sit so your whole face is in the picture. Keep your head still." };
       case "calib": return { title: "Look at the dot", text: `Keep your head still and follow it with your eyes · ${dotI + 1} of ${DOTS.length}` };
@@ -120,7 +121,7 @@ function EyeSession() {
       const cw = Math.min(560, w - 60), ch = 250, x = w / 2 - cw / 2, y = Math.max(150, h / 2 - ch / 2 + 30);
       rr(g, x, y, cw, ch, 18); g.fillStyle = T.surface; g.fill();
       txt(g, "Eye tracking (optional)", w / 2, y + 36, 22, T.ink);
-      const lines = ["The camera can follow your eyes and measure how they move.", "Video stays on this computer. Nothing is recorded.", "You can also play without it."];
+      const lines = ["The camera can follow your eyes and measure how they move.", `Video stays on ${(RC.device && RC.device.here) || "this computer"}. Nothing is recorded.`, "You can also play without it."];
       lines.forEach((l, i) => txt(g, l, w / 2, y + 76 + i * 26, 15, T.muted, { font: T.body, weight: 500 }));
       const bw = Math.min(230, (cw - 60) / 2), by = y + ch - 74;
       s._btns = [{ x: w / 2 - bw - 10, y: by, w: bw, h: 52, cam: true, label: "1 · Use the camera", fill: T.accent, ink: T["accent-ink"] || "#fff" },
@@ -162,6 +163,8 @@ function EyeSession() {
     : s.error != null ? ["Eye tracking", `Stopped partway: ${REASON[s.reason] || ""}`] : ["Eye tracking", `Off: ${REASON[s.reason] || "not used"}`]);
   s.debug = () => ({ phase: s.phase, dot: s.phase === "calib" ? dotXY(dotI) : null, error: s.error });
   s.stop = () => { if (unsub) { unsub(); unsub = null; } if (s.phase !== "off") s.phase = "done"; if (ET) ET.stop(); };
+  // A phone screen is too small for the eyes' movements to be measured: the exercise is played and scored by taps.
+  if (RC.device && RC.device.phone) off("phone");
   return s;
 }
 
@@ -240,7 +243,7 @@ function QuickLooks(S) {
   };
   G.pointer = (e) => { if (e.type === "down" && phase === "ask") answer(cards.findIndex((r) => inRect(e.x, e.y, r))); };
   G.key = (k) => { if (/^[1-3]$/.test(k)) answer(Number(k) - 1); };
-  G.status = () => (phase === "ask" ? { title: "Which letter did you see?", text: "Tap it, or press 1, 2 or 3." }
+  G.status = () => (phase === "ask" ? { title: "Which letter did you see?", text: RC.device && RC.device.touch ? "Tap it." : "Tap it, or press 1, 2 or 3." }
     : phase === "fb" ? { title: fb.ok ? "Right!" : `It was ${tr.letter}`, text: `${G._reps} of ${trials}`, tone: fb.ok ? "good" : "warn" }
     : { title: "Look at the cross", text: "When a dot pops up, move only your eyes to it and read the letter." });
   G.debug = () => ({ phase, letter: tr && tr.letter, opts: tr && tr.opts, cards, target: tr && toStage(tr.fx, tr.fy), eye: eye.phase });

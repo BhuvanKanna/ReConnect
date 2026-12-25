@@ -104,12 +104,16 @@ async function startCam() {
   T.starting = true; $("cpState").textContent = "Starting camera…"; $("camPip").hidden = false;
   try {
     const w = wants(currentDef());
-    await Cam.start(Object.assign({ video: $("cpVid"), canvas: $("cpOv"), model: store.get("mend.cam.model", "heavy"), mirror: true, labels: false }, w));
+    // A phone or tablet runs the front camera with a lighter setup: the "full" body model (it still steps down to
+    // "lite" if slow), no RTMPose (a second large model that phones can't feed fast enough), a smaller picture
+    // and fewer readings a second, so the game keeps its frame rate and the phone stays cool.
+    const dev = RC.device || {}, light = dev.touch ? { rtm: false, width: 640, height: 480, maxHz: 15 } : {};
+    await Cam.start(Object.assign({ video: $("cpVid"), canvas: $("cpOv"), model: store.get("mend.cam.model", dev.touch ? "full" : "heavy"), mirror: true, labels: false }, light, w, dev.touch ? { rtm: false } : {}));
     T.error = null;
     if (!T.sess && RC.Game && RC.Game.state === "play") begin(); // turned on mid-exercise: record from now
   } catch (e) {
     T.error = (e && e.message) || String(e);
-    $("cpState").textContent = /denied|NotAllowed/i.test(T.error) ? "Camera blocked: allow it in the address bar" : /NotFound|DevicesNotFound/i.test(T.error) ? "No camera found" : "Camera unavailable: " + T.error;
+    $("cpState").textContent = /denied|NotAllowed/i.test(T.error) ? (RC.device && RC.device.touch ? "Camera blocked: allow it in your browser's settings" : "Camera blocked: allow it in the address bar") : /NotFound|DevicesNotFound/i.test(T.error) ? "No camera found" : "Camera unavailable: " + T.error;
     $("cpState").dataset.tone = "warn";
   }
   T.starting = false;

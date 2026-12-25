@@ -235,7 +235,7 @@ function renderMine() {
 
   $("vMine").innerHTML = `
     <div class="mine">
-      <div class="prose"><h1>My progress</h1><p class="muted">Everything you have done in ReConnect. It is saved on this computer, and your therapist sees it too.</p></div>
+      <div class="prose"><h1>My progress</h1><p class="muted">Everything you have done in ReConnect. It is saved on ${(RC.device && RC.device.here) || "this computer"}, and your therapist sees it too.</p></div>
       <div class="mine-kpis">
         ${kpi("mineStreak", streak, streak === 1 ? "day in a row" : "days in a row", streakNote)}
         ${pr ? kpi("minePlan", `${pr.daysDone} of ${pr.daysDue}`, "plan days done", pr.daysDue ? "" : "Your first plan day is today.") : kpi("minePlan", activeDays, activeDays === 1 ? "day practised" : "days practised", "")}

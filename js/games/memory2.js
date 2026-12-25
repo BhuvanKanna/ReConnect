@@ -167,8 +167,9 @@ function StudyPick(S, spec) {
   G.debug = () => ({ phase, targets, board, rects, doneBtn });
   G.draw = function (g, W, H) {
     bg(g, W, H, true); dots(g, W, rounds, G._reps);
-    const list = phase === "study" ? targets : board, cols = phase === "study" ? Math.min(3, list.length) : 4, gap = 12;
-    const cw = Math.min(220, (W - 80 - gap * (cols - 1)) / cols), chh = 64, rows = Math.ceil(list.length / cols);
+    // narrow: a phone held upright gets two columns, shorter rows when there are many, and words shrunk to fit
+    const narrow = W < 520, list = phase === "study" ? targets : board, cols = narrow ? 2 : phase === "study" ? Math.min(3, list.length) : 4, gap = narrow ? 10 : 12;
+    const rows = Math.ceil(list.length / cols), cw = Math.min(220, (W - (narrow ? 32 : 80) - gap * (cols - 1)) / cols), chh = narrow ? Math.max(40, Math.min(64, (H - 250) / rows - gap)) : 64;
     const x0 = W / 2 - (cw * cols + gap * (cols - 1)) / 2, y0 = 150 + Math.max(0, (H - 240 - rows * (chh + gap)) / 2);
     rects = list.map((_, i) => ({ x: x0 + (i % cols) * (cw + gap), y: y0 + Math.floor(i / cols) * (chh + gap), w: cw, h: chh }));
     list.forEach((w, i) => {
@@ -176,7 +177,8 @@ function StudyPick(S, spec) {
       rr(g, r.x, r.y, r.w, r.h, 14); g.fillStyle = on ? alpha(T.go, 0.2) : T.surface; g.fill();
       if (on) { g.strokeStyle = T.go; g.lineWidth = 3; g.stroke(); }
       if (spec.swatch) { g.beginPath(); g.arc(r.x + 26, r.y + r.h / 2, 10, 0, TAU); g.fillStyle = COLORS[spec.bank.indexOf(w) % COLORS.length]; g.fill(); }
-      txt(g, w, r.x + r.w / 2 + (spec.swatch ? 12 : 0), r.y + r.h / 2, 22, T.ink, { font: T.body });
+      let fs = 22; if (narrow) { g.font = `700 22px ${T.body}`; fs = Math.max(14, Math.min(22, 22 * (r.w - (spec.swatch ? 56 : 20)) / g.measureText(w).width)); }
+      txt(g, w, r.x + r.w / 2 + (spec.swatch ? 12 : 0), r.y + r.h / 2, fs, T.ink, { font: T.body });
     });
     doneBtn = { x: W / 2 - 110, y: H - 76, w: 220, h: 56 };
     rr(g, doneBtn.x, doneBtn.y, doneBtn.w, doneBtn.h, 16); g.fillStyle = T.go; g.fill();
