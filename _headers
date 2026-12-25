@@ -14,7 +14,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c/Oozzl5EHjZG4eUo+LqV/icxnCcDOnwBTj5s8DM8Lo='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.reconnectrehab.app https://reconnect-relay.bhuvan-kanna14.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c/Oozzl5EHjZG4eUo+LqV/icxnCcDOnwBTj5s8DM8Lo='; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.reconnectrehab.app https://reconnect-relay.bhuvan-kanna14.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 /vendor/*
   Cache-Control: public, max-age=604800

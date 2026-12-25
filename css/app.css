@@ -1,19 +1,19 @@
-/* ReConnect, theme B "calm clinical".
-   Soft grey-teal ground, white surfaces lifted by teal-tinted shadow (no outline boxes),
+/* ReConnect, theme B "calm clinical", on the public site's paper (Dec 2026 redesign, see DESIGN.md).
+   Grey-green paper ground, white surfaces lifted by soft shadow (no outline boxes),
    deep teal for actions and success, warm amber reserved for in-game targets.
    Text is set in Atkinson Hyperlegible Next (made by the Braille Institute for readers with low vision);
    Fredoka, the rounded face of the logo, is kept for words drawn inside the games (--display).
    Numbers use tabular figures. */
 :root {
-  --bg: #eef3f2;
+  --bg: #eef2f0;            /* grey-green clinic paper, shared with the public site (css/site.css, DESIGN.md) */
   --surface: #ffffff;
-  --sunk: #e3ecea;          /* one tone step below the ground: wells, tracks, inactive chips */
-  --ink: #0e2a2b;
-  --muted: #4d6a6b;
-  --line: #cddcda;          /* only for form controls and table rules */
+  --sunk: #e1e8e5;          /* one tone step below the ground: wells, tracks, inactive chips */
+  --ink: #10242a;
+  --muted: #4b5d60;
+  --line: #cbd6d2;          /* only for form controls and table rules */
   --primary: #0f766e;
   --primary-ink: #ffffff;
-  --primary-soft: #d9ece9;
+  --primary-soft: #dfece8;
   --brain: #5b4bb5;
   --brain-soft: #e7e3f7;
   --accent: #c9821f;        /* game targets: the thing to reach for */
@@ -22,7 +22,7 @@
   --warn: #b4443a;
   --sky-top: #d4e8e5; --sky-bot: #f3efe6; --hill: #b7d0cc; --stage: #e6efed;
   --paper: var(--bg);
-  --shadow: 0 1px 0 rgba(14, 42, 43, .05), 0 10px 28px -16px rgba(14, 42, 43, .28);
+  --shadow: 0 0 0 1px rgba(16, 36, 42, .05), 0 10px 28px -16px rgba(16, 36, 42, .28);
   --shadow-lg: 0 2px 0 rgba(14, 42, 43, .04), 0 24px 60px -28px rgba(14, 42, 43, .45);
   --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Verdana", "Segoe UI", sans-serif;
   --display: "Fredoka", "Verdana", "Segoe UI", sans-serif; --body: var(--font); --mono: var(--font);
@@ -32,7 +32,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0d1a1b; --surface: #142526; --sunk: #0f1f20; --ink: #e4efee; --muted: #9ab5b4; --line: #2a4142;
+    --bg: #0f1a1c; --surface: #172729; --sunk: #122023; --ink: #ecf1ef; --muted: #a6b9b7; --line: #2d4042;
     --primary: #2dd4bf; --primary-ink: #052523; --primary-soft: #133b38; --brain: #a99cf0; --brain-soft: #2a2550;
     --accent: #f0a640; --accent-ink: #f0a640; --go: #2dd4bf; --warn: #ff8a7a;
     --sky-top: #10282a; --sky-bot: #1f2a2a; --hill: #183536; --stage: #102223;
@@ -42,7 +42,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0d1a1b; --surface: #142526; --sunk: #0f1f20; --ink: #e4efee; --muted: #9ab5b4; --line: #2a4142;
+  --bg: #0f1a1c; --surface: #172729; --sunk: #122023; --ink: #ecf1ef; --muted: #a6b9b7; --line: #2d4042;
   --primary: #2dd4bf; --primary-ink: #052523; --primary-soft: #133b38; --brain: #a99cf0; --brain-soft: #2a2550;
   --accent: #f0a640; --accent-ink: #f0a640; --go: #2dd4bf; --warn: #ff8a7a;
   --sky-top: #10282a; --sky-bot: #1f2a2a; --hill: #183536; --stage: #102223;

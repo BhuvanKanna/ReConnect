@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>For clinics: ReConnect</title>
+<meta name="description" content="How therapists use ReConnect: building 30-day home exercise plans, reviewing sessions and pain reports, and requesting a facility code.">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a1c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ReConnect">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="logo" href="index.html#home" rel="home" aria-label="ReConnect home"><img src="brand/reconnect-logo.svg" alt="ReConnect" width="196" height="34"></a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="demo.html">Demo</a>
+      <a href="clinics.html" aria-current="page">For clinics</a>
+    </nav>
+    <div class="head-actions">
+      <a class="btn quiet" href="index.html#start">Sign in</a>
+      <a class="btn" href="app.html#demo">Try the app</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero page-hero" aria-labelledby="clinTitle">
+  <div class="wrap">
+    <div class="hero-words">
+      <h1 id="clinTitle">For therapists and clinics</h1>
+      <p class="lede">Each clinic has its own facility in ReConnect. Its therapists build home exercise plans for their patients and review every session the patient completes.</p>
+      <div class="hero-actions">
+        <a class="btn big" href="app.html#provider">Provider sign in</a>
+        <a class="btn line big" href="#code">Request a facility code</a>
+      </div>
+    </div>
+    <figure class="hero-sheet">
+      <div class="sheet plan-card" aria-hidden="true">
+        <div class="plan-top"><b>30-day plan</b><span class="num">Day 13</span></div>
+        <div class="plan-days">
+          <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+          <i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="m"></i>
+          <i class="d"></i><i class="d"></i><i class="d pain"></i><i class="d"></i><i class="d"></i><i class="now"></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i>
+        </div>
+        <ul class="plan-key">
+          <li><i class="d"></i>Done</li>
+          <li><i class="m"></i>Missed</li>
+          <li><i class="d pain"></i>Pain reported</li>
+        </ul>
+      </div>
+      <figcaption class="fig-cap">Illustration of a patient's plan in the provider portal.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="notice"><div class="wrap"><p><b>ReConnect is a research prototype.</b> It is not a medical device and has not been clinically tested. Use it as part of a plan from your care team.</p></div></div>
+<!-- PLACEHOLDER (ask Bhuvan before filling in): any statement about clinical validation, HIPAA or FDA status goes here, only once it is true and approved. -->
+
+<section class="band" aria-labelledby="planTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="planTitle">Building a plan</h2>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>The exercise picker</h3>
+        <p>Exercises are grouped by body part, and each one is listed under its clinical name, such as shoulder flexion or forearm rotation, beside the patient-facing game name.</p>
+        <p>Standing and balance exercises are locked until the therapist enables them for the patient.</p>
+      </div>
+      <div>
+        <h3>Levels and amounts</h3>
+        <p>Every exercise has three levels and an assigned amount in reps, rounds or minutes. A movement target can also be set in degrees, in steps of 5.</p>
+        <p>Week 1 can be copied to the rest of the 30 days in one step.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="revTitle">
+  <div class="wrap split">
+    <div class="split-words">
+      <h2 id="revTitle">Reviewing progress</h2>
+      <ul class="facts">
+        <li>Each patient's page shows which days were completed and marks every session as assigned or extra.</li>
+        <li>With the camera on, sessions record the range the camera measured, along with reps and time.</li>
+        <li>Any exercise the patient rated <b>It hurt</b> in the last 14 days appears as an alert on their page.</li>
+        <li>Results export as a CSV file or a printable report for the chart.</li>
+      </ul>
+    </div>
+    <figure class="split-art">
+      <div class="sheet felt-card" aria-hidden="true">
+        <p class="felt-q">How did Lantern Lift feel?</p>
+        <div class="felt-row">
+          <span>Easy</span>
+          <span class="on">Just right</span>
+          <span>Hard</span>
+          <span class="hurt">It hurt</span>
+        </div>
+      </div>
+      <figcaption class="fig-cap">The rating patients give after each exercise.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="accTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="accTitle">Facilities and accounts</h2>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Facility codes</h3>
+        <p>Therapists and patients join a facility with its code. A provider sees only the patients at their own facility.</p>
+        <p>If a patient forgets their password, a provider resets it from the patient's page.</p>
+      </div>
+      <div>
+        <h3>Patient data</h3>
+        <p>Camera video is processed on the patient's device and is never saved or uploaded. ReConnect stores accounts, plans and results on its server.</p>
+        <p>ReConnect is a research prototype. It is not a medical device and has not been clinically tested.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band start-band" id="code" aria-labelledby="codeTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="codeTitle">Request a facility code</h2>
+      <p class="lede on-ink">Facility codes are requested through a GitHub issue. GitHub issues are public, so leave out any patient information.</p>
+    </div>
+    <div class="start">
+      <div>
+        <h3>New clinic</h3>
+        <p>Open a request on GitHub with the clinic's name.</p>
+        <a class="btn" href="https://github.com/BhuvanKanna/ReConnect/issues/new?title=Facility+code+request">Open a request on GitHub</a>
+      </div>
+      <div>
+        <h3>Existing facility</h3>
+        <p>Sign in with your email. A new provider account needs your facility's join code.</p>
+        <a class="btn" href="app.html#provider">Provider sign in</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div>
+      <img src="brand/reconnect-logo.svg" alt="ReConnect" width="150" height="26">
+      <p>Built by Bhuvan Kanna at UT Austin.<br>A research prototype, not a medical device.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="demo.html">Exercise demos</a>
+      <a href="clinics.html">For clinics</a>
+      <a href="app.html#patient">Patient sign in</a>
+      <a href="app.html#provider">Provider sign in</a>
+      <a href="https://github.com/BhuvanKanna/ReConnect">Source code</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
