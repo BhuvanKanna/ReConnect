@@ -2,157 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Exercise demos: ReConnect</title>
-<meta name="description" content="Animated demonstrations of seven ReConnect exercises, the same animations patients see before each exercise.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="ReConnect">
-<meta property="og:title" content="Exercise demos: ReConnect">
-<meta property="og:description" content="Animated demonstrations of seven ReConnect exercises, the same animations patients see before each exercise.">
-<link rel="canonical" href="https://reconnectrehab.app/demo.html">
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReConnect exercises</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=app.html#demo">
+<link rel="canonical" href="https://reconnectrehab.app/app.html">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/site.css">
-<link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
-<link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ReConnect">
-<script src="js/site-rc.js" defer></script>
-<script src="js/guides.js" defer></script>
-<script src="js/moveart.js" defer></script>
-<script src="js/movedemo.js" defer></script>
-<script src="js/site.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="site-head">
-  <div class="wrap">
-    <a class="logo" href="index.html#home" rel="home" aria-label="ReConnect home"><img src="brand/reconnect-logo.svg" alt="ReConnect" width="196" height="34"></a>
-    <nav class="site-nav" aria-label="Site">
-      <a href="demo.html" aria-current="page">Demo</a>
-      <a href="how.html">How it works</a>
-      <a href="clinics.html">For clinics</a>
-    </nav>
-    <div class="head-actions">
-      <a class="btn quiet" href="index.html#start">Sign in</a>
-      <a class="btn" href="app.html#demo">Try the app</a>
-    </div>
-  </div>
-</header>
-
-<main id="main">
-
-<section class="demo" aria-labelledby="demoTitle">
-  <div class="wrap">
-    <div class="sec-head page-head">
-      <h1 id="demoTitle">Exercise demos</h1>
-      <p class="lede">Scroll down the page to play each animation. Patients see the same animation before every exercise, and the orange ring marks the joint doing the work.</p>
-    </div>
-    <div class="tour">
-      <div class="tour-stage">
-        <div class="stage-sheet">
-          <nav class="stage-tabs" aria-label="Exercises on this page">
-            <a href="#ex-lift" data-ex="0">Lantern Lift</a>
-            <a href="#ex-pour" data-ex="1">Pour the Tea</a>
-            <a href="#ex-grip" data-ex="2">Grip &amp; Release</a>
-            <a href="#ex-tripod" data-ex="3">Tripod Pinch</a>
-            <a href="#ex-sit2stand" data-ex="4">Sit to Stand</a>
-            <a href="#ex-saccades" data-ex="5">Quick Looks</a>
-            <a href="#ex-pairs" data-ex="6">Card Pairs</a>
-          </nav>
-          <div class="stage-art" aria-hidden="true">
-            <svg class="stage-svg" viewBox="0 0 240 172"></svg>
-            <span class="stage-step"></span>
-          </div>
-          <div class="stage-foot" aria-hidden="true">
-            <p class="stage-say"></p>
-            <div class="stage-track"><i></i></div>
-          </div>
-        </div>
-      </div>
-      <ol class="tour-steps">
-        <li class="chapter" id="ex-lift" data-id="lift">
-          <h2>Lantern Lift</h2>
-          <p class="clin">Shoulder flexion</p>
-          <p>The patient raises the arm forward with the elbow straight, holds it at the target, and lowers it to the table.</p>
-          <p class="cam">The camera measures the shoulder angle and gives a spoken reminder if the shoulder hikes up or the trunk leans.</p>
-          <a class="btn line try" href="app.html#demo/lift">Try Lantern Lift in the app</a>
-        </li>
-        <li class="chapter" id="ex-pour" data-id="pour">
-          <h2>Pour the Tea</h2>
-          <p class="clin">Forearm rotation</p>
-          <p>From a thumbs-up fist with the elbow at the side, the patient turns the forearm to tip the teapot and stops at the fill line. The next cup pours the other way.</p>
-          <p class="cam">Rotation is measured from the line across the knuckles, which stays visible when the thumb turns down.</p>
-          <a class="btn line try" href="app.html#demo/pour">Try Pour the Tea in the app</a>
-        </li>
-        <li class="chapter" id="ex-grip" data-id="grip">
-          <h2>Grip &amp; Release</h2>
-          <p class="clin">Whole-hand grasp</p>
-          <p>The patient opens the hand fully, closes it into a fist, holds, and opens again.</p>
-          <p class="cam">The hand tracker first learns how far this patient's hand opens and closes, then counts each grip that is held.</p>
-          <a class="btn line try" href="app.html#demo/grip">Try Grip &amp; Release in the app</a>
-        </li>
-        <li class="chapter" id="ex-tripod" data-id="tripod">
-          <h2>Tripod Pinch</h2>
-          <p class="clin">Thumb, index and middle fingertips</p>
-          <p>The patient spreads the thumb, index and middle fingers, then brings the three tips together.</p>
-          <p class="cam">A rep counts only when all three fingertips meet.</p>
-          <a class="btn line try" href="app.html#demo/tripod">Try Tripod Pinch in the app</a>
-        </li>
-        <li class="chapter" id="ex-sit2stand" data-id="sit2stand">
-          <h2>Sit to Stand</h2>
-          <p class="clin">Standing up from a chair</p>
-          <p>The patient sits side-on to the camera in a sturdy chair with arms, with someone nearby, stands up fully and sits back down with control.</p>
-          <p class="cam">The camera reads the knee angle. Standing exercises stay locked until the therapist enables them for that patient.</p>
-          <a class="btn line try" href="app.html#demo/sit2stand">Try Sit to Stand in the app</a>
-        </li>
-        <li class="chapter" id="ex-saccades" data-id="saccades">
-          <h2>Quick Looks</h2>
-          <p class="clin">Saccades</p>
-          <p>With the head still, the patient looks from the center cross to each target and reads its letter. After the first round, most targets appear in the areas the patient missed.</p>
-          <p class="cam">Webcam eye tracking is optional. After a 9-point calibration it times each eye movement, and the exercise also scores without a camera.</p>
-          <a class="btn line try" href="app.html#demo/saccades">Try Quick Looks in the app</a>
-        </li>
-        <li class="chapter" id="ex-pairs" data-id="pairs">
-          <h2>Card Pairs</h2>
-          <p class="clin">Visual memory</p>
-          <p>The patient turns over two cards at a time and remembers where each picture was until every pair is found.</p>
-          <p class="cam">Played by tapping a touchscreen or clicking with a mouse.</p>
-          <a class="btn line try" href="app.html#demo/pairs">Try Card Pairs in the app</a>
-        </li>
-      </ol>
-    </div>
-    <div class="tour-end">
-      <p>All 137 exercises can be played in the app without an account.</p>
-      <a class="btn" href="app.html#demo">Try the app</a>
-    </div>
-  </div>
-</section>
-
+<main id="main" class="wrap" style="padding-top:64px;padding-bottom:64px">
+  <h1>Every exercise is in the app</h1>
+  <p class="lede" style="margin-top:20px">The exercise demos moved into the app, where every exercise opens with its animation and steps, without an account.</p>
+  <p style="margin-top:28px"><a class="btn big" href="app.html#demo">Open the exercises</a></p>
 </main>
-
-<footer class="site-foot">
-  <div class="wrap">
-    <div>
-      <img src="brand/reconnect-logo.svg" alt="ReConnect" width="150" height="26">
-      <p>Built by Bhuvan Kanna at UT Austin.<br>A research prototype, not a medical device.</p>
-    </div>
-    <nav aria-label="Footer">
-      <a href="demo.html">Exercise demos</a>
-      <a href="how.html">How it works</a>
-      <a href="clinics.html">For clinics</a>
-      <a href="app.html#patient">Patient sign in</a>
-      <a href="app.html#provider">Provider sign in</a>
-      <a href="https://github.com/BhuvanKanna/ReConnect">Source code</a>
-    </nav>
-  </div>
-</footer>
 </body>
 </html>
