@@ -51,10 +51,10 @@ const screenTop = () => `<rect x="70" y="6" width="100" height="12" rx="3" fill=
 // p: hip [x, y], tr torso lean (+ forward, -90 lying on your back), hd head nod (+ chin down), sh/el near
 // upper arm and forearm, fsh/fel far arm, th/kn/ft near thigh, shin and foot (ft 90 = flat), fth/fkn far leg,
 // ph where the phone is: "hand", "handUp" (upright in the fist), "chest", "head", "thigh", "shin", "foot",
-// "pocket"; seat: draw a chair; table: table top height.
+// "pocket"; seat: draw a chair; table: table top height; pro: the shoulder pushed forward (px, shoulder blade).
 function side(p) {
   const H = P(p.hip[0], p.hip[1]), up = P(Math.sin(p.tr * D), -Math.cos(p.tr * D));
-  const S = add(H, up, 46), sh = add(S, up, -5), hd = p.tr + (p.hd || 0), head = add(S, P(Math.sin(hd * D), -Math.cos(hd * D)), 16);
+  const S = add(H, up, 46), sh = add(add(S, up, -5), P(Math.cos(p.tr * D), Math.sin(p.tr * D)), p.pro || 0), hd = p.tr + (p.hd || 0), head = add(S, P(Math.sin(hd * D), -Math.cos(hd * D)), 16);
   const E = add(sh, dirSide(p.sh), 27), Hd = add(E, dirSide(p.el), 25);
   const fE = add(sh, dirSide(p.fsh ?? 15), 27), fHd = add(fE, dirSide(p.fel ?? 75), 25);
   const leg = (th, kn, ft) => { const K = add(H, dirSide(th), 40), A = add(K, dirSide(kn), 38); return { K, A, T: add(A, dirSide(ft), 15), B: add(A, dirSide(ft), -4) }; };
@@ -305,6 +305,7 @@ const ART = {
   spotlight: { v: "side", a: seated({ sh: 60, el: 64, ph: "hand" }), b: seated({ sh: 110, el: 112, ph: "hand" }), arrow: orbit("sh", "hand", 18, true), props: chair },
   pressdown: { v: "side", a: seated({ sh: 8, el: 150, ph: "hand" }), b: seated({ sh: 22, el: 28, ph: "hand" }), arrow: orbit("elbow", "hand", 18), props: chair },
   tennis: { v: "top", a: { arm: 55 }, b: { arm: -55 }, arrow: orbit("base", "hand", 14, true) },
+  scappunch: { t: ["Arm straight out", "Push forward from the shoulder blade"], v: "side", a: seated({ sh: 88, el: 88 }), b: seated({ sh: 88, el: 88, pro: 9 }), arrow: (A, B) => arc(add(A.pts.hand, P(4, -16)), add(B.pts.hand, P(16, -16)), 0, false, 0), props: chair },
   airplane: { v: "front", a: sitF({ ra: 4, ph: "hand" }), b: sitF({ ra: 88, ph: "hand" }), arrow: orbit("sr", "hand", 14) },
   // wrist and forearm
   pour: { t: ["Phone flat", "Tip it like a teapot"], v: "hand", a: { rot: 0 }, b: { rot: 70 }, arrow: rotArrow(0, 70) },
@@ -386,5 +387,8 @@ function svg(id) {
   return `<div class="mv">${panel(1, t[0], base + A.svg)}${panel(2, t[1], base + `<g opacity=".28">${A.svg}</g>` + B.svg + e.arrow(A, B))}</div>`;
 }
 
-RC.moveArt = { svg, has: (id) => !!ART[id], ART };
+// The animated demos (js/movedemo.js) draw from the same poses and views.
+const lib = { C, D, P, add, f1, seg, circ, head, arc, turn, orbit, burst, circleArrow, floor, chairSide, tableSide, counter, bed, screenTop, phoneBar, phoneFace, seated, standing, sitF, standF, chair, FLOOR,
+  phoneless: (on) => { noPhone = !!on; } };
+RC.moveArt = { svg, has: (id) => !!ART[id], ART, V, lib };
 })();
