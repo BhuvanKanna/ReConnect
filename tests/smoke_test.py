@@ -265,16 +265,16 @@ with sync_playwright() as p:
             con.click(f".tile[data-id='{gid}']")
             run(gid, step, limit)
 
-        lift_step = lambda: (mramp(0, 0, 0, 0, 0.6), mramp(0, 0, 34, 0, 1.0), mramp(34, 0, 34, 0, 1.5), mramp(34, 0, 0, 0, 1.0))
-        if not args.quick: play("lift", lift_step, 60)
-
-        cup = [0]
-        def pour_step():
-            d = 1 if cup[0] % 2 == 0 else -1
-            mramp(0, 0, 0, d * 28, 1.2); t0 = time.time()
-            while title().startswith("Turn your hand") and time.time() - t0 < 8: time.sleep(0.1)
-            mramp(0, d * 28, 0, 0, 1.0); time.sleep(0.3); cup[0] += 1
-        if not args.quick: play("pour", pour_step, 90)
+        def camera_only(gid):
+            """Camera-measured exercises (Dec 2026) have no mouse mode: the sheet offers only Start with camera.
+            tests/camgames_test.py plays them from made-up camera readings."""
+            if con.is_visible("#btnBack"):
+                con.click("#btnBack")
+            con.click(f".tile[data-id='{gid}']")
+            check("camera" in con.inner_text("#goStart").lower(), f"{gid} starts with the camera")
+            con.click("#btnBack")
+        for gid in ("lift", "pour", "maze"):
+            if not args.quick: camera_only(gid)
 
         k = [0]
         def lock_step():
@@ -283,26 +283,6 @@ with sync_playwright() as p:
                 setang(0, dgt / 9 * 2 * AMP - AMP); time.sleep(1.4)
             else: time.sleep(0.2)
         if not args.quick: play("lock", lock_step, 90)
-
-        def maze_step():
-            d = con.evaluate("(() => { const d = window.__mend.Game.inst.debug(); return { C: d.maze.C, R: d.maze.R, cells: d.maze.cells.map(c => [c.n,c.e,c.s,c.w]), x: d.ball.x, y: d.ball.y, vx: d.ball.vx, vy: d.ball.vy } })()")
-            C, R = d["C"], d["R"]; start = (min(C - 1, int(d["x"])), min(R - 1, int(d["y"]))); goal = (C - 1, R - 1)
-            prev = {start: None}; q = collections.deque([start])
-            while q:
-                x, y = q.popleft()
-                if (x, y) == goal: break
-                n, e, s_, w = d["cells"][y * C + x]
-                for dx, dy, wall in [(0, -1, n), (1, 0, e), (0, 1, s_), (-1, 0, w)]:
-                    nx, ny = x + dx, y + dy
-                    if not wall and 0 <= nx < C and 0 <= ny < R and (nx, ny) not in prev:
-                        prev[(nx, ny)] = (x, y); q.append((nx, ny))
-            path = []; node = goal
-            while node and node in prev: path.append(node); node = prev[node]
-            path.reverse(); tgt = path[1] if len(path) > 1 else goal
-            ax = max(-1, min(1, 1.6 * (tgt[0] + 0.5 - d["x"]) - 0.9 * d["vx"]))
-            ay = max(-1, min(1, 1.6 * (tgt[1] + 0.5 - d["y"]) - 0.9 * d["vy"]))
-            setang(-ay * AMP * 0.9, ax * AMP * 0.9); time.sleep(0.04)
-        if not args.quick: play("maze", maze_step, 120)
 
         side = [1]
         def sort_step():
@@ -324,13 +304,14 @@ with sync_playwright() as p:
         if not ONLY:
             # ---- patient Today flow
             check(con.evaluate("window.__mend.data.sessions().length") == n_saved, "nothing played in the demo was saved")
-            items = [{"exerciseId": g, "reps": 6, "level": 2, "durationS": None} for g in ("lift", "pour", "sort")]
+            TODAY = ("lock", "sort", "simon")  # played with the mouse; the camera exercises are in camgames_test.py
+            items = [{"exerciseId": g, "reps": 6, "level": 2, "durationS": None} for g in TODAY]
             con.evaluate(f"window.__mend.data.resetDemo({{ todayItems: {json.dumps(items)} }}); window.__mend.data.savePatient({{ id: 'p_new', name: 'New P.', side: 'right', enabled: {{}} }}); window.__mend.data.setActivePatient('p_bhuvan'); RC.demoMode.clear(); RC.goHome()")
             check(con.get_attribute("#todayBar", "data-state") == "progress", "Today bar shows goals in progress")
-            check(sorted(con.locator("#library .tile").evaluate_all("ts => ts.map(t => t.dataset.id)")) == ["lift", "pour", "sort"], "a patient sees only today's assigned exercises")
-            check(con.locator("#library .tile[data-id='lift'] .part-tag").inner_text() == "Shoulder", "each exercise shows the body part it works")
-            steps = {"lift": lift_step, "pour": pour_step, "sort": sort_step}
-            for n, gid in enumerate(("lift", "pour", "sort")):
+            check(sorted(con.locator("#library .tile").evaluate_all("ts => ts.map(t => t.dataset.id)")) == sorted(TODAY), "a patient sees only today's assigned exercises")
+            check(con.locator("#library .tile[data-id='lock'] .part-tag").inner_text() == con.evaluate("RC.partOf('lock')[1]"), "each exercise shows the body part it works")
+            steps = {"lock": lock_step, "sort": sort_step, "simon": simon_step}
+            for n, gid in enumerate(TODAY):
                 con.click("#todayStart")
                 if n == 0:
                     check("Set by your therapist" in con.inner_text("#sheet"), "assigned settings are shown as set by the therapist")
@@ -410,9 +391,9 @@ with sync_playwright() as p:
             import csv as _csv
             cells = [c for row in _csv.reader(open(dl.path(), encoding="utf-8")) for c in row]
             check(not any(c[:1] in "=+-@" for c in cells if c), "CSV cells never start with a formula character")
-            con.evaluate("(() => { const d = window.__mend.data, pl = d.plan('p_bhuvan'), i = RC.plan.dayIndex(pl, RC.plan.dateKey(new Date())); pl.days[i].items = pl.days[i].items.filter(x => x.exerciseId !== 'lift'); d.savePlan(pl); })()")
+            con.evaluate("(() => { const d = window.__mend.data, pl = d.plan('p_bhuvan'), i = RC.plan.dayIndex(pl, RC.plan.dateKey(new Date())); pl.days[i].items = pl.days[i].items.filter(x => x.exerciseId !== 'lock'); d.savePlan(pl); })()")
             con.click("#pvTabPlan"); con.click("#pvTabProgress")
-            lift_row = con.locator("#pvSessions tbody tr", has_text="Lantern Lift").first
+            lift_row = con.locator("#pvSessions tbody tr", has_text=con.evaluate("RC.exercise('lock').name")).first
             check(lift_row.locator("td.kind").inner_text() == "Extra", "removing a done item from today's plan re-tags its session as Extra")
             check(con.locator("#pvPrint").count() == 1, "print report button is present")
             check(con.locator("#pvSessions thead th", has_text="Felt").count() == 1, "provider sessions show how each felt")
@@ -457,16 +438,12 @@ with sync_playwright() as p:
                 return
             for gid in con.evaluate(f"RC.EXERCISES.filter(d => d.section === '{name}' && !d.id.startsWith('__')).map(d => d.id)"):
                 tile_opens(gid)
-            play(rep_id, rep_step, limit)
-            con.click("#home")
+            if rep_id:  # camera-only sections have no mouse play; tests/camgames_test.py covers them
+                play(rep_id, rep_step, limit)
+                con.click("#home")
 
-        def sideraise_step():
-            mramp(0, 0, 0, 0, 0.5); mramp(0, 0, 0, 34, 0.9); mramp(0, 34, 0, 34, 1.4); mramp(0, 34, 0, 0, 0.9)
-        family("arm", "sideraise", sideraise_step, 90)
-
-        def wristbend_step():
-            mramp(0, 0, 0, 0, 0.4); mramp(0, 0, 34, 0, 0.6); mramp(34, 0, 34, 0, 0.6); mramp(34, 0, -24, 0, 0.9); mramp(-24, 0, -24, 0, 0.6); mramp(-24, 0, 0, 0, 0.5)
-        family("wrist", "wristbend", wristbend_step, 90)
+        family("arm", None, None)
+        family("wrist", "lock", lock_step, 90)
 
         def tap_step():
             d = dbg()
@@ -475,11 +452,7 @@ with sync_playwright() as p:
             time.sleep(0.08)
         family("hand", "tap", tap_step, 60)
 
-        def lean_step():
-            d = dbg()
-            p_, r_ = {"left": (0, -30), "right": (0, 30), "forward": (30, 0)}[d["dir"]]
-            mramp(0, 0, p_, r_, 0.5); mramp(p_, r_, p_, r_, 2.4); mramp(p_, r_, 0, 0, 0.5); time.sleep(0.3)
-        family("trunk", "lean", lean_step, 90)
+        family("trunk", None, None)
 
         def mirror_step():
             con.keyboard.press("Space"); time.sleep(0.5)

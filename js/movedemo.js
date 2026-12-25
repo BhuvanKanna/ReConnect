@@ -330,7 +330,8 @@ function hand(x, y, press = 0) {
     rect(-12, 58, 34, 20, 4, C.shirt) + `</g>`;
 }
 const ripple = (x, y, k) => (k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 16 * k)}" fill="none" stroke="${RING}" stroke-width="${f1(4 * (1 - k))}" opacity="${f1(1 - k)}"/>` : "");
-const REST = P(176, 160);
+// Where the finger waits between taps: just below the screen, pointing up, so it reads as a hand at the ready.
+const REST = P(184, 142);
 // Taps at targets one after another over u in 0..1: where the finger is, which target is next or just hit, and
 // how far into the tap. Each step: move there (55%), tap (25%), wait (20%).
 function taps(targets, u, from = REST) {
@@ -342,7 +343,7 @@ function taps(targets, u, from = REST) {
 }
 // The whole loop for a screen game: lead-in (finger comes up), the taps, then a short rest with all done.
 function tapLoop(targets, u) {
-  if (u < 0.1) { const k = ease(u / 0.1); return { at: P(lerp(REST.x, targets[0].x, k * 0.4), lerp(REST.y + 20, REST.y, k)), i: 0, press: 0, tap: -1, done: 0 }; }
+  if (u < 0.1) { const k = ease(u / 0.1); return { at: P(lerp(REST.x, targets[0].x, k * 0.4), lerp(REST.y + 8, REST.y, k)), i: 0, press: 0, tap: -1, done: 0 }; }
   if (u > 0.88) return { at: P(lerp(targets[targets.length - 1].x, REST.x, ease((u - 0.88) / 0.12)), lerp(targets[targets.length - 1].y, REST.y, ease((u - 0.88) / 0.12))), i: targets.length, press: 0, tap: -1, done: targets.length };
   return taps(targets, (u - 0.1) / 0.78);
 }
@@ -402,13 +403,13 @@ const SCREENS = {
   cancel: (u) => scan(u, false), lookleft: (u) => scan(u, true),
   bisect: (u) => { const T = tapLoop([P(126, 72)], u); let s = `<line x1="58" y1="72" x2="194" y2="72" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
     if (T.done) s += `<line x1="126" y1="60" x2="126" y2="84" stroke="${GO}" stroke-width="4"/>`; return { svg: scr(s), hand: T }; },
-  quick: (u) => { const show = u > 0.42, T = show ? taps([P(120, 70)], Math.min(1, (u - 0.42) / 0.4)) : { at: P(150, 150), press: 0, tap: -1, done: 0 }; let s = show && !T.done ? circ(P(120, 70), 24, "#4b7bec") : show ? circ(P(120, 70), 24, GO) + tick(122, 70) : text(120, 70, "Wait…", 15, "#7a8790");
+  quick: (u) => { const show = u > 0.42, T = show ? taps([P(120, 70)], Math.min(1, (u - 0.42) / 0.4)) : { at: REST, press: 0, tap: -1, done: 0 }; let s = show && !T.done ? circ(P(120, 70), 24, "#4b7bec") : show ? circ(P(120, 70), 24, GO) + tick(122, 70) : text(120, 70, "Wait…", 15, "#7a8790");
     return { svg: scr(s), hand: T, stage: show ? 1 : 0 }; },
-  gonogo: (u) => { const seg3 = Math.floor(u * 3), f = u * 3 - seg3, kind = ["go", "no", "go"][seg3], T = kind === "go" ? taps([P(120, 70)], Math.min(1, f / 0.8)) : { at: P(150, 150), press: 0, tap: -1, done: 0 };
-    let s = circ(P(120, 70), 26, kind === "go" ? GO : "#f0a640") + text(120, 116, kind === "go" ? "Green: tap" : "Orange: wait", 14, kind === "go" ? GO : "#b06b10"); return { svg: scr(s), hand: T }; },
-  watch: (u) => { const seg3 = Math.floor(u * 3), f = u * 3 - seg3, kind = ["sq", "star", "tri"][seg3], T = kind === "star" ? taps([P(120, 66)], Math.min(1, f / 0.8)) : { at: P(150, 150), press: 0, tap: -1, done: 0 };
+  gonogo: (u) => { const seg3 = Math.floor(u * 3), f = u * 3 - seg3, kind = ["go", "no", "go"][seg3], T = kind === "go" ? taps([P(120, 80)], Math.min(1, f / 0.8)) : { at: REST, press: 0, tap: -1, done: 0 };
+    let s = circ(P(120, 80), 26, kind === "go" ? GO : "#f0a640") + text(120, 32, kind === "go" ? "Green: tap" : "Orange: wait", 14, kind === "go" ? GO : "#b06b10"); return { svg: scr(s), hand: T }; },
+  watch: (u) => { const seg3 = Math.floor(u * 3), f = u * 3 - seg3, kind = ["sq", "star", "tri"][seg3], T = kind === "star" ? taps([P(120, 66)], Math.min(1, f / 0.8)) : { at: REST, press: 0, tap: -1, done: 0 };
     let s = rect(37, 13, 166, 114, 8, "#1e2a45") + (kind === "star" ? star(120, 66, 22) : kind === "sq" ? rect(102, 48, 36, 36, 4, "#8aa0c8") : `<path d="M120 44 L142 86 H98 Z" fill="#8aa0c8"/>`); return { svg: scr(s), hand: T }; },
-  twoatonce: (u) => { const seg3 = Math.floor(u * 3), f = u * 3 - seg3, ev = [["L", "4"], ["R", ""], ["N", "3"]][seg3], T = ev[0] === "N" ? { at: P(150, 152), press: 0, tap: -1, done: 0 } : taps([P(ev[0] === "L" ? 78 : 162, 70)], Math.min(1, f / 0.8));
+  twoatonce: (u) => { const seg3 = Math.floor(u * 3), f = u * 3 - seg3, ev = [["L", "4"], ["R", ""], ["N", "3"]][seg3], T = ev[0] === "N" ? { at: REST, press: 0, tap: -1, done: 0 } : taps([P(ev[0] === "L" ? 78 : 162, 70)], Math.min(1, f / 0.8));
     let s = `<line x1="120" y1="18" x2="120" y2="122" stroke="#c3cfd4" stroke-width="2"/>` + text(78, 70, ev[1] || "", 34, "#4b7bec") + circ(P(162, 64), 16, ev[0] === "R" ? "#ffd35a" : "#cfd8dc") + rect(156, 80, 12, 10, 2, "#7a8790"); return { svg: scr(s), hand: T }; },
   trail: (u) => { const pts = [P(66, 36), P(160, 50), P(90, 100), P(176, 108)], T = tapLoop(pts, u); let s = "";
     for (let n = 1; n < Math.min(T.done, 4); n++) s += seg(pts[n - 1], pts[n], 3, GO); if (T.done && T.done < 4 && T.press === 0 && T.tap < 0) s += seg(pts[T.done - 1], T.at, 3, GO);

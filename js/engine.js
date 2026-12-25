@@ -163,8 +163,10 @@ function renderSetup(opts = {}) {
   // Where to put the camera (motion exercises), then the two-panel picture of the movement (js/moveart.js).
   const camTxt = moves ? sided(d.camMount || d.mount || "").replace("exercising", sideTxt + " (affected)") : "";
   const dev = RC.device || {}, here = dev.here || "this computer";
+  // Most camera setups already say what the camera needs to see; the note says it only when they don't.
+  const camNeeds = moves && !/needs to see/i.test(camTxt) ? `The camera needs to see ${RC.CamTrack.needs(d)}. ` : "";
   const phoneTip = moves && dev.touch ? `<p class="brief-phone-tip">${phonePlace(d, camTxt)}</p>` : "";
-  const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3>${phoneTip}<p class="brief-ready">${camTxt}</p><p class="note">The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on ${here}.</p></section>` : "";
+  const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3>${phoneTip}<p class="brief-ready">${camTxt}</p><p class="note">${camNeeds}Video stays on ${here}.</p></section>` : "";
   // "Watch how": the looping animated demo of the motion (js/movedemo.js); the still pictures only where there is none.
   const demo = RC.moveDemo && RC.moveDemo.has(d.id), demoSay = demo ? RC.moveDemo.label(d.id, sideTxt) : null;
   const art = !demo && RC.moveArt ? RC.moveArt.svg(d.id) : "";
@@ -432,7 +434,9 @@ function frame(now) {
       for (const e of Game.inst.events.splice(0)) fx(e);
       if (Game.inst.done) finish();
     }
-    $("gReps").textContent = Game.inst ? `${Game.inst.reps()} / ${Game.inst.goal()}` : `0 / ${settings.reps}`;
+    // Before Start, the goal is the one the setup sheet shows (Game.current.cfg), not the last exercise's.
+    const cfg = Game.current && Game.current.cfg;
+    $("gReps").textContent = Game.inst ? `${Game.inst.reps()} / ${Game.inst.goal()}` : `0 / ${(cfg && (cfg.durationS ? 0 : cfg.reps)) || settings.reps}`;
     draw(a, now);
     if (Game.state === "play") pushStatus(false);
   }

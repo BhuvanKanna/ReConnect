@@ -58,6 +58,8 @@ const TABLE_FRONT = "Sit at a table facing the camera. Rest your forearm on the 
 const THUMB = "Sit at a table facing the camera, about an arm's length away. Rest your {side} forearm on the table, hand in a loose fist with your knuckles in clear view (your thumb can rest wherever is comfortable). Keep your other hand out of view.";
 const THUMB_SEES = "your {side} knuckles";
 const TRUNK = "Sit facing the camera, far enough back that it sees you from your head to your hips.";
+// Standing trunk exercises: same view as TRUNK, standing, with something to hold.
+const STAND_TRUNK = "Stand facing the camera, far enough back that it sees you from your head to your hips. Stand at a counter you can hold.";
 const TRUNK_SIDE = "Sit side-on to the camera, far enough back that it sees you from your head to your hips.";
 const HEAD = "Sit facing the camera, close enough that it sees your face and both shoulders clearly.";
 const FOOT = "Put the camera to your side, low down, so it sees your knee, ankle and whole foot.";
@@ -112,7 +114,7 @@ const MOVES = {
   // ---- trunk and head
   lean: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK, sees: BODY },
   twist: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 45 }, cam: TRUNK, sees: BODY },
-  balance: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
+  balance: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: STAND_TRUNK, sees: BODY },
   floor: { axes: { pitch: "tfwd" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TRUNK_SIDE, sees: BODY },
   sidereach: { axes: { roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
   rock: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 25, 3: 35 }, cam: TRUNK_SIDE, sees: BODY },
@@ -121,7 +123,7 @@ const MOVES = {
   crossreach: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 40 }, show: "turn", cam: TRUNK, sees: BODY },
   leanhold: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK_SIDE, sees: BODY },
   sidebendhold: { axes: { roll: "tside" }, deg: { 1: 12, 2: 18, 3: 24 }, cam: TRUNK, sees: BODY },
-  slalom: { axes: { roll: "tside" }, deg: { 1: 10, 2: 12, 3: 15 }, cam: TRUNK, sees: BODY },
+  slalom: { axes: { roll: "tside" }, deg: { 1: 10, 2: 12, 3: 15 }, cam: STAND_TRUNK, sees: BODY },
   chestup: { axes: { pitch: "ttall" }, deg: { 1: 12, 2: 16, 3: 20 }, cam: TRUNK_SIDE, sees: BODY },
   neckturn: { axes: { yaw: "hturn" }, deg: { 1: 35, 2: 50, 3: 65 }, cam: HEAD, sees: FACE },
   nod: { axes: { pitch: "hnod" }, deg: { 1: 25, 2: 35, 3: 45 }, cam: HEAD, sees: FACE },
