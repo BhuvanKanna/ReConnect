@@ -18,10 +18,9 @@
     ]
   },
   "r2_buckets": [{ "binding": "BIG", "bucket_name": "reconnect-big-files" }],
-  // The domain (a zone in this Cloudflare account since Dec 24 2026). www. is sent on to the bare name by worker.js.
-  "routes": [
-    { "pattern": "reconnectrehab.app", "custom_domain": true },
-    { "pattern": "www.reconnectrehab.app", "custom_domain": true }
-  ],
+  // The domain (a zone in this Cloudflare account since Dec 24 2026). www. is not attached here: a proxied
+  // placeholder DNS record (www A 192.0.2.0) and a zone redirect rule send it to the bare name, as
+  // Cloudflare's custom-domain docs recommend.
+  "routes": [{ "pattern": "reconnectrehab.app", "custom_domain": true }],
   "observability": { "enabled": true }
 }
