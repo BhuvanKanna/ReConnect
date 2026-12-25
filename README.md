@@ -89,15 +89,12 @@ plans, sessions tagged with `patientId` and `assigned`) is built so that move do
 - **Try the demo:** on the sign-in screen, opens the full library of every exercise without an account. Nothing
   is saved; **Exit demo** returns to sign-in.
 
-## Use it with a phone
+## How it's played
 
-1. Open the site on a computer (Chrome, Edge, Safari or Firefox).
-2. Tap the phone button at the top right and scan the QR code. On the phone, tap **Start motion**; on iPhone, tap **Allow**.
-3. Pick an exercise and press **Start with phone**. Motion exercises start straight away (angles are absolute, measured against gravity); finger and
-   guided exercises turn the phone into a tap pad (a keypad, four finger lanes, or a big Done button).
-
-No phone? Tick **Use the mouse instead of a phone** in the same panel: the pointer stands in for the tilt of the
-hand, holding the mouse button stands in for a push, and touch exercises work with the mouse or a touchscreen.
+Open the site on a computer with a webcam (Chrome, Edge, Safari or Firefox). Movement exercises are measured by
+the webcam; touch and thinking exercises use the mouse or a touchscreen. Pairing a phone as a motion controller
+was taken out of the site in Dec 2026; [`docs/phone-pairing.md`](docs/phone-pairing.md) says how to bring it back.
+The phone sections further down describe that archived mode.
 
 ## The 137 exercises
 
@@ -231,6 +228,8 @@ The whole app is static files, which is why it can run on GitHub Pages.
       (squeeze lemons), Fingertip Pinch (pick blueberries), Key Pinch (turn the key of a chest), Tripod Pinch (pick up
       a pencil with three fingertips), Memory Moves (four bell flowers round a frog ring in order; repeat the pattern)
       and Sort It (turn toward the basket whose sign names the word's group).
+Phone pairing (archived Dec 2026, on the `phone-pairing-archive` branch; see [`docs/phone-pairing.md`](docs/phone-pairing.md)) worked like this:
+
 - The computer registers a 6-digit code (`mend-rehab-<code>`) with the free [PeerJS](https://peerjs.com) broker and
   shows it as a QR code. `phone.html` connects by that code and the two talk over a WebRTC data channel.
 - If a relay is configured (`js/config.js`, see [`relay/README.md`](relay/README.md)), the computer also registers

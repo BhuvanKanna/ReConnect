@@ -205,14 +205,14 @@ function progressView(pt) {
   const rows = sessions.slice().reverse().slice(0, 60).map((s) => {
     const i = P.dayIndex(pl, P.sessionDay(s));
     return `<tr><td class="num">${i >= 0 ? i + 1 : "–"}</td><td class="num">${esc(fmtDate(s.at))}</td><td><b>${esc(s.name)}</b>${s.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td>
-      <td>${esc(resultOf(s))}</td><td class="num">${Array.isArray(s.pitch) ? `${s.pitch[0]}° to ${s.pitch[1]}°` : "–"}</td><td class="felt"${s.feel ? ` data-feel="${esc(s.feel)}"` : ""}>${esc(RC.FEEL_LABEL[s.feel] || "–")}</td><td class="kind">${kindOf(s, pr.assigned)}</td></tr>`;
+      <td>${esc(resultOf(s))}</td><td class="num">${Array.isArray(s.pitch) ? `${esc(s.pitch[0])}° to ${esc(s.pitch[1])}°` : "–"}</td><td class="felt"${s.feel ? ` data-feel="${esc(s.feel)}"` : ""}>${esc(RC.FEEL_LABEL[s.feel] || "–")}</td><td class="kind">${kindOf(s, pr.assigned)}</td></tr>`;
   }).join("");
-  const plan = pl ? pl.days.map((d, i) => `<li><b>Day ${i + 1}</b> ${d.rest || !d.items.length ? "Rest" : d.items.map((it) => esc((RC.exercise(it.exerciseId) || { name: it.exerciseId }).name) + (it.reps ? ` ×${it.reps}` : "")).join(", ")}</li>`).join("") : "";
+  const plan = pl ? pl.days.map((d, i) => `<li><b>Day ${i + 1}</b> ${d.rest || !d.items.length ? "Rest" : d.items.map((it) => esc((RC.exercise(it.exerciseId) || { name: it.exerciseId }).name) + (it.reps ? ` ×${esc(it.reps)}` : "")).join(", ")}</li>`).join("") : "";
   return `
     <div class="pv-kpis">
       <div class="pv-card kpi"><b id="pvKpiDays" class="num">${pr.daysDone}/${pr.daysDue}</b><span>Assigned days done</span></div>
       <div class="pv-card kpi"><b id="pvKpiExtra" class="num">+${pr.extra}</b><span>Extra sessions</span></div>
-      <div class="pv-card kpi"><b id="pvKpiRange" class="num">${pr.range ? `${pr.range.first}° → ${pr.range.last}°` : "–"}</b><span>Shoulder raise, first to latest</span></div>
+      <div class="pv-card kpi"><b id="pvKpiRange" class="num">${pr.range ? `${esc(pr.range.first)}° → ${esc(pr.range.last)}°` : "–"}</b><span>Shoulder raise, first to latest</span></div>
     </div>
     <div class="pv-card">
       <div class="pv-rowhead"><h3>Adherence</h3><span class="legend"><i class="lg done"></i>Done <i class="lg partly"></i>Partly <i class="lg missed"></i>Missed <i class="lg rest"></i>Rest</span></div>

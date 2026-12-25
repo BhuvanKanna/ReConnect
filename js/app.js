@@ -55,9 +55,9 @@ function renderLog() {
     $("logBody").innerHTML = `<div class="empty"><b>No sessions yet</b><span>Finish any activity and it appears here with repetitions, range of motion and smoothness.</span><button class="btn amber" id="logStart">Choose an activity</button></div>`;
     $("logStart").onclick = goHome; return;
   }
-  const fr = (r) => r ? `${r[0]}° to ${r[1]}°` : "–";
+  const fr = (r) => r ? `${esc(r[0])}° to ${esc(r[1])}°` : "–";
   $("logBody").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Side</th><th>Reps</th><th>Time</th><th>Pitch range</th><th>Roll range</th><th>Smoothness</th><th>Felt</th><th>Details</th></tr></thead><tbody>${
-    log.map((e) => `<tr><td class="num">${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td><td><b>${esc(e.name)}</b>${e.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td><td>${esc(e.side)}</td><td class="num">${e.reps} / ${e.goal}</td><td class="num">${fmtTime(e.seconds)}</td><td class="num">${fr(e.pitch)}</td><td class="num">${fr(e.roll)}</td><td class="num">${e.peaksPerRep == null ? "–" : e.peaksPerRep + " pk/rep"}</td><td>${esc(RC.FEEL_LABEL[e.feel] || "–")}</td><td>${(e.extra || []).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</td></tr>`).join("")
+    log.map((e) => `<tr><td class="num">${new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td><td><b>${esc(e.name)}</b>${e.input === "mouse" ? ' <span class="chip">mouse</span>' : ""}</td><td>${esc(e.side)}</td><td class="num">${esc(e.reps)} / ${esc(e.goal)}</td><td class="num">${fmtTime(e.seconds)}</td><td class="num">${fr(e.pitch)}</td><td class="num">${fr(e.roll)}</td><td class="num">${e.peaksPerRep == null ? "–" : esc(e.peaksPerRep) + " pk/rep"}</td><td>${esc(RC.FEEL_LABEL[e.feel] || "–")}</td><td>${(e.extra || []).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>")}</td></tr>`).join("")
   }</tbody></table></div>`;
 }
 $("btnCopy").addEventListener("click", () => {
@@ -74,23 +74,13 @@ $("btnCopy").addEventListener("click", () => {
   const fallback = () => { const ta = $("copyFallback"); ta.hidden = false; ta.value = text; ta.focus(); ta.select(); $("copyMsg").textContent = "Copying is blocked here. The summary is selected below; press Ctrl+C or Cmd+C."; };
   try { navigator.clipboard.writeText(text).then(() => { $("copyMsg").textContent = "Summary copied. Paste it into an email or patient portal message."; }, fallback); } catch (_) { fallback(); }
 });
-let clearArmed = false;
-$("btnClear").addEventListener("click", () => {
-  if (!clearArmed) { clearArmed = true; $("btnClear").textContent = "Tap again to delete all sessions"; setTimeout(() => { clearArmed = false; $("btnClear").textContent = "Clear log"; }, 3000); return; }
-  db.clearSessions(db.activePatientId()); clearArmed = false; $("btnClear").textContent = "Clear log"; renderLog(); RC.patient.render();
-});
 RC.drawGlyphs = drawGlyphs;
 Object.assign(RC, { show, goHome });
 // ---------------------------------------------------------------- boot
 renderEvidence(); renderSound(); RC.voice.render();
 Input.mode = "mouse";
-// No second device for now: the computer's camera tracks every movement exercise. The phone pairing code stays
-// (js/link.js, phone.html) but nothing starts it and its button stays hidden. Set to true to bring it back.
-const PHONE = false;
-Link.hosted = (typeof window.Peer === "function" || !!(window.MEND_RELAY_URL && window.MendRelay)) && /^https?:$/.test(location.protocol);
-$("pHosted").hidden = !Link.hosted; $("pArtifact").hidden = Link.hosted;
-if (Link.hosted && PHONE) startPeer();
-renderConn();
+// No phone: the computer's camera and the mouse drive every exercise. Phone pairing was taken out of the site
+// in Dec 2026; docs/phone-pairing.md says how to bring it back from the phone-pairing-archive branch.
 window.addEventListener("resize", () => drawGlyphs());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { readTheme(); drawGlyphs(); });
 // ---------------------------------------------------------------- header: who is signed in, pairing drawer
@@ -98,10 +88,9 @@ function renderRole() {
   const sess = db.session(), role = sess ? sess.role : null, demo = !role && RC.demoMode.active();
   $("navPatient").hidden = role !== "patient";
   $("who").hidden = !role && !demo;
-  $("conn").hidden = !PHONE || (!role && !demo);
   $("signOut").textContent = demo ? "Exit demo" : "Sign out";
   if (demo) { $("whoRole").textContent = "Demo"; $("whoName").textContent = "All exercises"; return; }
-  if (!role) { setDrawer(false); return; }
+  if (!role) return;
   const who = role === "patient" ? db.patients().find((p) => p.id === sess.patientId) : db.providers().find((p) => p.id === sess.providerId);
   $("whoRole").textContent = role === "patient" ? "Patient" : "Provider";
   $("whoName").textContent = who ? who.name || who.email : "";
@@ -112,11 +101,6 @@ $("signOut").addEventListener("click", async () => {
   if (RC.cloud.on) { $("signOut").disabled = true; await RC.cloud.signOut(); $("signOut").disabled = false; } else db.signOut();
   RC.login.reset(); goHome();
 });
-function setDrawer(open) { $("pairDrawer").hidden = !open; $("conn").setAttribute("aria-expanded", String(open)); }
-$("conn").addEventListener("click", (e) => { e.stopPropagation(); setDrawer($("pairDrawer").hidden); });
-$("pairClose").addEventListener("click", () => setDrawer(false));
-document.addEventListener("click", (e) => { if (!$("pairDrawer").hidden && !e.target.closest("#pairDrawer")) setDrawer(false); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
 // Links from the home page (index.html): app.html#patient, #provider or #demo open that step directly.
 // Someone already signed in just lands in their portal.
 const entry = location.hash.slice(1);

@@ -229,7 +229,7 @@ function renderMine() {
     const pct = b.bestRange != null ? Math.min(100, Math.round((b.bestRange / 90) * 100)) : 0;
     return `<li class="mine-ex">
       <div class="mx-name"><b>${esc(name)}</b><span class="muted">Played ${b.count} ${b.count === 1 ? "time" : "times"} · last on ${esc(new Date(b.lastAt).toLocaleDateString([], { month: "short", day: "numeric" }))}${fav ? ` · usually felt ${FEEL_WORD[fav[0]]}` : ""}</span></div>
-      ${b.bestRange != null ? `<div class="mx-range"><span class="mx-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span><b class="num">${b.bestRange}°</b> biggest movement${grew ? `<span class="mx-up">up from ${b.firstRange}°</span>` : ""}</span></div>` : ""}
+      ${b.bestRange != null ? `<div class="mx-range"><span class="mx-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span><b class="num">${esc(b.bestRange)}°</b> biggest movement${grew ? `<span class="mx-up">up from ${esc(b.firstRange)}°</span>` : ""}</span></div>` : ""}
     </li>`;
   }).join("");
 

@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="ReConnect: home stroke rehab. Providers assign a 30-day plan; patients follow today's goals and practise in front of their computer's camera.">
 <style>[hidden]{display:none!important}</style>
-<script src="vendor/peerjs.min.js"></script>
-<script src="vendor/qrcode.js"></script>
 <script src="js/config.js"></script>
-<script src="js/relay.js"></script>
 <title>ReConnect: sign in</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,30 +31,6 @@
         <span class="who-text"><span class="who-role" id="whoRole"></span><b id="whoName"></b><span class="who-sync" id="syncState" role="status" hidden></span></span>
         <button class="btn alt" id="signOut">Sign out</button>
       </div>
-      <button id="conn" hidden class="conn" aria-expanded="false" aria-controls="pairDrawer"><i></i><span id="connText">Connect your device</span></button>
-    </div>
-    <div class="drawer" id="pairDrawer" hidden>
-      <div class="drawer-head"><h2>Connect your phone</h2><button class="iconbtn" id="pairClose" aria-label="Close">×</button></div>
-      <div id="pHosted" hidden>
-        <div class="qrbox">
-          <div class="qr" id="qrBox" role="img" aria-label="QR code that opens the ReConnect controller on your phone"></div>
-          <div class="qrtext">
-            <span class="muted">Scan with the phone camera, or open the address below and type this code</span>
-            <span class="code num" id="pCode">······</span>
-          </div>
-        </div>
-        <p class="url" id="pUrl"></p>
-        <p class="note" id="pStatus" aria-live="polite">Starting pairing…</p>
-      </div>
-      <div id="pArtifact" hidden>
-        <p class="muted">This preview can't talk to a phone, so it runs in mouse mode. Move the mouse over the stage to stand in for the tilt of your hand.</p>
-        <ol class="steps">
-          <li>Open ReConnect at its GitHub Pages address on your computer.</li>
-          <li>Scan the QR code with your phone and tap <b>Start motion</b>.</li>
-        </ol>
-      </div>
-      <div id="pLive" hidden class="evidence">Phone connected. Tilt it and the dot on the stage follows.</div>
-      <label class="toggle"><input type="checkbox" id="useMouse"> Use the mouse instead of a phone</label>
     </div>
   </header>
 
@@ -122,7 +95,6 @@
         <p class="muted">Sessions are saved in this browser only. Copy the summary to share it with your care team.</p></div>
       <div class="actions">
         <button class="btn" id="btnCopy">Copy summary for my therapist</button>
-        <button class="btn alt" id="btnClear">Clear log</button>
       </div>
     </div>
     <p class="note" id="copyMsg" aria-live="polite"></p>
