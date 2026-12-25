@@ -103,10 +103,14 @@ $("signOut").addEventListener("click", async () => {
 });
 // Links from the home page (index.html): app.html#patient, #provider or #demo open that step directly.
 // Someone already signed in just lands in their portal.
-const entry = location.hash.slice(1);
-if (/^(patient|provider|demo)$/.test(entry)) history.replaceState(null, "", location.pathname + location.search);
-if (entry === "demo" && !db.role()) RC.demoMode.start();
-else { if ((entry === "patient" || entry === "provider") && !db.role()) RC.login.ui.step = entry; goHome(); }
+// app.html#demo/lift opens the demo straight on that exercise's setup sheet (the site's Demo page links these).
+const entry = location.hash.slice(1), [step, exId] = entry.split("/");
+if (/^(patient|provider|demo)$/.test(step)) history.replaceState(null, "", location.pathname + location.search);
+if (step === "demo" && !db.role()) {
+  RC.demoMode.start();
+  const def = exId && RC.exercise(exId);
+  if (def) RC.openActivity(def, {});
+} else { if ((step === "patient" || step === "provider") && !db.role()) RC.login.ui.step = step; goHome(); }
 
 // Roll the Today bar over to a new day without a reload (app left open past midnight).
 let shownDay = RC.plan.dateKey(new Date());
