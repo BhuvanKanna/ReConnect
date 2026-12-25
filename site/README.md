@@ -31,7 +31,7 @@ the steps below are done.
    npx wrangler d1 migrations apply reconnect --remote   # adds the audit table (0003_audit.sql)
    npx wrangler deploy
    ```
-5. **Attach the api. address.** The site's own `routes` are on already. `www.` is a proxied placeholder DNS record (A 192.0.2.0) plus a
+5. **Attach the api. address** (done Dec 24 2026: relay deployed from this branch, migration 0003 applied, `api.reconnectrehab.app` attached). The site's own `routes` are on already. `www.` is a proxied placeholder DNS record (A 192.0.2.0) plus a
    zone redirect rule (Rules > Redirect Rules) that sends it to the bare name; both exist already.
    Uncomment `routes` in `../relay/wrangler.jsonc` (accounts server and phone relay on `api.reconnectrehab.app`), then deploy both.
    `../js/config.js` already uses `api.reconnectrehab.app` when the page is on that domain, and the relay's

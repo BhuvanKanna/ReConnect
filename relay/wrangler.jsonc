@@ -18,8 +18,8 @@
     // MEND_GOOGLE_CLIENT_ID in ../js/config.js. Empty = "Continue with Google" is off.
     "GOOGLE_CLIENT_ID": ""
   },
-  // The accounts server and phone relay at api.reconnectrehab.app. Uncomment once the domain is a zone in
-  // this account (deploying with it before then fails). The workers.dev address keeps working too.
-  // "routes": [{ "pattern": "api.reconnectrehab.app", "custom_domain": true }],
+  // The accounts server and phone relay at api.reconnectrehab.app (attached Dec 24 2026). The workers.dev
+  // address keeps working too, for the GitHub Pages site.
+  "routes": [{ "pattern": "api.reconnectrehab.app", "custom_domain": true }],
   "observability": { "enabled": true }
 }
