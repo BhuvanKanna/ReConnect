@@ -354,7 +354,7 @@ input[type="date"], input[type="search"] { min-height: 44px; border-radius: 12px
 .calday.today .cal-date b { background: var(--primary); color: var(--primary-ink); border-radius: 6px; padding: 0 5px; }
 .cal-date { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .cal-date b { color: var(--ink); }
-.calday .chip { font-size: 12px; padding: 2px 6px; border-radius: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--primary-soft); color: var(--primary); }
+.calday .chip { font-size: 12px; line-height: 1.3; padding: 2px 6px; border-radius: 6px; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; background: var(--primary-soft); color: var(--primary); }
 .calday .chip.brain { background: var(--brain-soft); color: var(--brain); }
 .cal-rest { font-size: 13px; color: var(--muted); font-style: italic; }
 .pv-dayhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
