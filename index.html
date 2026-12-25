@@ -2,13 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReConnect: home stroke rehab, planned by the therapist</title>
 <meta name="description" content="ReConnect is a web app for home stroke rehab. A therapist assigns a 30-day exercise plan; the patient does each day's exercises in front of a webcam or phone camera, and the therapist reviews the results.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="ReConnect">
-<meta property="og:title" content="ReConnect: home stroke rehab, planned by the therapist">
-<meta property="og:description" content="ReConnect is a web app for home stroke rehab. A therapist assigns a 30-day exercise plan; the patient does each day's exercises in front of a webcam or phone camera, and the therapist reviews the results.">
 <link rel="canonical" href="https://reconnectrehab.app/">
 <script>
   // Someone already signed in (a patient who bookmarked this address, say) goes straight to the app.
@@ -21,232 +17,149 @@
     } catch (e) {}
   })();
 </script>
-<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/site.css">
+<link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/home-editorial.css">
 <link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eef2f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1a1c" media="(prefers-color-scheme: dark)">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ReConnect">
+<meta name="theme-color" content="#dadada">
+<script src="js/site-rc.js" defer></script>
+<script src="js/guides.js" defer></script>
+<script src="js/moveart.js" defer></script>
+<script src="js/movedemo.js" defer></script>
+<script src="js/home-editorial.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site-head">
-  <div class="wrap">
-    <a class="logo" href="index.html#home" rel="home" aria-label="ReConnect home"><img src="brand/reconnect-logo.svg" alt="ReConnect" width="196" height="34"></a>
-    <nav class="site-nav" aria-label="Site">
-      <a href="demo.html">Demo</a>
-      <a href="clinics.html">For clinics</a>
-    </nav>
-    <div class="head-actions">
-      <a class="btn quiet" href="index.html#start">Sign in</a>
-      <a class="btn" href="app.html#demo">Try the app</a>
+<header class="hero">
+  <nav class="seg" aria-label="Site">
+    <span class="slider" aria-hidden="true"></span>
+    <a href="index.html#home" aria-current="page">Home</a>
+    <a href="demo.html">Demo</a>
+    <a href="clinics.html">For clinics</a>
+    <a href="#start">Sign in</a>
+  </nav>
+  <a class="btn dark top-cta" href="app.html#demo">Try the app <span aria-hidden="true">↗</span></a>
+
+  <h1 class="title"><span class="ln"><span>Home</span></span><span class="ln"><span>rehab</span></span></h1>
+
+  <div class="about rise">
+    <p class="lbl"><i></i>About</p>
+    <p>ReConnect is a web app for stroke rehab at home. The therapist plans it, the patient does it on camera, and the therapist reviews it.</p>
+    <a class="btn dark" href="app.html#demo">Try the app <span aria-hidden="true">↗</span></a>
+  </div>
+
+  <figure class="fig" aria-label="Animated demonstration of one ReConnect exercise">
+    <svg id="heroSvg" viewBox="0 0 240 172" role="img" aria-labelledby="figCap"></svg>
+    <div class="plate"><span class="mk" aria-hidden="true"><i></i><i></i></span><b>RECONNECT</b><span class="nowname" id="nowName">Lantern Lift</span></div>
+    <figcaption id="figCap" class="vh">One of the exercise animations patients see before they start.</figcaption>
+  </figure>
+
+  <div class="right rise">
+    <p class="avail">Runs in any web browser<br><i></i>nothing to install</p>
+    <a class="now" href="demo.html">
+      <span class="now-k">Watch how</span>
+      <span class="now-n" id="nowCard">Lantern Lift</span>
+      <span class="now-m" id="nowMove">Shoulder flexion · arm raise</span>
+      <span class="bar"><i id="nowBar"></i></span>
+      <span class="arr" aria-hidden="true">↗</span>
+    </a>
+  </div>
+
+  <div class="stats rise">
+    <div class="st dark">
+      <p class="big"><span data-count="137">137</span></p>
+      <p class="cap">Exercises for movement, vision and cognition</p>
+      <a class="bar-btn" href="#exercises">See the groups <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="st light">
+      <p class="big"><span data-count="30">30</span></p>
+      <p class="cap">Days in a plan, each with its own list</p>
     </div>
   </div>
 </header>
 
 <main id="main">
-
-<section class="hero" aria-labelledby="heroTitle">
-  <div class="wrap">
-    <div class="hero-words">
-      <h1 id="heroTitle">Home stroke rehab, planned by the therapist.</h1>
-      <p class="lede">The therapist assigns a 30-day exercise plan. The patient does each day's exercises at home in front of a webcam or phone camera, and the therapist reviews what was done.</p>
-      <div class="hero-actions">
-        <a class="btn big" href="app.html#demo">Try the app</a>
-        <a class="btn line big" href="demo.html">Watch the exercise demos</a>
-      </div>
-      <p class="hero-note">The app opens without an account and saves nothing. ReConnect runs in a web browser on a computer, phone or tablet, for stroke recovery and other conditions treated in physical therapy.</p>
-    </div>
-    <figure class="hero-sheet">
-      <div class="sheet today" aria-hidden="true">
-        <div class="today-top"><b>Today</b><span class="num">2 of 4 done</span></div>
-        <div class="today-bar"><i></i></div>
-        <ol>
-          <li class="done"><span class="tick"></span><span class="what"><b>Lantern Lift</b><span>Shoulder flexion · arm raise</span></span><span class="felt">Just right</span></li>
-          <li class="done"><span class="tick"></span><span class="what"><b>Wrist Bend</b><span>Wrist flexion and extension</span></span><span class="felt">Easy</span></li>
-          <li class="next"><span class="tick"></span><span class="what"><b>Grip &amp; Release</b><span>Whole-hand grasp</span></span><span class="amt num">10 reps</span></li>
-          <li><span class="tick"></span><span class="what"><b>Quick Looks</b><span>Saccades · eye movements</span></span><span class="amt num">Level 1</span></li>
-        </ol>
-        <div class="today-next"><span>Next: <b>Grip &amp; Release</b></span><span class="go">Start</span></div>
-      </div>
-      <figcaption class="fig-cap">Illustration of a patient's Today screen.</figcaption>
-    </figure>
+  <div class="strip">
+    <span>Research prototype</span>
+    <a href="#how" class="down"><i aria-hidden="true">↓</i>Scroll down</a>
+    <span class="g">Built at UT Austin</span>
   </div>
-</section>
 
-<div class="notice"><div class="wrap"><p><b>ReConnect is a research prototype.</b> It is not a medical device and has not been clinically tested. Use it as part of a plan from your care team.</p></div></div>
-<!-- PLACEHOLDER (ask Bhuvan before filling in): any statement about clinical validation, HIPAA or FDA status goes here, only once it is true and approved. -->
+  <section class="statement" id="how" aria-label="What ReConnect does">
+    <p class="fill" id="fill">The therapist assigns a 30-day exercise plan. The patient does each day's exercises at home, in front of a webcam or phone camera. The therapist reviews what was done.</p>
+    <p class="after">Joint angles are measured on the device. <span>Video is never saved or uploaded.</span></p>
+  </section>
 
-<section class="band" id="how" aria-labelledby="howTitle">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 id="howTitle">How a plan works</h2>
-    </div>
-    <div class="lanes">
-      <p class="lane-name t" aria-hidden="true">Therapist</p>
-      <p class="lane-name p" aria-hidden="true">Patient</p>
-      <span class="lane-track t" aria-hidden="true"></span>
-      <span class="lane-track p" aria-hidden="true"></span>
-      <ol class="lane-steps">
-        <li class="t">
-          <h3>The therapist builds the plan</h3>
-          <p>A start date, then exercises for each day, each with a level and a number of reps or minutes. Standing and balance exercises stay off until the therapist enables them for that patient.</p>
-        </li>
-        <li class="p">
-          <h3>The patient sees today's list</h3>
-          <p>After sign-in the patient sees only today's exercises. Each opens with an animation of the movement, short written steps and a safety note, and ReConnect can read the instructions aloud.</p>
-        </li>
-        <li class="p">
-          <h3>The patient exercises on camera</h3>
-          <p>The camera measures joint angles on the device during each exercise. Afterwards the patient rates it as Easy, Just right, Hard or It hurt.</p>
-        </li>
-        <li class="t">
-          <h3>The therapist reviews</h3>
-          <p>The provider portal shows completed days, marks each session as assigned or extra, and flags any report of pain. Results export as a CSV file or a printable report.</p>
-        </li>
-      </ol>
-    </div>
-  </div>
-</section>
-
-<section class="band alt" id="patients" aria-labelledby="patTitle">
-  <div class="wrap split">
-    <div class="split-words">
-      <h2 id="patTitle">For patients</h2>
-      <p class="sub">Designed for older adults and for people with weakness on one side of the body.</p>
-      <ul class="facts">
-        <li>Today's list opens first. The day is complete when every exercise has a tick.</li>
-        <li>Buttons are large, and each instruction asks for one action.</li>
-        <li>Tapping <b>It hurt</b> stops that exercise for the day and alerts the therapist.</li>
-        <li><b>My progress</b> shows the current streak and the full 30-day plan as a calendar.</li>
-        <li>Patients sign in from any computer or phone with a username and password.</li>
-      </ul>
-    </div>
-    <figure class="split-art">
-      <div class="sheet felt-card" aria-hidden="true">
-        <p class="felt-q">How did Lantern Lift feel?</p>
-        <div class="felt-row">
-          <span>Easy</span>
-          <span class="on">Just right</span>
-          <span>Hard</span>
-          <span class="hurt">It hurt</span>
-        </div>
+  <section class="panel-wrap" aria-labelledby="panelT">
+    <div class="panel">
+      <div class="p-left">
+        <h2 id="panelT">Made for<br>therapists<br>and their<br>patients</h2>
+        <p>Large buttons, one action per instruction, and today's list first. Standing and balance exercises stay off until the therapist enables them for that patient.</p>
       </div>
-      <figcaption class="fig-cap">Illustration of the rating shown after each exercise.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="band" id="exercises" aria-labelledby="exTitle">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 id="exTitle">137 exercises for movement, vision and cognition</h2>
-      <p class="lede">Each exercise is based on a home or clinic rehab program. Most movement exercises are 3D games scored by the camera. Hand exercises without camera scoring use a Done button, and cognitive exercises use a mouse or touchscreen.</p>
+      <div class="p-cards">
+        <article class="card grey" id="exercises">
+          <div class="mini" id="mini"></div>
+          <p class="big">107</p>
+          <p class="cap">Movement exercises, most of them 3D games scored by the camera</p>
+        </article>
+        <article class="card black">
+          <ul class="rates"><li>Easy</li><li class="on">Just right</li><li>Hard</li><li class="hurt">It hurt</li></ul>
+          <p class="big">4</p>
+          <p class="cap">Ratings after each exercise. It hurt stops that exercise for the day and alerts the therapist.</p>
+        </article>
+        <article class="card grey">
+          <p class="big">30</p>
+          <p class="cap">Vision and cognition exercises, played with a mouse or touchscreen</p>
+        </article>
+      </div>
     </div>
+  </section>
+
+  <section class="groups" aria-labelledby="grpT">
+    <h2 id="grpT">137 exercises, by group</h2>
     <div class="lib">
-      <div>
-        <h3>Movement <span class="num">107</span></h3>
-        <dl>
-          <div class="row"><dt>Arm and shoulder</dt><dd class="n num">24</dd><dd class="eg">Lantern Lift, Side Raise, Cup to Mouth, Swing the Gate</dd></div>
-          <div class="row"><dt>Wrist and forearm</dt><dd class="n num">16</dd><dd class="eg">Pour the Tea, Wrist Bend, Turn the Key, Steering Wheel</dd></div>
-          <div class="row"><dt>Hand and fingers</dt><dd class="n num">24</dd><dd class="eg">Finger Tap, Pinch &amp; Place, Grip &amp; Release, Tripod Pinch</dd></div>
-          <div class="row"><dt>Trunk, legs and balance</dt><dd class="n num">41</dd><dd class="eg">Sit to Stand, Seated March, Bridges, Heel Raises</dd></div>
-          <div class="row"><dt>Guided therapy sessions</dt><dd class="n num">2</dd><dd class="eg">Mirror Therapy, Mental Practice</dd></div>
-        </dl>
-      </div>
-      <div>
-        <h3>Vision and cognition <span class="num">30</span></h3>
-        <dl>
-          <div class="row"><dt>Visual scanning</dt><dd class="n num">5</dd><dd class="eg">Cancel It, Look Left Search, Quick Looks, Follow the Dot</dd></div>
-          <div class="row"><dt>Attention</dt><dd class="n num">5</dd><dd class="eg">Quick Catch, Go / No-Go, Trail Connect</dd></div>
-          <div class="row"><dt>Memory</dt><dd class="n num">7</dd><dd class="eg">Card Pairs, Number Span, Shopping List</dd></div>
-          <div class="row"><dt>Reasoning</dt><dd class="n num">8</dd><dd class="eg">Errand Planner, Make Change, Tell the Time</dd></div>
-          <div class="row"><dt>Language</dt><dd class="n num">5</dd><dd class="eg">Name It, Finish the Sentence, Spell It</dd></div>
-        </dl>
-      </div>
+      <dl>
+        <dt>Arm and shoulder <span>24</span></dt><dd>Lantern Lift, Side Raise, Cup to Mouth, Swing the Gate</dd>
+        <dt>Wrist and forearm <span>16</span></dt><dd>Pour the Tea, Wrist Bend, Turn the Key, Steering Wheel</dd>
+        <dt>Hand and fingers <span>24</span></dt><dd>Finger Tap, Pinch &amp; Place, Grip &amp; Release, Tripod Pinch</dd>
+        <dt>Trunk, legs and balance <span>41</span></dt><dd>Sit to Stand, Seated March, Bridges, Heel Raises</dd>
+        <dt>Guided therapy sessions <span>2</span></dt><dd>Mirror Therapy, Mental Practice</dd>
+      </dl>
+      <dl>
+        <dt>Visual scanning <span>5</span></dt><dd>Cancel It, Look Left Search, Quick Looks, Follow the Dot</dd>
+        <dt>Attention <span>5</span></dt><dd>Quick Catch, Go / No-Go, Trail Connect</dd>
+        <dt>Memory <span>7</span></dt><dd>Card Pairs, Number Span, Shopping List</dd>
+        <dt>Reasoning <span>8</span></dt><dd>Errand Planner, Make Change, Tell the Time</dd>
+        <dt>Language <span>5</span></dt><dd>Name It, Finish the Sentence, Spell It</dd>
+      </dl>
     </div>
-    <div class="lib-foot">
-      <p>Sources for every exercise are listed in <a href="https://github.com/BhuvanKanna/ReConnect/blob/main/docs/exercise-catalog.md">the exercise catalog</a>.</p>
-      <a class="btn line" href="demo.html">Watch the exercise demos</a>
-    </div>
-  </div>
-</section>
+    <p class="fine">Each exercise is based on a home or clinic rehab program. Sources are listed in <a href="https://github.com/BhuvanKanna/ReConnect/blob/main/docs/exercise-catalog.md">the exercise catalog</a>.</p>
+  </section>
 
-<section class="band alt" id="privacy" aria-labelledby="privTitle">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 id="privTitle">Requirements and privacy</h2>
-    </div>
+  <section class="start" id="start" aria-labelledby="startT">
+    <h2 id="startT">Sign in</h2>
     <div class="cols">
-      <div>
-        <h3>What you need</h3>
-        <p>A computer with a webcam and a recent version of Chrome, Edge, Safari or Firefox. A phone or tablet also works on its own in Safari or Chrome, propped up so the camera can see you. There is nothing to install.</p>
-        <p>The camera needs a clear view of the arm or leg being exercised, in good light.</p>
-      </div>
-      <div>
-        <h3>What ReConnect keeps</h3>
-        <p>Video is processed on the device and is never saved or uploaded. ReConnect keeps only the results: reps, time, the angles reached and the patient's rating.</p>
-        <p>Accounts, plans and results are stored on ReConnect's server, so they are available on any device. Signing out clears them from that browser.</p>
-      </div>
+      <div><h3>Patients</h3><p>Sign in with the username and password from your account. A new account needs your clinic's facility code, which your therapist can give you.</p><a class="btn light" href="app.html#patient">Patient sign in <span aria-hidden="true">↗</span></a></div>
+      <div><h3>Therapists</h3><p>Sign in with your email to build plans and review progress. A new provider account needs your facility's join code.</p><a class="btn ghost" href="app.html#provider">Provider sign in <span aria-hidden="true">↗</span></a></div>
+      <div><h3>What you need</h3><p>A computer with a webcam and a recent version of Chrome, Edge, Safari or Firefox, or a phone or tablet propped up so the camera can see you.</p></div>
     </div>
-  </div>
-</section>
-
-<section class="band start-band" id="start" aria-labelledby="startTitle">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 id="startTitle">Sign in</h2>
-    </div>
-    <div class="start">
-      <div>
-        <h3>Patients</h3>
-        <p>Sign in with the username and password from your account. A new account needs your clinic's facility code, which your therapist can give you.</p>
-        <a class="btn" href="app.html#patient">Patient sign in</a>
-      </div>
-      <div>
-        <h3>Therapists</h3>
-        <p>Sign in with your email to build plans and review progress. A new provider account needs your facility's join code.</p>
-        <a class="btn" href="app.html#provider">Provider sign in</a>
-      </div>
-    </div>
-    <div class="start-more">
-      <div>
-        <h3>No account yet?</h3>
-        <p>Every exercise is open in the app without an account. Nothing is saved.</p>
-        <a class="btn line" href="app.html#demo">Try the app</a>
-      </div>
-      <div>
-        <h3>Setting up a clinic?</h3>
-        <p>Each clinic gets its own facility code. The <a href="clinics.html">For clinics</a> page explains what therapists get and how to request a code.</p>
-      </div>
-    </div>
-    <!-- Partner clinics and their logos go here only with each clinic's written OK. Left off on purpose. -->
-  </div>
-</section>
-
+    <p class="proto">ReConnect is a research prototype. It is not a medical device and has not been clinically tested. Use it as part of a plan from your care team.</p>
+  </section>
 </main>
 
-<footer class="site-foot">
-  <div class="wrap">
-    <div>
-      <img src="brand/reconnect-logo.svg" alt="ReConnect" width="150" height="26">
-      <p>Built by Bhuvan Kanna at UT Austin.<br>A research prototype, not a medical device.</p>
-    </div>
-    <nav aria-label="Footer">
-      <a href="demo.html">Exercise demos</a>
-      <a href="clinics.html">For clinics</a>
-      <a href="app.html#patient">Patient sign in</a>
-      <a href="app.html#provider">Provider sign in</a>
-      <a href="https://github.com/BhuvanKanna/ReConnect">Source code</a>
-    </nav>
-  </div>
+<footer class="foot">
+  <span>Built by Bhuvan Kanna at UT Austin.</span>
+  <nav aria-label="Footer">
+    <a href="demo.html">Exercise demos</a>
+    <a href="clinics.html">For clinics</a>
+    <a href="app.html#patient">Patient sign in</a>
+    <a href="app.html#provider">Provider sign in</a>
+    <a href="https://github.com/BhuvanKanna/ReConnect">Source code</a>
+  </nav>
 </footer>
 </body>
 </html>
