@@ -149,7 +149,7 @@ children: the goal and what happens in the game, today's amount, a picture of ho
 end and back, the joint doing the work is ringed, an arrow shows the way, and a line names the body part and the
 motion, such as "Right forearm: Start with your thumb on top. Turn your forearm until your palm faces up";
 touch games show a finger tapping on a tablet, eye exercises show the eyes moving while the head stays still;
-one-sided exercises are drawn on the patient's affected side; Pause, Again and Slower), four or five
+one-sided exercises are drawn on the patient's affected side; every demo shows where the screen and its camera go, such as in front of you, at your side or low at your side; Pause, Again and Slower), four or five
 numbered steps with one action each, what counts as one repetition, a tip and a safety line for the position
 (seated, standing at a counter, lying down, head movements). The words are in `js/guides.js`, the poses in
 `js/moveart.js` and the animations in `js/movedemo.js`.
