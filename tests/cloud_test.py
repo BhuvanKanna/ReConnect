@@ -66,7 +66,7 @@ with sync_playwright() as p:
 
     # ---- laptop 1: a provider signs up
     _, pa = device("provider laptop 1")
-    check("any computer" in pa.inner_text("#login"), "cloud mode says accounts work on any computer")
+    check("any phone or computer" in pa.inner_text("#login"), "cloud mode says accounts work on any phone or computer")
     pa.click("#loginAsProvider"); pa.click("[data-step='providerNew']")
     pa.fill("#lnName", "Dr. Cloud"); pa.fill("#lnEmail", EMAIL); pa.fill("#lnPass", PW)
     pa.click("#loginProviderNew button[type=submit]")
