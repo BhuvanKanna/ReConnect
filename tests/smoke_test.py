@@ -97,6 +97,15 @@ with sync_playwright() as p:
     con.click("#start a[href='app.html#provider']")
     con.wait_for_selector("#loginProvider")
     check(con.url.endswith("/app.html"), "the home page's provider link opens provider sign-in")
+    # ---- the Demo page's links (app.html#demo/<id>) open that exercise's setup sheet, camera exercises with the camera
+    dl = b.new_context(viewport={"width": 1366, "height": 900}); dl.add_init_script(init); dlp = dl.new_page()
+    dlp.on("pageerror", lambda e: errors.append("deep link: " + str(e)))
+    dlp.goto(base + "app.html#demo/lift"); dlp.wait_for_selector("#goStart")
+    check(dlp.inner_text("#pTitle") == "Lantern Lift" and dlp.inner_text("#goStart") == "Start with camera", "app.html#demo/lift opens Lantern Lift ready to start with the camera")
+    dlp.close(); dlp = dl.new_page()  # a new page: going to the same address with a new #hash would not reload
+    dlp.goto(base + "app.html#demo/pairs"); dlp.wait_for_selector("#goStart")
+    check(dlp.inner_text("#pTitle") == "Card Pairs" and dlp.inner_text("#goStart") == "Start", "app.html#demo/pairs opens Card Pairs, played on screen")
+    dl.close()
     con.goto(base + "app.html")
     # ---- sign-in screen: a new browser starts empty and signed out
     check(con.is_visible("#vLogin") and not con.is_visible("#navPatient") and not con.is_visible("#conn"), "a new browser opens on the sign-in screen")
