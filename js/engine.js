@@ -165,8 +165,11 @@ function renderSetup(opts = {}) {
   const dev = RC.device || {}, here = dev.here || "this computer";
   const phoneTip = moves && dev.touch ? `<p class="brief-phone-tip">${phonePlace(d, camTxt)}</p>` : "";
   const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3>${phoneTip}<p class="brief-ready">${camTxt}</p><p class="note">The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on ${here}.</p></section>` : "";
-  const art = RC.moveArt ? RC.moveArt.svg(d.id) : "";
-  const moveCard = art ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Move like this</h3>${art}</section>` : "";
+  // "Watch how": the looping animated demo of the motion (js/movedemo.js); the still pictures only where there is none.
+  const demo = RC.moveDemo && RC.moveDemo.has(d.id), demoSay = demo ? RC.moveDemo.label(d.id, sideTxt) : null;
+  const art = !demo && RC.moveArt ? RC.moveArt.svg(d.id) : "";
+  const moveCard = demo ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Watch how</h3><div id="moveDemo" class="dm-wrap"></div></section>`
+    : art ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Move like this</h3>${art}</section>` : "";
   const level = d.params && d.params.level ? (d.levelDeg ? `${targetDeg()}${d.camUnit || "°"} ${d.camLabel}` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
   stageWrap.classList.add("briefing");
   $("overlay").hidden = false; $("banner").hidden = true;
@@ -191,9 +194,11 @@ function renderSetup(opts = {}) {
     <div class="actions brief-go"><button class="btn amber" id="goStart">${moves ? "Start with camera" : "Start"}</button>${d.camPoint && !dev.touch ? '<button class="btn alt" id="goPoint">Start with camera</button>' : ""}</div>`;
   // Read the sheet aloud on request, and by itself when Voice is on.
   const speech = () => [d.name + ".", gd.goal, moves && dev.touch ? phonePlace(d, camTxt) : "", amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
+    demoSay ? `${demoSay.part}. ${demoSay.say}` : "",
     gd.ready ? `Get ready. ${gd.ready}` : "", gd.steps.length ? "What to do." : "", ...gd.steps.map((h, i) => `Step ${i + 1}. ${h}`),
     gd.rep ? `That is one ${gd.unit ? plural(gd.unit, 1) : "repetition"}: ${gd.rep}` : "", gd.tip ? `Tip. ${gd.tip}` : "", safe ? `Safety. ${safe}` : ""]
     .filter(Boolean).map((x) => RC.voice.plain(x).replace(/([^.!?])$/, "$1.")).join(" ");
+  if (demo) RC.moveDemo.mount($("moveDemo"), d.id, { side: sideTxt, camera: !!d.camera });
   RC.voice.readButton($("readIt"), speech);
   if (settings.voice && RC.voice.ok && !opts.quiet) $("readIt").click();
   // Motion exercises turn the camera on; tap and brain games are played on the screen.

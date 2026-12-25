@@ -1,0 +1,75 @@
+// Unit tests for js/movedemo.js, the animated "Watch how" demos (run: node --test tests/)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+global.window = global.window || {};
+window.RC = window.RC || {};
+window.RC.esc = window.RC.esc || ((s) => String(s));
+require("../js/guides.js");
+require("../js/moveart.js");
+require("../js/movedemo.js");
+const RC = window.RC, D = RC.moveDemo;
+const IDS = Object.keys(RC.GUIDES); // one guide per exercise (the smoke test checks that)
+
+test("every exercise has a demo and a caption naming the body part and the motion", () => {
+  assert.equal(IDS.length, 137);
+  for (const id of IDS) {
+    assert.ok(D.has(id), `${id} has a demo`);
+    const lb = D.label(id, "right");
+    assert.ok(lb && lb.part && lb.say && lb.say.length > 20, `${id} has a caption`);
+    assert.ok(/[.!?]$/.test(lb.say), `${id}: the caption is a whole sentence`);
+  }
+});
+
+test("every still picture's exercise has its words in the demo table", () => {
+  for (const id of Object.keys(RC.moveArt.ART)) assert.ok(D.DEMO[id], `${id} in DEMO`);
+});
+
+test("frames draw cleanly all the way round, on both sides", () => {
+  for (const id of IDS) {
+    const T = D.totalOf(id);
+    assert.ok(T > 2 && T < 20, `${id}: one loop is ${T}s`);
+    for (const side of ["right", "left"]) for (let n = 0; n < 48; n++) {
+      const f = D.frame(id, (T * n) / 48, { side });
+      assert.ok(f.svg.length > 200, `${id} draws something`);
+      assert.ok(!/NaN|undefined|Infinity/.test(f.svg), `${id} ${side} at ${n}/48`);
+      assert.ok(typeof f.cap === "string" && f.cap.length, `${id} has a step caption`);
+    }
+  }
+});
+
+test("one-sided exercises are mirrored for the left side, the rest never are", () => {
+  const flipped = (id, side) => D.frame(id, 1.2, { side }).svg.startsWith('<g transform="translate(240 0) scale(-1 1)">');
+  for (const id of ["lift", "sideraise", "key", "wristbend", "kneeext", "grip", "clamshell"]) {
+    assert.ok(D.sided(id), `${id} is one-sided`);
+    assert.ok(flipped(id, "left") && !flipped(id, "right"), `${id} mirrors for left only`);
+    assert.match(D.label(id, "left").part, /^Left /);
+    assert.match(D.label(id, "right").part, /^Right /);
+  }
+  for (const id of ["lean", "twist", "neckturn", "bridge", "heelraise", "pairs", "saccades", "wheel"]) {
+    assert.ok(!flipped(id, "left"), `${id} is not mirrored`);
+    assert.doesNotMatch(D.label(id, "left").part, /^(Left|Right) /);
+  }
+});
+
+test("a movement demo goes start, move and back again, and holds where the exercise holds", () => {
+  const stages = (id) => { const T = D.totalOf(id), s = new Set(); for (let n = 0; n < 200; n++) s.add(D.frame(id, (T * n) / 200).stage); return s; };
+  const lift = stages("lift"); // "Hold still until the green bar is full"
+  for (const k of [0, 1, 2, 3]) assert.ok(lift.has(k), `lift has stage ${k}`);
+  const curls = stages("curls"); // no hold in its steps
+  assert.ok(curls.has(1) && curls.has(3) && !curls.has(2));
+});
+
+test("Hip Three-Way shows forward, out to the side and back as three clips", () => {
+  const T = D.totalOf("hip3way"), seen = new Set();
+  for (let n = 0; n < 120; n++) { const f = D.frame("hip3way", (T * n) / 120); seen.add(f.clip); assert.equal(f.clips, 3); }
+  assert.deepEqual([...seen].sort(), [0, 1, 2]);
+});
+
+test("the camera version draws no phone in the hand; the forearm turns show a thumbs-up fist", () => {
+  const phone = "#1d2733"; // the phone's body colour in js/moveart.js
+  assert.ok(!D.frame("lift", 2, { camera: true }).svg.includes(phone));
+  assert.ok(D.frame("lift", 2, { camera: false }).svg.includes(phone));
+  const fist = D.frame("key", 2, { camera: true }).svg;
+  assert.ok(fist.includes('width="13" height="27"'), "the thumb of the fist");
+});

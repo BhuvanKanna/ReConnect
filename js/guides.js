@@ -9,7 +9,7 @@
 //   tip    one short cue for doing it well
 //   unit   the word for one, for "Today: 10 lifts" ("glass|glasses" when the plural is irregular)
 //   safe   optional: replaces the standard safety line chosen from the exercise's position
-// The "Move like this" pictures are in js/moveart.js.
+// The "Watch how" animations are in js/movedemo.js (poses from js/moveart.js).
 (() => {
 "use strict";
 const RC = window.RC;
