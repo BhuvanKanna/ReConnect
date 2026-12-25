@@ -196,6 +196,13 @@ section.band.alt { background: var(--paper-2); }
 .lane-name { font-size: 16px; font-weight: 700; color: var(--ink-3); padding-top: 24px; grid-column: 1; }
 .lane-name.t { grid-row: 1; }
 .lane-name.p { grid-row: 2; }
+.lanes { counter-reset: step; }
+.lane-track { grid-column: 2 / -1; align-self: start; height: 0; border-top: 1px dashed var(--rule); margin-top: 1px; }
+.lane-track.t { grid-row: 1; }
+.lane-track.p { grid-row: 2; border-top-color: color-mix(in srgb, var(--pen) 35%, var(--rule)); }
+.lane-steps li { counter-increment: step; }
+.lane-steps h3::before { content: "Step " counter(step); display: block; margin-bottom: 6px; font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .02em; color: var(--ink-3); }
+.lane-steps li.p h3::before { color: var(--pen-ink); }
 .lane-steps li { padding: 24px 0 40px; display: flex; flex-direction: column; gap: 10px; position: relative; border-top: 2px solid var(--ink); }
 .lane-steps li.t { grid-row: 1; }
 .lane-steps li.p { grid-row: 2; border-top-color: var(--pen); }
@@ -208,7 +215,7 @@ section.band.alt { background: var(--paper-2); }
 .lane-steps p { color: var(--ink-2); font-size: 17px; }
 @media (max-width: 960px) {
   .lanes { display: block; }
-  .lane-name { display: none; }
+  .lane-name, .lane-track { display: none; }
   .lane-steps { display: block; padding: 0; margin: 0; }
   .lane-steps li { padding: 22px 0 28px; }
   .lane-steps li.p { margin-left: clamp(20px, 8vw, 56px); }

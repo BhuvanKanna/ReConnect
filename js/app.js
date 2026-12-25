@@ -108,8 +108,10 @@ const entry = location.hash.slice(1), [step, exId] = entry.split("/");
 if (/^(patient|provider|demo)$/.test(step)) history.replaceState(null, "", location.pathname + location.search);
 if (step === "demo" && !db.role()) {
   RC.demoMode.start();
-  const def = exId && RC.exercise(exId);
-  if (def) RC.openActivity(def, {});
+  // The camera scripts (js/cammoves.js, js/camlegs.js) load after this file and mark which exercises use the camera,
+  // so the exercise opens once every script has run.
+  const open = () => { const def = exId && RC.exercise(exId); if (def) RC.openActivity(def, {}); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", open, { once: true }); else open();
 } else { if ((step === "patient" || step === "provider") && !db.role()) RC.login.ui.step = step; goHome(); }
 
 // Roll the Today bar over to a new day without a reload (app left open past midnight).
