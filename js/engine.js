@@ -344,12 +344,22 @@ function finish() {
   fx("big");
   $("overlay").hidden = false; $("banner").hidden = true;
   const fmtR = (r) => r ? `${r[0] > 0 ? "+" : ""}${r[0]}° to ${r[1] > 0 ? "+" : ""}${r[1]}°` : "–";
+  // What was counted, in words: the game's own name for it when the game shows the same count ("Pairs"),
+  // else the guide's unit when the count is the one set on the setup sheet ("10 lifts"), else repetitions.
+  const gd = guideOf(def), measuredHere = RC.plan.measured(entry), repsTxt = `${entry.reps} / ${entry.goal}`;
+  const same = own.find(([, v]) => String(v) === repsTxt);
+  const useUnit = !same && gd.unit && entry.targetReps != null && entry.goal === entry.targetReps;
+  const unitN = (n) => (useUnit ? plural(gd.unit, n) : n === 1 ? "repetition" : "repetitions");
+  const countLabel = same ? same[0] : unitN(2).replace(/^./, (c) => c.toUpperCase());
+  const sameWord = same && (entry.goal === 1 && /^[a-z]+s$/i.test(same[0]) ? same[0].slice(0, -1) : same[0]).toLowerCase(); // "1 shape"
+  const countWords = (n) => (same ? `${n} of ${entry.goal} ${sameWord}` : `${n} ${unitN(n)}`);
   const stats = [
-    ["Repetitions", `${entry.reps} / ${entry.goal}`],
+    [countLabel, repsTxt],
     ["Time", fmtTime(entry.seconds)],
-    ...own,
+    // A game's own count or clock repeats the two above, so those are left out.
+    ...own.filter(([k, v]) => !/^time$/i.test(k) && String(v) !== repsTxt),
     // Angles only mean something when a camera (or the old phone link) measured the body; a mouse or touch session has none.
-    ...(RC.plan.measured(entry) ? [
+    ...(measuredHere ? [
       [def.camera ? `${def.camName} range` : "Pitch range", fmtR(a.pitch)],
       ...(def.camera ? [] : [["Roll range", fmtR(a.roll)]]),
       ["Speed peaks per rep (smoothness)", a.peaksPerRep == null ? "–" : String(a.peaksPerRep)],
@@ -357,14 +367,14 @@ function finish() {
   ];
   $("sheet").innerHTML = `
     <span class="eyebrow">Session complete · ${{ mouse: "mouse mode", camera: "camera", screen: "on screen" }[entry.input] || "phone"}</span>
-    <h2>${def.name}: ${entry.reps} repetitions in ${fmtTime(entry.seconds)}</h2>
+    <h2>${def.name}: ${countWords(entry.reps)} in ${fmtTime(entry.seconds)}</h2>
     <div class="feel" role="group" aria-labelledby="feelQ">
       <h3 id="feelQ">How did that feel?</h3>
       <div class="feel-btns">${Object.keys(FEEL_LABEL).map((k) => `<button type="button" data-feel="${k}" aria-pressed="false">${feelFace(k)}<span>${FEEL_LABEL[k]}</span></button>`).join("")}</div>
       <p class="feel-msg" id="feelMsg" aria-live="polite" hidden></p>
     </div>
     <div class="stats">${stats.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("")}</div>
-    <p class="note">${entry.demo ? "Demo: this isn't saved." : entry.assigned ? "This counts toward today's plan." : "Saved as extra practice."} Smoothness counts speed peaks per repetition, as mRehab does with its jerk score; fewer peaks means a smoother movement.</p>
+    <p class="note">${entry.demo ? "Demo: this isn't saved." : entry.assigned ? "This counts toward today's plan." : "Saved as extra practice."}${measuredHere ? " Smoothness counts speed peaks per repetition, as mRehab does with its jerk score; fewer peaks means a smoother movement." : ""}</p>
     <div class="actions"><button class="btn" id="home">${entry.demo ? "Back to exercises" : "Back to today"}</button><button class="btn alt" id="again">Play again</button></div>`;
   $("sheet").querySelector(".feel-btns").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-feel]"); if (!b) return;
@@ -375,7 +385,7 @@ function finish() {
     if (settings.voice) RC.voice.say(FEEL_REPLY[k]);
     if (RC.patient) RC.patient.render();
   });
-  if (settings.voice) RC.voice.say(`Well done. ${entry.reps} ${entry.reps === 1 ? "repetition" : "repetitions"} in ${spoken(entry.seconds)}. How did that feel?`);
+  if (settings.voice) RC.voice.say(`Well done. ${countWords(entry.reps)} in ${spoken(entry.seconds)}. How did that feel?`);
   $("again").onclick = () => renderSetupAgain();
   $("home").onclick = () => goHome();
   pushStatus(true);

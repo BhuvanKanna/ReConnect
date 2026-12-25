@@ -86,6 +86,8 @@ main > section { display: flex; flex-direction: column; gap: 20px; }
 .scenes button[aria-pressed="true"] { background: var(--surface); border-color: var(--accent); box-shadow: 0 1px 2px rgba(14, 42, 43, .12); }
 .scenes button:active { transform: scale(0.97); }
 @media (max-width: 560px) { .scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Games played by mouse or touch have no body angle to show. */
+#vPlay.screen-game .gauge.angle { display: none; }
 .seg { display: inline-flex; background: var(--sunk); border-radius: 12px; padding: 4px; gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 9px 14px; min-height: 44px; border-radius: 9px; font-weight: 700; color: var(--muted); transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out); }
 .seg button:active:not(:disabled), .libtabs button:active, .pick:active, .pt:active, .calday:active { transform: scale(0.97); }
@@ -615,7 +617,6 @@ html.touch .stagewrap.briefing { touch-action: auto; }
   html.touch .gauges { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; margin: 0 -8px; padding: 2px 8px 4px; scroll-padding: 8px; }
   html.touch .gauges::-webkit-scrollbar { display: none; }
   html.touch .gauge { flex: none; font-size: 15px; padding: 9px 10px; min-height: 40px; white-space: nowrap; border-radius: 11px; }
-  html.touch #vPlay.screen-game .gauge.angle { display: none; }
   /* the stage takes the rest of the screen */
   html.touch body.playing .stagewrap:not(.briefing) { height: calc(100vh - var(--pt) - var(--pb) - var(--ph, 110px) - 8px); height: calc(100dvh - var(--pt) - var(--pb) - var(--ph, 110px) - 8px); min-height: 220px; border-radius: 16px; }
   html.touch .banner { top: 8px; left: 0; right: 0; transform: none; margin: 0 auto; width: fit-content; max-width: calc(100% - 16px); padding: 8px 14px; border-radius: 12px; } /* centred without halving the room it wraps in */
