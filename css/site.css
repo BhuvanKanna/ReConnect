@@ -308,3 +308,4 @@ section.band.alt { background: var(--paper-2); }
 .lib-foot { max-width: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
 .lede.on-ink { color: color-mix(in srgb, var(--paper) 80%, var(--ink)); }
 @media (prefers-color-scheme: dark) { .lede.on-ink { color: var(--ink-2); } }
+.chapter .try { align-self: flex-start; margin-top: 4px; min-height: 44px; font-size: 17px; }
