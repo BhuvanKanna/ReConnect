@@ -58,7 +58,8 @@ const DEMO = {
   tennis: { p: "shoulder", say: "Swing your arm across in front of you one way, then the other way.", j: "base", k: "hand" },
   airplane: { p: "shoulder", say: "Lift your arm out to the side like a plane wing, and hold it there.", j: "sr", k: "hand" },
   // wrist and forearm
-  pour: { t: ["Thumb up", "Tip it like a teapot"], p: "forearm", say: "Turn your forearm so your hand tips over, like pouring from a teapot.", j: "c" },
+  pour: { t: ["Thumb up", "Tip it like a teapot"], p: "forearm", say: "Turn your forearm so your hand tips over, like pouring from a teapot. The next cup is the other way.", j: "c",
+    frames: [{ rot: 0 }, { rot: 70 }, { rot: 0 }, { rot: -70 }], arrow: () => turn(P(120, 92), 64, -160, -20, true) },
   lock: { t: ["Thumb up", "Turn one way, then back"], p: "forearm", say: "Turn your forearm one way, then the other way, like turning a dial.", j: "c" },
   maze: { p: "wrist", say: "Rest your forearm. Tip your hand up and down at the wrist.", j: "w", k: "tip" },
   wristbend: { p: "wrist", say: "Rest your forearm with your hand past the edge. Bend your wrist up, then down.", j: "w", k: "tip" },
@@ -84,7 +85,7 @@ const DEMO = {
   floor: { p: "Body", say: "Lean forward and down toward the floor. Then sit back up.", j: "hip", k: "head" },
   sidereach: { p: "Body", say: "Reach your arm out to the side and lean with it. Then come back.", j: "hip", k: "hand" },
   rock: { p: "Body", say: "Lean forward, then lean back, slowly.", j: "hip", k: "head" },
-  trunkcircle: { p: "Body", say: "Move your upper body round in a slow circle.", j: "hip", k: "head", path: { tr: [14, 1, 0], hd: [6, 1, Math.PI / 2] } },
+  trunkcircle: { p: "Body", say: "Move your upper body round in a slow circle.", j: "hip", k: "head", path: { tr: [15, 1, 0], tl: [0.11, 1, Math.PI / 2] } },
   kneeext: { p: "knee", say: "Straighten your knee to lift your foot up. Then lower it.", j: "knee", k: "foot" },
   kneeout: { p: "hip", say: "Move your knee out to the side. Then bring it back in.", j: "hipR", k: "knee" },
   foottilt: { p: "ankle", say: "Keep your heel down. Lift your toes up, then put them down.", j: "ank", k: "toe" },
@@ -129,8 +130,8 @@ const HIP3 = [
 ];
 
 // ---------------------------------------------------------------- poses in between
-const DEF = { side: { tr: 0, hd: 0, pa: 0, pro: 0, fsh: 15, fel: 75, ft: 90 }, front: { tr: 0, hd: 0, ko: 0, shift: 0, lo: 0, lift: 0, rot: 0, ra: 8, la: 8 },
-  top: { tw: 0, hd: 0 }, hand: { rot: 0 }, wrist: { w: 0 }, wtop: { w: 0 }, palm: { w: 0 }, foot: { f: 90 }, footf: { roll: 0 }, knees: { roll: 0 }, fingers: { i: 0, m: 0, r: 0, l: 0, ball: 0 } };
+const DEF = { side: { tr: 0, hd: 0, pa: 0, pro: 0, fsh: 15, fel: 75, ft: 90 }, front: { tr: 0, hd: 0, ko: 0, shift: 0, lo: 0, lift: 0, rot: 0, ra: 8, la: 8, tl: 1, ru: 1, rf: 1 },
+  top: { tw: 0, hd: 0 }, hand: { rot: 0 }, wrist: { w: 0 }, wtop: { w: 0 }, palm: { w: 0 }, foot: { f: 90 }, footf: { roll: 0 }, knees: { roll: 0 }, fingers: { i: 0, m: 0, r: 0, l: 0, ball: 0 }, hside: { i: 0, m: 0, r: 0, l: 0, ball: 0 } };
 function norm(v, p) {
   const o = Object.assign({ _dx: 0, _dy: 0 }, DEF[v] || {}, p);
   if (v === "side") { if (o.fth == null) o.fth = o.th; if (o.fkn == null) o.fkn = o.kn; if (o.fft == null) o.fft = o.ft; }
@@ -221,21 +222,103 @@ function fist(p) {
 }
 V.fist = fist;
 
-// The hand exercises, in the fingers view. kf: keyframes (the first is the start), props over the hand.
+// A 2-link reach: the middle joint E between base and target T (lengths l1, l2), bent to the side `bend` (+1 or -1).
+// A target out of reach is pulled in along the line, so the limb is straight toward it.
+function ik2(base, l1, l2, T, bend = 1) {
+  const dx = T.x - base.x, dy = T.y - base.y, d0 = Math.hypot(dx, dy) || 1e-6, d = Math.min(d0, l1 + l2 - 0.01), ux = dx / d0, uy = dy / d0;
+  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+  const M = P(base.x + ux * a, base.y + uy * a);
+  return { E: P(M.x - uy * h * bend, M.y + ux * h * bend), T: P(base.x + ux * d, base.y + uy * d) };
+}
+// Skin with a thin darker edge, so fingers read apart from each other.
+const limb = (a, b, w, col = C.skin, edge = "#d79f78") => seg(a, b, w + 2.6, edge) + seg(a, b, w, col);
+
+// The hand from the thumb side (a right hand: fingers up, palm to the left, back of the hand to the right), so a
+// pinch shows as a round O and a fist or a hook shows its shape. The other three fingers stand just behind the index.
+// i m r l: how far each finger bends (0 straight, 1 all the way); curl: "fist" (all three knuckles), "hook" (big knuckle
+// straight), "pinch" (a soft bend), "key" (curled, for the key pinch); curlI: the index finger's own curl;
+// tt + th: where the thumb tip goes ("i" index tip, "tri" index and middle tips, "side" the side of the index finger,
+// "fold" over the curled fingers, "open" spread away) and how far (0..1), worked out into tx ty before blending;
+// ball: putty in the palm (0 round, 1 squeezed); pin: a clothespin between thumb and index (1 shut, 0 squeezed open);
+// coin, key: held at the pinch.
+const HS = { mcp: P(128, 94), cmc: P(114, 134) };
+const HFING = [["i", 48, 0], ["m", 52, 3.5], ["r", 49, 7], ["l", 40, 10.5]];
+const HCURL = { fist: [86, 100, 72], hook: [0, 102, 82], pinch: [42, 52, 26], key: [74, 96, 60] };
+const THUMB_REST = P(86, 98), THUMB_WIDE = P(80, 108);
+function hchain(p, key) {
+  const [, len, off] = HFING.find((f) => f[0] === key), k = p[key] || 0, cv = HCURL[(key === "i" && p.curlI) || p.curl || "fist"];
+  let a = 0, at = P(HS.mcp.x + off, HS.mcp.y - off * 0.5); const pts = [at];
+  [0.45, 0.32, 0.23].forEach((f, n) => { a += cv[n] * k; at = add(at, P(-Math.sin(a * D), -Math.cos(a * D)), len * f); pts.push(at); });
+  return pts;
+}
+function hTarget(p) {
+  const I = hchain(p, "i"), M = hchain(p, "m");
+  switch (p.tt) {
+    case "i": return add(I[3], P(-3, 4));
+    case "tri": return P((I[3].x + M[3].x) / 2 - 3, (I[3].y + M[3].y) / 2 + 4);
+    case "side": return add(P((I[1].x + I[2].x) / 2, (I[1].y + I[2].y) / 2), P(-3, 6));
+    case "fold": return add(I[2], P(-7, 4));
+    case "open": return THUMB_WIDE;
+    default: return null;
+  }
+}
+function hprep(p) {
+  const o = Object.assign({ tx: THUMB_REST.x, ty: THUMB_REST.y }, p), tg = hTarget(o);
+  if (tg) { const k = o.th ?? 1; o.tx = lerp(THUMB_REST.x, tg.x, k); o.ty = lerp(THUMB_REST.y, tg.y, k); }
+  return o;
+}
+function hside(p) {
+  let s = seg(P(130, 182), P(130, 152), 28, C.shirt);
+  // the three fingers behind the index, darker
+  for (const key of ["l", "r", "m"]) { const f = hchain(p, key); for (let n = 0; n < 3; n++) s += limb(f[n], f[n + 1], 10.5 - n, C.skinD, "#c98d66"); s += circ(f[3], 4.4, C.skinD); }
+  // the palm and the back of the hand
+  s += `<path d="M114 156 Q108 128 112 100 Q120 86 138 90 Q146 120 144 156 Z" fill="${C.skin}" stroke="#d79f78" stroke-width="1.4"/>`;
+  if (p.ball) { const sq = p.ball; s += `<ellipse cx="${f1(106 + 2 * sq)}" cy="${f1(110)}" rx="${f1(14 - 5 * sq)}" ry="${f1(13 + 4 * sq)}" fill="#7ec8e3"/>`; }
+  const I = hchain(p, "i");
+  for (let n = 0; n < 3; n++) s += limb(I[n], I[n + 1], 11.5 - n);
+  s += circ(I[3], 5, C.skin);
+  const T0 = P(p.tx, p.ty), th = ik2(HS.cmc, 30, 26, T0, -1), T = th.T;
+  s += limb(HS.cmc, th.E, 15) + limb(th.E, T, 12.5) + circ(T, 6, C.skin) + `<ellipse cx="${f1(T.x - 1)}" cy="${f1(T.y - 1)}" rx="3" ry="2.2" fill="#f7d9c4"/>`;
+  if (p.pin != null) { const m = P((I[3].x + T.x) / 2, (I[3].y + T.y) / 2), o = 4 + 9 * p.pin; s += `<g transform="translate(${f1(m.x)} ${f1(m.y)})"><path d="M2 0 L-26 ${f1(-o)} M2 0 L-26 ${f1(o)}" stroke="${C.wood}" stroke-width="6" stroke-linecap="round"/>${circ(P(-2, 0), 3.4, "#9aa3ad")}</g>`; }
+  if (p.coin != null) { const m = P((I[3].x + T.x) / 2, (I[3].y + T.y) / 2 - 1); s += `<ellipse cx="${f1(m.x)}" cy="${f1(m.y)}" rx="7.5" ry="2.6" fill="#e6b84a" stroke="#b88a2a" stroke-width="1.2"/>`; }
+  if (p.key) { const m = add(P((I[1].x + I[2].x) / 2, (I[1].y + I[2].y) / 2), P(-10, 2)); s += `<g transform="translate(${f1(m.x)} ${f1(m.y)})">${circ(P(0, 0), 7, "#c9a227")}${circ(P(0, 0), 2.6, "#fff")}${rect(-34, -2, 28, 4, 1.5, "#c9a227")}${rect(-30, 2, 4, 4, 1, "#c9a227")}${rect(-24, 2, 3, 3, 1, "#c9a227")}</g>`; }
+  // drawn a third bigger than it was laid out, around the middle of the picture
+  const k = 1.3, o = P(124, 112), big = (q) => Object.assign(P(o.x + (q.x - o.x) * k, o.y + (q.y - o.y) * k), q.r ? { r: q.r * k } : {});
+  const pts = { thumb: big(Object.assign(P(T.x, T.y), { r: 10 })), itip: big(I[3]), mcp: big(Object.assign(P(HS.mcp.x, HS.mcp.y), { r: 11 })), w: big(P(130, 152)) };
+  return { svg: `<g transform="translate(${f1(o.x * (1 - k))} ${f1(o.y * (1 - k))}) scale(${k})">${s}</g>`, pts };
+}
+V.hside = hside;
+
+// Key Pinch on Medium and Hard: keep pinching and turn, like a key in a lock (the camera reads the hand's turn).
+// Seen from the front: the key's head between thumb and index turns in the lock.
+function keyTurn(u) {
+  const k = u < 0.2 ? 0 : u < 0.5 ? ease((u - 0.2) / 0.3) : u < 0.7 ? 1 : u < 0.92 ? 1 - ease((u - 0.7) / 0.22) : 0, ang = 70 * k;
+  let s = circ(P(120, 104), 50, "#cfd8dc") + circ(P(120, 104), 50, "none", 'stroke="#aab7bd" stroke-width="3"') + `<path d="M120 96 a7 7 0 1 1 0.01 0 M116 102 h8 l3 22 h-14 z" fill="#4a4f5c"/>`;
+  s += `<g transform="rotate(${f1(ang)} 120 104)">${rect(117, 70, 6, 34, 2, "#c9a227")}${rect(102, 40, 36, 32, 12, "#e0b93a")}${circ(P(120, 52), 5, "#cfd8dc")}` +
+    // the thumb pad on one face of the key, the curled index finger on the other
+    `${limb(P(80, 96), P(94, 58), 13)}${circ(P(95, 56), 7, C.skin)}${limb(P(166, 100), P(152, 74), 15)}${limb(P(152, 74), P(142, 56), 12)}${circ(P(142, 55), 6.5, C.skin)}</g>`;
+  s += `<g opacity="${k > 0 && k < 1 ? 1 : 0.4}">${turn(P(120, 104), 64, -120, -40)}</g>`;
+  return { svg: s, stage: k > 0.5 ? 1 : 0 };
+}
+
+// The hand exercises from the thumb side (Thumb Touches from the palm, where the thumb can be seen crossing over).
+// kf: keyframes (the first is the start), props over the hand.
 const HANDX = {
-  grip: { p: "hand", say: "Open your hand wide. Then close it into a tight fist and hold. Open again.", j: "mcp", kf: [{}, { i: 1, m: 1, r: 1, l: 1, tt: "fold" }], t: ["Open wide", "Make a fist"] },
-  tippinch: { p: "hand", say: "Touch your thumb tip to your index fingertip, like a round O. Hold, then open.", j: "thumb", kf: [{ curl: "pinch" }, { curl: "pinch", i: 1, tt: "i" }], t: ["Spread them apart", "Pinch the tips"] },
-  keypinch: { p: "hand", say: "Curl your index finger a little. Press your thumb pad on its side, like holding a key.", j: "thumb", kf: [{ curl: "pinch", i: 1.6, m: 1.6, r: 1.6, l: 1.6 }, { curl: "pinch", i: 1.6, m: 1.6, r: 1.6, l: 1.6, tt: "side" }], t: ["Curl your fingers", "Thumb on the side"] },
-  tripod: { p: "hand", say: "Open your thumb, index and middle finger. Close them so all three tips touch.", j: "thumb", kf: [{ curl: "tri" }, { curl: "tri", i: 1, m: 1, tt: "tri" }], t: ["Open wide", "Three tips touch"] },
+  grip: { p: "hand", say: "Open your hand wide. Then close it into a tight fist and hold. Open again.", j: "mcp", kf: [{ tt: "open" }, { i: 1, m: 1, r: 1, l: 1, tt: "fold" }], t: ["Open wide", "Make a fist"] },
+  tippinch: { p: "hand", say: "Touch your thumb tip to your index fingertip, like a round O. Hold, then open.", j: "thumb", kf: [{ curl: "pinch", tt: "open" }, { curl: "pinch", i: 1, m: 0.3, r: 0.3, l: 0.3, tt: "i" }], t: ["Spread them apart", "Pinch the tips: an O"] },
+  keypinch: { p: "hand", say: "Curl your index finger. Press your thumb pad on its side, like holding a key. On Medium and Hard, turn it like a key too.", j: "thumb",
+    kf: [{ curlI: "key", i: 1, m: 1, r: 1, l: 1, tt: "open", key: 1 }, { curlI: "key", i: 1, m: 1, r: 1, l: 1, tt: "side", key: 1 }], t: ["Curl your fingers", "Thumb on the side"],
+    then: { f: keyTurn, dur: 4, st: ["Medium and Hard: keep pinching", "Turn it like a key"] } },
+  tripod: { p: "hand", say: "Open your thumb, index and middle finger. Close them so all three tips touch.", j: "thumb", kf: [{ curl: "pinch", tt: "open" }, { curl: "pinch", i: 1, m: 1, r: 0.3, l: 0.3, tt: "tri" }], t: ["Open wide", "Three tips touch"] },
   curls: { p: "hand", say: "Keep your big knuckles straight. Bend your fingers into a hook, then straighten them.", j: "mcp", kf: [{ curl: "hook" }, { curl: "hook", i: 1, m: 1, r: 1, l: 1 }], t: ["Fingers straight", "Bend into a hook"] },
-  thumbs: { p: "thumb", say: "Touch your thumb to each fingertip in turn: pointer, middle, ring, little finger.", j: "thumb",
+  putty: { p: "hand", say: "Hold the putty in your palm. Squeeze it as hard as is OK, then relax.", j: "mcp", kf: [{ ball: 0, i: 0.45, m: 0.45, r: 0.45, l: 0.45, tt: "fold", th: 0.4 }, { ball: 1, i: 0.85, m: 0.85, r: 0.85, l: 0.85, tt: "fold", th: 0.85 }], t: ["Putty in your palm", "Squeeze"] },
+  clothespin: { p: "hand", say: "Hold the clothespin between your thumb and finger. Squeeze it open, then clip it on.", j: "thumb", kf: [{ curl: "pinch", i: 0.55, tt: "i", th: 0.7, pin: 1 }, { curl: "pinch", i: 0.95, tt: "i", th: 0.97, pin: 0 }], t: ["Hold the pin", "Squeeze it"] },
+  coins: { p: "hand", say: "Pinch one coin with your thumb and finger, move it over the cup and let it drop.", j: "thumb", kf: [{ curl: "pinch", coin: 1, i: 1, tt: "i" }, { curl: "pinch", coin: 1, i: 1, tt: "i", _dx: -44, _dy: -14 }], t: ["Pinch a coin", "Move it over the cup"],
+    props: () => `<path d="M22 128 h44 l-6 36 h-32 z" fill="#c8d6e5"/>` },
+  thumbs: { p: "thumb", v: "fingers", say: "Touch your thumb to each fingertip in turn: pointer, middle, ring, little finger.", j: "thumb",
     kf: [{ curl: "pinch" }, { curl: "pinch", i: 1, tt: "i" }, { curl: "pinch", m: 1, tt: "m" }, { curl: "pinch", r: 1, tt: "r" }, { curl: "pinch", l: 1.1, tt: "l" }], t: ["Fingers open", "Thumb to each finger"] },
-  putty: { p: "hand", say: "Hold the putty in your palm. Squeeze it as hard as is OK, then relax.", j: "mcp", kf: [{ ball: 0, i: 0.25, m: 0.25, r: 0.25, l: 0.25 }, { ball: 1, i: 0.85, m: 0.85, r: 0.85, l: 0.85, tt: "fold", th: 0.8 }], t: ["Putty in your palm", "Squeeze"] },
-  clothespin: { p: "hand", say: "Hold the clothespin between your thumb and finger. Squeeze it open, then clip it on.", j: "thumb", kf: [{ curl: "pinch", i: 0.6, tt: "i", th: 0.55, pin: 1 }, { curl: "pinch", i: 1, tt: "i", th: 0.95, pin: 0 }], t: ["Hold the pin", "Squeeze it"] },
-  coins: { p: "hand", say: "Pinch one coin with your thumb and finger, move it over the cup and let it drop.", j: "thumb", kf: [{ curl: "pinch", coin: 1, i: 1, tt: "i" }, { curl: "pinch", coin: 1, i: 1, tt: "i", _dx: 40, _dy: -10 }], t: ["Pinch a coin", "Drop it in the cup"],
-    props: (p) => `<path d="M168 126 h40 l-6 34 h-28 z" fill="#c8d6e5"/>`, flipProps: true },
 };
-for (const [id, h] of Object.entries(HANDX)) DEMO[id] = Object.assign({ v: "fingers" }, h);
+for (const [id, h] of Object.entries(HANDX)) DEMO[id] = Object.assign({ v: "hside" }, h);
 
 // ---------------------------------------------------------------- the screen and a tapping finger
 const scr = (inner) => rect(30, 6, 180, 128, 14, FRAME) + rect(37, 13, 166, 114, 8, SCREEN) + inner;
@@ -428,6 +511,54 @@ const SCREEN_STAGES = { span: ["Watch", "Type them back"], wordlist: ["Remember"
   pinch: ["Press and slide", "Let go in the box"], pegboard: ["Press and slide", "Let go over a hole"] };
 for (const [id, f] of Object.entries(SCREENS)) { const [p, say, cap] = SCREEN_SAY[id]; DEMO[id] = { p, say, screen: f, dur: id === "gonogo" || id === "watch" || id === "twoatonce" ? 6 : 5.4, st: SCREEN_STAGES[id] || [cap, cap] }; }
 
+// ---------------------------------------------------------------- arm scenes the poses can't show
+// Seen from behind, facing the screen: the arm points at the screen and the hand moves across it, so up, down, left,
+// right and circles all show. mode "circle": draw a circle in the air; "four": point up, down, left, right in turn
+// (quick: a fast reach out and back to the middle each time). Seen from behind, your right is on the picture's right.
+function backPoint(u, mode) {
+  const c = P(120, 40), SR = P(154, 128);
+  let T, stage = 0, path = "", active = -1;
+  if (mode === "circle") {
+    const k = u < 0.12 ? 0 : u > 0.88 ? 1 : (u - 0.12) / 0.76, a = -Math.PI / 2 + TAU * ease(k);
+    T = add(c, P(Math.cos(a) * 46, Math.sin(a) * 24)); stage = k > 0 && k < 1 ? 1 : 0;
+    path = `<ellipse cx="${c.x}" cy="${c.y}" rx="46" ry="24" fill="none" stroke="#9fb4b1" stroke-width="3" stroke-dasharray="3 6"/>`;
+    // the line drawn so far
+    if (k > 0) { const pts = []; for (let n = 0; n <= 40; n++) { const b = -Math.PI / 2 + TAU * ease(k) * n / 40; pts.push(`${f1(c.x + Math.cos(b) * 46)},${f1(c.y + Math.sin(b) * 24)}`); } path += `<polyline points="${pts.join(" ")}" fill="none" stroke="${RING}" stroke-width="3.5" stroke-linecap="round"/>`; }
+  } else {
+    const spots = [P(120, 14), P(120, 66), P(52, 40), P(188, 40)], n = Math.min(3, Math.floor(u * 4)), f = u * 4 - n;
+    const out = mode === "quick" ? (f < 0.15 ? ease(f / 0.15) : f < 0.45 ? 1 : f < 0.65 ? 1 - ease((f - 0.45) / 0.2) : 0) : (f < 0.35 ? ease(f / 0.35) : f < 0.65 ? 1 : f < 0.95 ? 1 - ease((f - 0.65) / 0.3) : 0);
+    T = P(lerp(c.x, spots[n].x, out), lerp(c.y, spots[n].y, out)); active = n; stage = out > 0.9 ? 1 : 0;
+    spots.forEach((q, i) => { path += rect(q.x - 11, q.y - 8, 22, 16, 3, i === n && out > 0.9 ? "#ffd35a" : "#c9d6dc"); });
+    path += `<path d="M114 40 h12 M120 34 v12" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`;
+  }
+  let s = rect(26, 2, 188, 76, 10, FRAME) + rect(32, 7, 176, 66, 6, SCREEN) + path;
+  const hand = add(P(144, 102), P((T.x - c.x) * 0.42, (T.y - c.y) * 0.5)), arm = ik2(SR, 22, 22, hand, 1);
+  s += `<line x1="${f1(hand.x)}" y1="${f1(hand.y)}" x2="${f1(T.x)}" y2="${f1(T.y)}" stroke="${RING}" stroke-width="2" stroke-dasharray="2 5" opacity=".8"/>` + circ(T, 5, RING);
+  // the person from behind: chair back, body, head, the other arm resting
+  s += rect(80, 142, 80, 30, 8, C.woodD) + `<path d="M86 172 Q84 132 98 124 H142 Q156 132 154 172 Z" fill="${C.shirt}"/>` + seg(P(86, 128), P(78, 162), 11, C.shirtD);
+  s += circ(P(120, 108), 16, C.hair) + `<ellipse cx="104" cy="110" rx="3" ry="5" fill="${C.skin}"/><ellipse cx="136" cy="110" rx="3" ry="5" fill="${C.skin}"/>`;
+  s += limb(SR, arm.E, 11, C.shirt, C.shirtD) + limb(arm.E, arm.T, 9) + circ(arm.T, 6, C.skin);
+  return { svg: s, stage, ring: Object.assign(P(SR.x, SR.y), { r: 12 }) };
+}
+// Stirring from above: the hand goes round the pot in a circle, the arm following from the shoulder.
+function stirTop(u) {
+  const pot = P(150, 62), k = u < 0.12 ? 0 : u > 0.9 ? 1 : (u - 0.12) / 0.78, a = -Math.PI / 2 + TAU * 1.5 * ease(k);
+  const T = add(pot, P(Math.cos(a) * 20, Math.sin(a) * 16)), SR = P(146, 138), arm = ik2(SR, 34, 32, T, -1);
+  let s = rect(10, 8, 220, 110, 12, C.wood, 'opacity=".55"') + circ(pot, 36, "#7a8790") + circ(pot, 30, "#e7a14a") + circ(pot, 30, "none", 'stroke="#5d6770" stroke-width="3"');
+  s += `<g opacity="${k > 0 && k < 1 ? 1 : 0.4}">${turn(pot, 44, -100, 220)}</g>`;
+  s += `<path d="M70 150 Q72 128 96 124 H146 Q168 128 170 150 Z" fill="${C.shirt}"/>` + circ(P(120, 136), 15, C.hair) + `<polygon points="120,116 126,126 114,126" fill="${C.skin}"/>`;
+  s += limb(SR, arm.E, 12, C.shirt, C.shirtD) + limb(arm.E, arm.T, 10) + circ(arm.T, 7.5, C.skin) + circ(arm.T, 3, "#8d6e63");
+  return { svg: s, stage: k > 0 && k < 1 ? 1 : 0, ring: Object.assign(P(SR.x, SR.y), { r: 12 }) };
+}
+Object.assign(DEMO.trace, { custom: (u) => backPoint(u, "circle"), dur: 5.5, st: ["Point at the screen", "Draw the shape in the air"] });
+Object.assign(DEMO.reach, { custom: (u) => backPoint(u, "four"), dur: 7, st: ["Point at the middle", "Point at the lit window"] });
+Object.assign(DEMO.quickreach, { custom: (u) => backPoint(u, "quick"), dur: 5.5, st: ["Wait in the middle", "Reach quickly, come back"] });
+Object.assign(DEMO.stir, { custom: stirTop, dur: 6, st: ["Hand over the pot", "Stir in big circles"] });
+// Cup to Mouth faces the camera (it measures the mouth from the face), so the demo is from the front too: the upper
+// arm stays by the side and the elbow bends to bring the cup up to the mouth.
+DEMO.cupmouth.pose = { v: "front", a: L.sitF({ ra: 8, re: 4, rf: 0.5, ph: "cup" }), b: L.sitF({ ra: -4, ru: 0.62, re: -154, rf: 1.12, ph: "cup" }),
+  t: ["Cup on the table", "Bring it to your mouth"], arrow: (A, B) => arc(add(A.pts.hand, P(10, 0)), add(B.pts.hand, P(14, 4)), -22, false, 0) };
+
 // ---------------------------------------------------------------- the eyes
 function eyes(u, pursuit) {
   // the target on the screen, and where the eyes look (they jump for Quick Looks, follow for Follow the Dot)
@@ -505,10 +636,16 @@ function clipsOf(id) {
   const d = DEMO[id]; if (!d) return [];
   if (d.screen || d.custom) return [{ kind: "scene", f: d.screen || d.custom, dur: d.dur || 5, st: d.st || ["Watch", "Do it"] }];
   if (id === "hip3way") return HIP3.map((c) => ({ kind: "pose", v: c.v, frames: [norm(c.v, c.a), norm(c.v, c.b)], arrow: c.arrow, props: c.props, j: c.j, k: c.k, t: c.t }));
-  if (d.kf) return [{ kind: "pose", v: "fingers", frames: d.kf.map((f) => prepFingers(norm("fingers", f))), j: d.j, k: d.k, t: d.t, props: d.props, still: false }];
+  if (d.kf) {
+    const prep = d.v === "fingers" ? (f) => prepFingers(norm("fingers", f)) : (f) => hprep(norm("hside", f));
+    const out = [{ kind: "pose", v: d.v, frames: d.kf.map(prep), j: d.j, k: d.k, t: d.t, props: d.props, still: false }];
+    if (d.then) out.push({ kind: "scene", f: d.then.f, dur: d.then.dur, st: d.then.st });
+    return out;
+  }
+  if (d.pose) { const e = d.pose; return [{ kind: "pose", v: e.v, frames: [norm(e.v, e.a), norm(e.v, e.b)], arrow: e.arrow, props: e.props, j: d.j, k: d.k, t: e.t }]; }
   const e = ART[id]; if (!e) return [];
-  const frames = e.still ? [norm(e.v, e.a)] : [norm(e.v, e.a), norm(e.v, e.b)];
-  return [{ kind: "pose", v: e.v, frames, arrow: e.arrow, props: e.props, j: d.j, k: d.k, t: e.still ? [e.still, e.still] : d.t || e.t, still: !!e.still, path: d.path && !e.still ? d.path : null }];
+  const frames = e.still ? [norm(e.v, e.a)] : d.frames ? d.frames.map((f) => norm(e.v, Object.assign({}, e.a, f))) : [norm(e.v, e.a), norm(e.v, e.b)];
+  return [{ kind: "pose", v: e.v, frames, arrow: d.arrow || e.arrow, props: e.props, j: d.j, k: d.k, t: e.still ? [e.still, e.still] : d.t || e.t, still: !!e.still, path: d.path && !e.still ? d.path : null }];
 }
 // Seconds for each part of a pose clip at normal speed.
 const TM = { start: 1.0, move: 1.7, hold: 1.0, back: 1.4, rest: 0.5 };

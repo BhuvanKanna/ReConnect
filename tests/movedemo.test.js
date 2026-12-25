@@ -73,3 +73,27 @@ test("the camera version draws no phone in the hand; the forearm turns show a th
   const fist = D.frame("key", 2, { camera: true }).svg;
   assert.ok(fist.includes('width="13" height="27"'), "the thumb of the fist");
 });
+
+test("forearm turns go the way the camera counts them", () => {
+  // Turn the Key asks for palm up (supination): from a thumbs-up start the thumb turns out, to the patient's own side.
+  // The fist is drawn as the patient sees it, so for a right hand the thumb tips to the picture's right (a positive
+  // turn), and for a left hand the whole picture is mirrored.
+  // the last fist drawn is the moving one (the first is the faded start pose)
+  const turnAt = (id, t, side) => { const m = [...D.frame(id, t, { side }).svg.matchAll(/rotate\((-?[\d.]+) 120 98\)/g)].pop(); return m ? Number(m[1]) : null; };
+  assert.ok(turnAt("key", 2.6, "right") > 60, "right hand: thumb out to the right");
+  assert.ok(D.frame("key", 2.6, { side: "left" }).svg.startsWith('<g transform="translate(240 0) scale(-1 1)">'), "left hand: mirrored");
+  // Pour the Tea pours one way, then the next cup the other way (the game alternates), so the demo shows both.
+  const T = D.totalOf("pour"), seen = new Set();
+  for (let n = 0; n < 200; n++) { const r = turnAt("pour", (T * n) / 200, "right"); if (r != null) seen.add(Math.sign(Math.round(r))); }
+  assert.ok(seen.has(1) && seen.has(-1), "pour goes both ways");
+});
+
+test("Key Pinch adds the key turn as a second clip; Cup to Mouth faces you; circles really go round", () => {
+  assert.equal(D.frame("keypinch", 0).clips, 2);
+  const cup = D.frame("cupmouth", 2.5).svg;
+  assert.ok(cup.includes("#e84a5a") && !cup.includes("#a77d53"), "the cup, and no chair seen from the side");
+  // Trace It: the pointed-at dot goes all the way round the screen
+  const T = D.totalOf("trace"), xs = [], ys = [];
+  for (let n = 0; n < 60; n++) { const m = /<circle cx="([\d.]+)" cy="([\d.]+)" r="5" fill="#ef7d22"/.exec(D.frame("trace", (T * n) / 60).svg); if (m) { xs.push(+m[1]); ys.push(+m[2]); } }
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 80 && Math.max(...ys) - Math.min(...ys) > 40, "a wide circle");
+});

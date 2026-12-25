@@ -90,13 +90,14 @@ const standing = (o) => Object.assign({ hip: [110, 82], tr: 0, sh: 2, el: 2, fsh
 // tr side lean (+ toward the picture's right), hd head tilt, ra/re right-hand arm (the one on the picture's
 // right; + = out to the side, negative = across the body), la/le the other arm, ko knee out (seated), shift
 // hips sideways (standing, feet stay), lo leg out (standing, picture's right leg), rot turns the whole
-// picture (lying on your side).
+// picture (lying on your side), tl the torso's length seen from the front (under 1: leaning toward or away from you),
+// ru/rf the right upper arm's and forearm's length seen from the front (under 1: pointing toward you), ph "cup" a cup in that hand.
 function front(p) {
   const H = P(p.hip[0] + (p.shift || 0), p.hip[1]), up = P(Math.sin(p.tr * D), -Math.cos(p.tr * D)), perp = P(Math.cos(p.tr * D), Math.sin(p.tr * D));
-  const S = add(H, up, 46), SR = add(add(S, perp, 15), up, -4 + (p.lift || 0)), SL = add(add(S, perp, -15), up, -4);
+  const S = add(H, up, 46 * (p.tl ?? 1)), SR = add(add(S, perp, 15), up, -4 + (p.lift || 0)), SL = add(add(S, perp, -15), up, -4);
   const hdA = p.tr + (p.hd || 0), head = add(S, P(Math.sin(hdA * D), -Math.cos(hdA * D)), 16);
-  const arm = (Sx, a, e, side) => { const E = add(Sx, P(side * Math.sin(a * D), Math.cos(a * D)), 27); return { E, Hd: add(E, P(side * Math.sin(e * D), Math.cos(e * D)), 25) }; };
-  const R = arm(SR, p.ra ?? 8, p.re ?? (p.ra ?? 8), 1), Lf = arm(SL, p.la ?? 8, p.le ?? (p.la ?? 8), -1);
+  const arm = (Sx, a, e, side, ku = 1, kf = 1) => { const E = add(Sx, P(side * Math.sin(a * D), Math.cos(a * D)), 27 * ku); return { E, Hd: add(E, P(side * Math.sin(e * D), Math.cos(e * D)), 25 * kf) }; };
+  const R = arm(SR, p.ra ?? 8, p.re ?? (p.ra ?? 8), 1, p.ru ?? 1, p.rf ?? 1), Lf = arm(SL, p.la ?? 8, p.le ?? (p.la ?? 8), -1);
   let s = "";
   const HR = P(H.x + 10, H.y + 4), HL = P(H.x - 10, H.y + 4);
   if (p.stand) {
@@ -117,6 +118,7 @@ function front(p) {
   s += circ(head, 13, C.skin) + `<path d="M${f1(head.x - 13)} ${f1(head.y - 1)} A13 13 0 0 1 ${f1(head.x + 13)} ${f1(head.y - 1)}" stroke="${C.hair}" stroke-width="6" fill="none" transform="rotate(${f1(hdA)} ${f1(head.x)} ${f1(head.y)})"/>`;
   s += `<g transform="rotate(${f1(hdA)} ${f1(head.x)} ${f1(head.y)})">${circ(P(head.x - 4.5, head.y + 1), 1.7, "#2b2b2b")}${circ(P(head.x + 4.5, head.y + 1), 1.7, "#2b2b2b")}<path d="M${f1(head.x - 4)} ${f1(head.y + 6)} Q${f1(head.x)} ${f1(head.y + 9)} ${f1(head.x + 4)} ${f1(head.y + 6)}" stroke="#7a4a3a" stroke-width="1.5" fill="none"/></g>`;
   if (p.ph === "hand") s += phoneBar(add(R.Hd, P(Math.sin((p.re ?? p.ra ?? 8) * D), Math.cos((p.re ?? p.ra ?? 8) * D)), 9), 90 - (p.re ?? p.ra ?? 8), 22);
+  if (p.ph === "cup") { const c = add(R.Hd, P(-2, -6)); s += `<path d="M${f1(c.x - 6)} ${f1(c.y - 3)}q-7 4 0 9" fill="none" stroke="#e84a5a" stroke-width="2.5"/><rect x="${f1(c.x - 6)}" y="${f1(c.y - 8)}" width="12" height="16" rx="2.5" fill="#e84a5a"/>`; }
   if (p.ph === "chest") s += phoneFace(add(H, up, 30), 13, 22, p.tr);
   if (p.ph === "head") s += phoneBar(add(head, P(Math.sin(hdA * D), -Math.cos(hdA * D)), 15), hdA, 22);
   if (p.ph === "thigh") s += phoneFace(add(HR, P(3 + Math.sin((p.ko || 0) * D) * 14, 4)), 10, 14, 0);
