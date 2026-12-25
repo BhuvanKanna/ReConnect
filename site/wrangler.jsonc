@@ -18,6 +18,9 @@
     ]
   },
   "r2_buckets": [{ "binding": "BIG", "bucket_name": "reconnect-big-files" }],
+  // Preview builds (branches other than main) share the bucket: it only holds the three big files, copied
+  // from main on first use, so a preview can't change anything a visitor sees.
+  "previews": { "r2_buckets": [{ "binding": "BIG", "bucket_name": "reconnect-big-files" }] },
   // The domain (a zone in this Cloudflare account since Dec 24 2026). www. is not attached here: a proxied
   // placeholder DNS record (www A 192.0.2.0) and a zone redirect rule send it to the bare name, as
   // Cloudflare's custom-domain docs recommend.
