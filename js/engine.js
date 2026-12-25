@@ -164,7 +164,7 @@ function renderSetup(opts = {}) {
   const camTxt = moves ? sided(d.camMount || d.mount || "").replace("exercising", sideTxt + " (affected)") : "";
   const dev = RC.device || {}, here = dev.here || "this computer";
   // Most camera setups already say what the camera needs to see; the note says it only when they don't.
-  const camNeeds = moves && !/needs to see/i.test(camTxt) ? `The camera needs to see ${RC.CamTrack.needs(d)}. ` : "";
+  const camNeeds = moves && !/needs to see|\bsees\b|only that hand in view/i.test(camTxt) ? `The camera needs to see ${RC.CamTrack.needs(d)}. ` : "";
   const phoneTip = moves && dev.touch ? `<p class="brief-phone-tip">${phonePlace(d, camTxt)}</p>` : "";
   const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3>${phoneTip}<p class="brief-ready">${camTxt}</p><p class="note">${camNeeds}Video stays on ${here}.</p></section>` : "";
   // "Watch how": the looping animated demo of the motion (js/movedemo.js); the still pictures only where there is none.
