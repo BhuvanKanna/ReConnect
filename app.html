@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="ReConnect: home stroke rehab. Providers assign a 30-day plan; patients follow today's goals and practise in front of their computer's camera.">
+<meta name="description" content="ReConnect: home stroke rehab. Providers assign a 30-day plan; patients follow today's goals and practise in front of their computer's or phone's camera.">
 <style>[hidden]{display:none!important}</style>
 <script src="js/config.js"></script>
 <title>ReConnect: sign in</title>
@@ -15,6 +15,12 @@
 <link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eef3f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1a1b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ReConnect">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -24,7 +30,7 @@
     <nav class="tabs" role="tablist" aria-label="Sections" id="navPatient" hidden>
       <button role="tab" id="tabHome" aria-selected="true" data-view="vPatient">Today</button>
       <button role="tab" id="tabMine" aria-selected="false" data-view="vMine">My progress</button>
-      <button role="tab" id="tabAbout" aria-selected="false" data-view="vAbout">About these exercises</button>
+      <button role="tab" id="tabAbout" aria-selected="false" data-view="vAbout" aria-label="About these exercises">About<span class="tab-more"> these exercises</span></button>
     </nav>
     <div class="topright">
       <div class="who" id="who" hidden>
@@ -59,12 +65,12 @@
       <button class="btn alt" id="btnBack">Back</button>
       <div class="grow"><span class="kicker" id="pMove">Movement</span><h2 id="pTitle">Activity</h2></div>
       <div class="gauges">
-        <span class="gauge"><span id="gPName">Pitch</span> <b id="gP">+0°</b></span>
-        <span class="gauge" id="gRBox">Roll <b id="gR">+0°</b></span>
+        <span class="gauge angle"><span id="gPName">Pitch</span> <b id="gP">+0°</b></span>
+        <span class="gauge angle" id="gRBox">Roll <b id="gR">+0°</b></span>
         <span class="gauge">Reps <b id="gReps">0 / 0</b></span>
-        <button class="gauge" id="btnSound" aria-pressed="true">Sound on</button>
-        <button class="gauge" id="btnVoice" aria-pressed="false" title="Read the instructions and cues aloud">Voice off</button>
-        <button class="gauge" id="btnCam" aria-pressed="false" title="Track your body with this computer's camera">Camera off</button>
+        <button class="gauge tog" id="btnSound" aria-pressed="true">Sound on</button>
+        <button class="gauge tog" id="btnVoice" aria-pressed="false" title="Read the instructions and cues aloud">Voice off</button>
+        <button class="gauge tog" id="btnCam" aria-pressed="false" title="Track your body with this computer's camera">Camera off</button>
       </div>
     </div>
     <div class="stagewrap" id="stageWrap">
@@ -105,6 +111,7 @@
 </div>
 <script src="js/orient.js"></script>
 <script src="js/core.js"></script>
+<script src="js/device.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/poses.js"></script>
 <script src="js/input.js"></script>
@@ -171,5 +178,6 @@
 <script src="js/camlegs.js"></script>
 <script src="js/cammoves.js"></script>
 <script src="js/camtrack.js"></script>
+<script src="js/mobile.js"></script>
 </body>
 </html>

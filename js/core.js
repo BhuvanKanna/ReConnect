@@ -42,10 +42,17 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w
 
 // ---------------------------------------------------------------- sound
 let actx = null;
+// Phones (iOS above all) only let a page play sound once it has been touched, so the sound is unlocked on the first
+// tap anywhere on a touch device; a chime later on (a rep the camera counted) then plays.
+function unlockAudio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (_) {}
+}
+if (window.matchMedia && matchMedia("(pointer: coarse)").matches) ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, function first() { if (settings.sound) { unlockAudio(); if (actx && actx.state === "running") window.removeEventListener(t, first, true); } }, true));
 function chime(kind) {
   if (!settings.sound) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
     const notes = kind === "success" ? [660, 880] : kind === "big" ? [523, 659, 784, 1047] : kind === "error" ? [220, 180] : [520];
     notes.forEach((f, i) => {
       const o = actx.createOscillator(), v = actx.createGain(), t0 = actx.currentTime + i * 0.09;

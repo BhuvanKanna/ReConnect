@@ -3,8 +3,8 @@
 <img src="brand/reconnect-logo.svg" alt="ReConnect" width="360">
 
 Home stroke rehab with a provider plan. A therapist assigns a 30-day plan of exercises; the patient opens
-ReConnect on a computer, sees **today's goals** at the top, does them (using their phone as a motion controller
-or tap pad), and can practise anything else in the library as bonus work. The provider sees what was assigned,
+ReConnect on a computer or on a phone or tablet by itself, sees **today's goals** at the top, does them in front of
+the camera (or by touch), and can practise anything else in the library as bonus work. The provider sees what was assigned,
 what was done, and what was extra.
 
 **Live site:** https://bhuvankanna.github.io/ReConnect/
@@ -95,6 +95,30 @@ Open the site on a computer with a webcam (Chrome, Edge, Safari or Firefox). Mov
 the webcam; touch and thinking exercises use the mouse or a touchscreen. Pairing a phone as a motion controller
 was taken out of the site in Dec 2026; [`docs/phone-pairing.md`](docs/phone-pairing.md) says how to bring it back.
 The phone sections further down describe that archived mode.
+
+### On a phone or tablet by itself (Dec 2026)
+
+The whole site also runs on a phone or tablet alone, in Safari or Chrome (https is needed for the camera). The
+movement exercises use the phone's **front camera**, and touch takes the mouse's place. What is different there
+(`js/device.js` decides, `js/mobile.js` and the `html.touch` rules at the end of `css/app.css` do it; a computer
+never gets them):
+
+- **The exercise screen fills the phone.** The page header steps aside while an exercise is open, the play header
+  is one compact row (Sound, Voice and Camera become icons), and the stage takes the rest of the screen, upright
+  or on its side. The setup sheet keeps **Start** at the bottom of the screen while it scrolls.
+- **Where to put the phone.** Each camera exercise's setup sheet says where to stand the phone for it (on a table,
+  on the floor for ankle work, upright for whole-body work, on a chair beside the bed for lying-down work), and
+  "Read it to me" reads that too. Once it starts, the camera window stays big in the middle until the camera can
+  see the patient, then shrinks to its corner. It takes the picture's own shape (tall when the phone is upright).
+- **A lighter camera.** The "full" body model (it can still step down to "lite"), no RTMPose, a 640 × 480
+  picture and at most 15 readings a second, so the game keeps its frame rate. Hand tracking is unchanged.
+- **The screen stays on** during exercises (Screen Wake Lock, where the browser allows it), and sounds play once
+  the screen has been touched (phones block sound before that).
+- **Eye movement exercises** (Quick Looks, Follow the Dot) don't use the camera on a phone: a phone screen is too
+  small for eye movements to be measured. They are played and scored by taps, and say so.
+- Pointer games don't offer "Start with camera" on a touch screen: a finger is easier.
+- **Add to Home Screen** opens ReConnect full screen like an app (`manifest.webmanifest`, `brand/icon-*.png`).
+  Nothing is cached for offline use.
 
 ## The 137 exercises
 
@@ -261,6 +285,7 @@ python3 -m pip install playwright && python3 -m playwright install chromium
 python3 tests/smoke_test.py            # end to end: pairing, phone pad, all games, Today flow, provider, every exercise
 python3 tests/settings_test.py         # every setting on every exercise works and reaches the game
 python3 tests/camgames_test.py         # camera games played from made-up readings
+python3 tests/phone_test.py            # the site on a phone: layout upright and on its side, touch, camera settings, computer unchanged
 python3 tests/smoke_test.py --families memory,language   # just some exercise groups
 python3 tests/smoke_test.py --site https://<user>.github.io/<repo>/
 (cd relay && npm install && npx wrangler dev)                          # local relay on :8787
@@ -274,6 +299,9 @@ The phone page needs https to read motion sensors, so test phone control on the 
 - **Pairing across networks:** without the relay, the direct link usually only works when the phone and computer
   share a network. Deploy the relay ([`relay/README.md`](relay/README.md)) and set its address in `js/config.js`.
 - iPhones don't vibrate from web pages, so haptic feedback works on Android only.
+- **On a phone:** the camera exercises were checked in a headless browser at phone sizes with a pretend camera,
+  not yet on real phones. How well tracking holds up on a given phone's front camera, and its frame rate, still
+  need trying on real devices. A small phone screen is hard to read from across the room; a tablet is easier.
 - Pictures in the language exercises use the device's emoji font, so they look different on different systems.
 - Nothing here is clinically validated. Talk to the care team before using it with a patient.
 

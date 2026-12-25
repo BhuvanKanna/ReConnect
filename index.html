@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ReConnect: home stroke rehab, planned by the therapist</title>
-<meta name="description" content="ReConnect is a web app for home stroke rehab. A therapist sets a 30-day exercise plan; the patient does each day's exercises in front of a webcam, and the therapist sees what was done and how it felt.">
+<meta name="description" content="ReConnect is a web app for home stroke rehab. A therapist sets a 30-day exercise plan; the patient does each day's exercises in front of a webcam or a phone's camera, and the therapist sees what was done and how it felt.">
 <script>
   // Someone already signed in (a patient who bookmarked this address, say) goes straight to the app.
   // The app's logo links here with #home, which skips this.
@@ -23,6 +23,12 @@
 <link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eef3f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1a1b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ReConnect">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -50,12 +56,12 @@
   <div class="wrap">
     <div>
       <h1 id="heroTitle">Stroke rehab practice at home, on the plan your therapist sets.</h1>
-      <p class="lede">ReConnect is built for stroke recovery and other conditions your physical therapist treats. The therapist builds a 30-day exercise plan. Each day the patient opens ReConnect on a computer and works through that day's list in front of the webcam. The therapist sees what was done, the movement the webcam measured, and how each exercise felt.</p>
+      <p class="lede">ReConnect is built for stroke recovery and other conditions your physical therapist treats. The therapist builds a 30-day exercise plan. Each day the patient opens ReConnect on a computer or a phone and works through that day's list in front of its camera. The therapist sees what was done, the movement the camera measured, and how each exercise felt.</p>
       <div class="hero-actions">
         <a class="btn" href="#start">Sign in</a>
         <a class="btn line" href="app.html#demo">Try the demo, no account</a>
       </div>
-      <p class="hero-note">Runs in the browser. You need a computer with a webcam.</p>
+      <p class="hero-note">Runs in the browser on a computer with a webcam, or on a phone or tablet by itself.</p>
     </div>
     <figure style="margin:0">
       <div class="today" aria-hidden="true">
@@ -93,8 +99,8 @@
         <p>Signing in shows today's assigned exercises and nothing else. Each one opens with a picture of the movement, a few short steps and a safety line. <b>Read it to me</b> reads the sheet aloud.</p>
       </li>
       <li>
-        <h3>The webcam follows the movement</h3>
-        <p>Joint angles are measured on the computer while the patient plays. Afterwards the patient taps how it felt: Easy, Just right, Hard or It hurt.</p>
+        <h3>The camera follows the movement</h3>
+        <p>Joint angles are measured on the device while the patient plays. Afterwards the patient taps how it felt: Easy, Just right, Hard or It hurt.</p>
       </li>
       <li>
         <h3>The therapist reviews</h3>
@@ -119,7 +125,7 @@
           <li>Large buttons and short, plain instructions, one action per step.</li>
           <li>If an exercise hurts, tap <b>It hurt</b>. ReConnect tells you to stop it for today and lets your therapist know.</li>
           <li><b>My progress</b> shows your days in a row and the whole 30-day plan as a calendar.</li>
-          <li>Sign in on any computer with your username and password.</li>
+          <li>Sign in on any computer or phone with your username and password.</li>
         </ul>
       </div>
       <div id="therapists">
@@ -142,7 +148,7 @@
     <div class="sec-head">
       <p class="label">Exercise library</p>
       <h2 id="exTitle">137 exercises, from shoulder raises to word recall.</h2>
-      <p class="lede">Each exercise comes from a home or clinic rehab program. Most movement exercises are 3D games that the webcam scores; follow-along hand exercises use a big Done button, and thinking exercises use the mouse or a touchscreen.</p>
+      <p class="lede">Each exercise comes from a home or clinic rehab program. Most movement exercises are 3D games that the camera scores; follow-along hand exercises use a big Done button, and thinking exercises use the mouse or a touchscreen.</p>
     </div>
     <div class="lib">
       <div>
@@ -179,13 +185,13 @@
     <div class="cols">
       <div>
         <h3>What you need</h3>
-        <p>A laptop or desktop computer with a webcam, and Chrome, Edge, Safari or Firefox. There is nothing to install.</p>
+        <p>A laptop or desktop computer with a webcam, and Chrome, Edge, Safari or Firefox. Or a phone or tablet on its own, in Safari or Chrome, with something to stand it against. There is nothing to install.</p>
         <p>Room to sit or stand where the camera can see the arm or leg being exercised, in good light.</p>
       </div>
       <div>
         <h3>What is kept</h3>
-        <p>Webcam video is processed on the computer and is never saved or sent anywhere. Only the results are kept: reps, time, the angles reached and how the exercise felt.</p>
-        <p>Accounts, plans and results are stored on ReConnect's server so they follow you to any computer. Signing out removes them from that browser.</p>
+        <p>Camera video is processed on the computer or phone and is never saved or sent anywhere. Only the results are kept: reps, time, the angles reached and how the exercise felt.</p>
+        <p>Accounts, plans and results are stored on ReConnect's server so they follow you to any computer or phone. Signing out removes them from that browser.</p>
       </div>
     </div>
   </div>

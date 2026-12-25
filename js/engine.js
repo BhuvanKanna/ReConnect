@@ -55,6 +55,7 @@ function openActivity(def, opts = {}) {
   Game.release(); Game.inst = null; Game.state = "setup";
   $("pTitle").textContent = def.name; $("pMove").textContent = def.movement;
   $("gPName").textContent = def.camera ? def.camName : "Pitch"; $("gRBox").hidden = !!def.camera;
+  $("vPlay").classList.toggle("screen-game", !def.camera); // a phone hides the angle readouts of games played by touch
   show("vPlay"); resize(); renderSetup(); pushStatus(true);
 }
 
@@ -140,6 +141,18 @@ function safetyOf(d, gd) {
   return null; // tap and brain games
 }
 
+// On a phone or tablet: where to stand the phone for this exercise, picked from what its camera set-up asks for.
+function phonePlace(d, mount) {
+  const m = mount + " " + RC.CamTrack.needs(d), what = RC.device.phone ? "phone" : "tablet";
+  let where;
+  if (/low down/i.test(m)) where = `Put your ${what} on the floor or a low step, leaning against something so it stays still, with the screen toward you.`;
+  else if (/\blie\b|lying|bed|mat\b/i.test(m)) where = `Put your ${what} on a chair or stool beside the bed or mat, leaning against something so it stays still, with the screen toward you.`;
+  else if (/at a table/i.test(m)) where = `Lean your ${what} against something on the table in front of you, with the screen toward you.`;
+  else if (/whole body|shoulder to foot|head to feet|leg/i.test(m)) where = `Stand your ${what} upright (tall) on a shelf, a chair or the floor against a wall, so it stays still and sees all of you.`;
+  else where = `Stand your ${what} up on a table or shelf at about chest height, leaning against something so it stays still, with the screen toward you.`;
+  return `<b>Where to put your ${what}:</b> ${where} When you start, the camera picture stays big until it can see you.`;
+}
+
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 function renderSetup(opts = {}) {
   const d = Game.current.def, c = Game.current.cfg, gd = guideOf(d), sideTxt = patientSide() === "left" ? "left" : "right";
@@ -149,7 +162,9 @@ function renderSetup(opts = {}) {
   const safe = safetyOf(d, gd);
   // Where to put the camera (motion exercises), then the two-panel picture of the movement (js/moveart.js).
   const camTxt = moves ? sided(d.camMount || d.mount || "").replace("exercising", sideTxt + " (affected)") : "";
-  const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3><p class="brief-ready">${camTxt}</p><p class="note">The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on this computer.</p></section>` : "";
+  const dev = RC.device || {}, here = dev.here || "this computer";
+  const phoneTip = moves && dev.touch ? `<p class="brief-phone-tip">${phonePlace(d, camTxt)}</p>` : "";
+  const readyCard = moves ? `<section class="brief-card ready" aria-labelledby="bReady"><h3 id="bReady">Set up the camera</h3>${phoneTip}<p class="brief-ready">${camTxt}</p><p class="note">The camera needs to see ${RC.CamTrack.needs(d)}. Video stays on ${here}.</p></section>` : "";
   const art = RC.moveArt ? RC.moveArt.svg(d.id) : "";
   const moveCard = art ? `<section class="brief-card move" aria-labelledby="bMove"><h3 id="bMove">Move like this</h3>${art}</section>` : "";
   const level = d.params && d.params.level ? (d.levelDeg ? `${targetDeg()}${d.camUnit || "°"} ${d.camLabel}` : `${["Easy", "Medium", "Hard"][c.level - 1]} level`) : "";
@@ -164,7 +179,7 @@ function renderSetup(opts = {}) {
     </div>
     ${readyCard || moveCard ? `<div class="brief-grid${readyCard && moveCard ? " two" : ""}">${readyCard}${moveCard}</div>` : ""}
     ${!moves && gd.ready ? `<p class="brief-note"><span class="btag">Get ready</span>${gd.ready}</p>` : ""}
-    ${d.camPoint ? `<p class="brief-note"><span class="btag">Or use the camera</span>Pick with your hand instead of the mouse. ${d.camMount} Move your hand to steer the pointer, and hold it still on your choice to pick it.</p>` : ""}
+    ${d.camPoint && !dev.touch ? `<p class="brief-note"><span class="btag">Or use the camera</span>Pick with your hand instead of the mouse. ${d.camMount} Move your hand to steer the pointer, and hold it still on your choice to pick it.</p>` : ""}
     <section class="brief-card do" aria-labelledby="bDo">
       <h3 id="bDo">What to do</h3>
       <ol class="brief-steps">${gd.steps.map((h) => `<li><span>${h}</span></li>`).join("")}</ol>
@@ -173,9 +188,9 @@ function renderSetup(opts = {}) {
     ${gd.tip ? `<p class="brief-note"><span class="btag tip">Tip</span>${gd.tip}</p>` : ""}
     ${safe ? `<p class="brief-note"><span class="btag safe">Safety</span>${safe}</p>` : ""}
     ${setupControls()}
-    <div class="actions"><button class="btn amber" id="goStart">${moves ? "Start with camera" : "Start"}</button>${d.camPoint ? '<button class="btn alt" id="goPoint">Start with camera</button>' : ""}</div>`;
+    <div class="actions brief-go"><button class="btn amber" id="goStart">${moves ? "Start with camera" : "Start"}</button>${d.camPoint && !dev.touch ? '<button class="btn alt" id="goPoint">Start with camera</button>' : ""}</div>`;
   // Read the sheet aloud on request, and by itself when Voice is on.
-  const speech = () => [d.name + ".", gd.goal, amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
+  const speech = () => [d.name + ".", gd.goal, moves && dev.touch ? phonePlace(d, camTxt) : "", amount || level ? `Today: ${[amount, level].filter(Boolean).join(", ")}.` : "",
     gd.ready ? `Get ready. ${gd.ready}` : "", gd.steps.length ? "What to do." : "", ...gd.steps.map((h, i) => `Step ${i + 1}. ${h}`),
     gd.rep ? `That is one ${gd.unit ? plural(gd.unit, 1) : "repetition"}: ${gd.rep}` : "", gd.tip ? `Tip. ${gd.tip}` : "", safe ? `Safety. ${safe}` : ""]
     .filter(Boolean).map((x) => RC.voice.plain(x).replace(/([^.!?])$/, "$1.")).join(" ");
@@ -238,6 +253,9 @@ function renderSetup(opts = {}) {
 }
 
 function begin() {
+  // Leave the setup sheet's layout first, so the game is made at the stage's playing size (the sheet can make the
+  // stage much taller, above all on a phone).
+  stageWrap.classList.remove("briefing"); resize();
   const S = settingsObj();
   Game.release();
   Game.inst = Game.current.def.make(S);
@@ -401,7 +419,7 @@ function frame(now) {
       Game.camLost = !!(cam && RC.CamTrack.driving() && !body);
       $("gP").textContent = (shown >= 0 && !cam ? "+" : "") + Math.round(shown) + (cam && Game.current.def.camUnit != null ? Game.current.def.camUnit : "°");
       $("gR").textContent = (ai.roll >= 0 ? "+" : "") + Math.round(ai.roll) + "°";
-      if (!Game.camLost) {
+      if (!Game.camLost && !Game.held) { // held: js/mobile.js asks for a phone to be turned upright first
         Game.inst.update(dt, ai);
         Game.rec.push({ t: (now - Game.t0) / 1000, p: shown, r: ai.roll });
       }

@@ -173,13 +173,14 @@ function Guided(S, opts) {
   G.pointer = (ev) => { if (ev.type === "down" && inRect(ev.x, ev.y, btn)) tap(); };
   G.padLabels = () => ["Done"];
   G.status = function () {
-    if (mode === "reps") return { title: `${G._reps} of ${S.reps}`, text: opts.cue || "Press Done (or Space) after each one." };
+    if (mode === "reps") return { title: `${G._reps} of ${S.reps}`, text: opts.cue || (RC.device && RC.device.touch ? "Press Done after each one." : "Press Done (or Space) after each one.") };
     return { title: steps[step], text: `${fmtTime(Math.max(0, (S.durationS || 60) - t))} left · press Done to move on` };
   };
   G.stats = () => [[mode === "reps" ? "Completed" : "Steps done", mode === "reps" ? `${G._reps} / ${S.reps}` : `${Math.min(steps.length, step + 1)} / ${steps.length}`], ["Active time", fmtTime(t)]];
   G.debug = () => ({ mode, step, t });
   G.draw = function (g, W, H) {
     g.fillStyle = T.stage; g.fillRect(0, 0, W, H);
+    if (W < 600) return drawNarrow(g, W, H);
     const lx = Math.max(24, W * 0.06), top = 120, colW = Math.min(W * 0.46, 460);
     steps.forEach((s, i) => {
       const y = top + i * 54, on = mode === "time" ? i === step : i === G._reps % steps.length;
@@ -193,7 +194,7 @@ function Guided(S, opts) {
     btn.w = Math.min(280, W * 0.3); btn.h = 76; btn.x = cx - btn.w / 2; btn.y = cy + 70;
     rr(g, btn.x - pulse * 4, btn.y - pulse * 4, btn.w + pulse * 8, btn.h + pulse * 8, 18); g.fillStyle = T.go; g.fill();
     txt(g, mode === "reps" ? "Done" : "Next step", cx, btn.y + btn.h / 2, 26, T.surface, { font: T.body });
-    txt(g, "or press Space", cx, btn.y + btn.h + 24, 14, T.muted, { font: T.body, weight: 400 });
+    if (!(RC.device && RC.device.touch)) txt(g, "or press Space", cx, btn.y + btn.h + 24, 14, T.muted, { font: T.body, weight: 400 });
     if (live != null) { // the camera's view of the movement: fill to the line and the rep counts
       const bw = Math.min(colW, 420), bx = lx, by = top + steps.length * 54 + 34, bh = 26;
       txt(g, opts.meter, bx, by - 16, 15, T.ink, { align: "left", font: T.body, weight: 700 });
@@ -204,7 +205,62 @@ function Guided(S, opts) {
       txt(g, "Reach the line, then come back", bx, by + bh + 18, 13, T.muted, { align: "left", font: T.body, weight: 500 });
     }
   };
+  // A phone held upright: the steps across the top (only the current one, wrapped, when they are long), then the
+  // count or time and the button, kept left of the camera window in the bottom-right corner.
+  function drawNarrow(g, W, H) {
+    // start below the banner at the top of the stage, however many lines it has
+    const ban = root.document && root.document.getElementById("banner"), banB = ban && !ban.hidden ? ban.offsetTop + ban.offsetHeight : 0;
+    const lx = 14, colW = W - 28, top = Math.max(112, banB + 14), font = (wgt) => `${wgt} 16px ${T.body}`;
+    g.font = font(700);
+    const fits = steps.every((s, i) => g.measureText(`${i + 1}.  ${s}`).width <= colW - 28);
+    const cur = mode === "time" ? step : G._reps % steps.length;
+    let y = top;
+    if (fits) {
+      steps.forEach((s, i) => {
+        const on = i === cur;
+        rr(g, lx, y, colW, 40, 11); g.fillStyle = on ? alpha(T.go, 0.14) : alpha(T.surface, 0.7); g.fill();
+        txt(g, `${i + 1}.  ${s}`, lx + 14, y + 20, 16, on ? T.ink : T.muted, { align: "left", font: T.body, weight: on ? 700 : 400 });
+        y += 46;
+      });
+    } else {
+      // long steps: in a timed session the banner already shows the current step, so the card shows the next one
+      const nextUp = mode === "time", shown = nextUp ? steps[cur + 1] : steps[cur];
+      const lines = shown ? wrapText(g, (nextUp ? "Next: " : "") + shown, colW - 32, font(nextUp ? 400 : 700)).slice(0, 3) : [], h = 40 + lines.length * 24;
+      rr(g, lx, y, colW, h, 14); g.fillStyle = nextUp ? alpha(T.surface, 0.7) : alpha(T.go, 0.14); g.fill();
+      txt(g, `Step ${cur + 1} of ${steps.length}${nextUp && !shown ? " · the last one" : ""}`, lx + 16, y + 20, 14, T.muted, { align: "left", font: T.body, weight: 600 });
+      lines.forEach((l, i) => txt(g, l, lx + 16, y + 46 + i * 24, 16, nextUp ? T.muted : T.ink, { align: "left", font: T.body, weight: nextUp ? 400 : 700 }));
+      y += h + 6;
+    }
+    if (live != null) {
+      const bx = lx, by = y + 30, bw = colW, bh = 24;
+      txt(g, opts.meter, bx, by - 14, 14, T.ink, { align: "left", font: T.body, weight: 700 });
+      rr(g, bx, by, bw, bh, bh / 2); g.fillStyle = alpha(T.surface, 0.9); g.fill();
+      rr(g, bx + 3, by + 3, Math.max(0, (bw - 6) * Math.min(1, live / 1.3)), bh - 6, (bh - 6) / 2); g.fillStyle = live >= 1 ? T.go : alpha(T.accent, 0.85); g.fill();
+      const lx2 = bx + 3 + (bw - 6) / 1.3;
+      g.strokeStyle = T.ink; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(lx2, by - 4); g.lineTo(lx2, by + bh + 4); g.stroke(); g.setLineDash([]);
+      y = by + bh + 8;
+    }
+    const pip = S.camera ? W * 0.3 + 12 : 0, cx = (W - pip) / 2, room = H - y;
+    const big = mode === "reps" ? `${G._reps}/${S.reps}` : fmtTime(Math.max(0, (S.durationS || 60) - t));
+    const cy = y + Math.max(40, Math.min(90, room * 0.22));
+    txt(g, big, cx, cy, Math.min(64, W * 0.15), T.ink, { font: T.body });
+    btn.w = Math.min(240, W - pip - 28); btn.h = 72; btn.x = cx - btn.w / 2; btn.y = Math.min(cy + 46, H - btn.h - 16);
+    rr(g, btn.x - pulse * 4, btn.y - pulse * 4, btn.w + pulse * 8, btn.h + pulse * 8, 18); g.fillStyle = T.go; g.fill();
+    txt(g, mode === "reps" ? "Done" : "Next step", cx, btn.y + btn.h / 2, 24, T.surface, { font: T.body });
+  }
   return G;
+}
+// Breaks text into lines no wider than maxW in the given canvas font.
+function wrapText(g, s, maxW, font) {
+  g.font = font;
+  const words = String(s).split(/\s+/), lines = [];
+  let line = "";
+  for (const w of words) {
+    const tryL = line ? line + " " + w : w;
+    if (line && g.measureText(tryL).width > maxW) { lines.push(line); line = w; } else line = tryL;
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 // Small inline-SVG pictures for library tiles. Exercises register their own with defineArt.

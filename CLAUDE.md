@@ -1,8 +1,8 @@
 # ReConnect
 
-Phone-controlled home stroke rehab prototype (Sling Health neuroscience team, UT Austin). A provider assigns a
-30-day plan; the patient plays exercises on a computer using their phone as a motion controller or tap pad.
-Not a medical device.
+Home stroke rehab prototype (Sling Health neuroscience team, UT Austin). A provider assigns a 30-day plan; the
+patient plays exercises in front of a computer's webcam, or on a phone or tablet by itself with its front camera
+and touch (Dec 2026). Not a medical device.
 
 - **Live site:** https://bhuvankanna.github.io/ReConnect/ (GitHub Pages, `main` branch, repo root). The root is the home
   page (`index.html`); the app itself is `app.html`.
@@ -30,6 +30,7 @@ privacy, known limits). Read it before larger changes.
 | `js/games/*.js` | One file per library section (arm, wrist, hand, trunk, memory, ...). `arm4.js` has the shoulder-blade exercises (Thumbs-Up Raise, and Shoulder Shrugs (only the trained shoulder counts; the other one's rise is taken off), Shoulder Blade Squeeze (facing the camera: fists together, then split apart, so front and back are two clear places) and Reach Punches, all measured by the camera) |
 | `js/guides.js`, `js/moveart.js` | The setup sheet before each exercise (`renderSetup()` in `js/engine.js`). `guides.js`: the words for every exercise, keyed by id (goal, getting ready, 4-5 numbered steps, what one rep is, a tip, the rep's name). Written for older stroke patients and children: short sentences, everyday words, one action per step. `moveart.js`: the two-panel "Move like this" picture (1 Start, 2 Move with an arrow) for each movement exercise, drawn from joint angles. A new exercise needs a guide entry (the smoke test checks) and, if it moves, an art entry |
 | `js/link.js`, `js/config.js` | `config.js`: the accounts server address (`api.reconnectrehab.app` on that domain, the workers.dev address elsewhere). `link.js` is a stub since phone pairing was taken out (Dec 2026): it keeps `RC.Link`, `sendPhone`, `pushStatus` and friends as no-ops so the games and engine don't change. Bring pairing back with `docs/phone-pairing.md` |
+| `js/device.js`, `js/mobile.js`, `manifest.webmanifest` | The site on a phone or tablet by itself (Dec 2026). `device.js` (loaded right after `core.js`) sets `RC.device` (`touch`, `phone`, `name`, `here` = "this phone") and the `touch`/`phone` classes on `<html>`. `mobile.js` (loaded last, does nothing without touch): `body.playing`/`body.briefing` classes, `--ph` (the play header's height) so the stage fills the screen, Screen Wake Lock while an exercise is open, the camera window's shape from the video and its big "finding" state while `Game.camLost`. CSS: the `html.touch` rules at the end of `css/app.css`; a computer never matches them. Camera on touch devices: "full" model, no RTMPose, 640×480, 15 Hz (`startCam` in `camtrack.js`). Eye exercises don't use the camera on a phone (`off("phone")` in `eyes.js`). Narrow-stage layouts (under ~520-600 px wide) in `kit.js` Guided, `hand4.js`, `memory2.js` StudyPick, `reasoning2.js` Errands and `hand2.js` Mole. The manifest and `brand/icon-192.png`/`icon-512.png` are for Add to Home Screen. `tests/phone_test.py` checks it all, and that a computer is unchanged |
 | `js/orient.js`, `js/input.js` | Phone angles. Pitch and roll are absolute, measured against gravity (`Orient.frame(q, flip, true)`): only the hold (flat, upright, on edge) comes from the phone's position when an exercise starts. There is no "center" step |
 | `site/`, `_headers`, `.assetsignore` | The site as a Cloudflare Worker for its own domain (not live yet; see `site/README.md`). `_headers` sets security headers there; GitHub Pages ignores it. A new inline `<script>` in a page needs its hash in `_headers` |
 | `relay/` | Cloudflare Worker: accounts API (`src/api.js`, D1 database, schema in `relay/migrations/`). Facilities and their join codes are made with `relay/scripts/facility.mjs`; a provider sees only their facility's patients. Patients can't delete their session history (no such route). The phone relay (`src/index.js`, `/ws`) is still in the Worker but no page uses it. See `relay/README.md` |
@@ -58,6 +59,7 @@ python tests/scene3d_test.py           # 3D stays on through slow frames, scene 
 python tests/handcam_test.py           # hand tracker loads and answers, models switch per exercise (fake camera)
 python tests/settings_test.py          # every setting on every setup sheet works and reaches the game
 python tests/camgames_test.py          # reworked camera games played from made-up readings: right counts, only the trained side
+python tests/phone_test.py             # the site on a phone: layout upright and on its side, touch, camera settings, computer unchanged
 python tests/smoke_test.py             # end to end, local mode (needs: pip install playwright && python -m playwright install chromium)
 node tests/api_test.mjs                # accounts server: facility access, limits on wrong guesses
 python tests/cloud_test.py             # accounts on several devices, facility codes (both start their own `wrangler dev`; apply migrations --local first, see relay/README.md)

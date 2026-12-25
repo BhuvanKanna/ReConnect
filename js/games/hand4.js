@@ -174,13 +174,14 @@ function HandCam(S, spec) {
     for (let k = 0; k < n; k++) { g.beginPath(); g.arc(dx0 + k * dg, 122, 6, 0, TAU); g.fillStyle = k < G._reps ? T.go : alpha(T.ink, 0.15); g.fill(); }
     // left to right: the scene, the meter, then the count and Done (kept clear of the camera window in the
     // bottom-right corner)
-    const narrow = W < 760, sx = narrow ? W * 0.36 : W * 0.3, R = Math.min(narrow ? W * 0.22 : W * 0.16, H * 0.22);
+    // tight: a phone held upright (under 480 wide), where the three have to share very little width
+    const narrow = W < 760, tight = W < 480, sx = tight ? W * 0.24 : narrow ? W * 0.36 : W * 0.3, R = Math.min(tight ? W * 0.19 : narrow ? W * 0.22 : W * 0.16, H * 0.22);
     const sy = H * 0.55;
     if (!world) SCENES[spec.scene](g, sx, sy, R, { c, hold: ctr.closed ? holdShare : 0, reps: G._reps, goal: S.reps, pop, t, ready: ctr.ready });
     // the meter: how closed the hand is, the line where a squeeze counts, and the hand opening and closing while the
     // camera learns its range
-    const mx = narrow ? W * 0.72 : W * 0.56, mh = Math.min(H * 0.48, 290), my = H * 0.56 - mh / 2, mw = 34;
-    panel(mx - 44, my - 38, 88, mh + 74);
+    const mx = tight ? W * 0.57 : narrow ? W * 0.72 : W * 0.56, mh = Math.min(H * 0.48, 290), my = H * 0.56 - mh / 2, mw = 34;
+    panel(mx - (tight ? 38 : 44), my - 38, tight ? 76 : 88, mh + 74);
     g.fillStyle = world ? alpha(T.ink, 0.1) : alpha(T.surface, 0.9); rr(g, mx - mw / 2, my, mw, mh, mw / 2); g.fill();
     const fillH = mh * clamp(c, 0, 1);
     g.fillStyle = ctr.closed ? T.go : alpha(T.accent, 0.85); rr(g, mx - mw / 2 + 4, my + mh - fillH, mw - 8, Math.max(0, fillH), (mw - 8) / 2); g.fill();
@@ -191,15 +192,15 @@ function HandCam(S, spec) {
     if (!narrow && !world) txt(g, "counts above the line", mx + mw / 2 + 12, zy, 13, T.muted, { font: T.body, weight: 500, align: "left" });
     if (!ctr.ready && seen) emoji(g, Math.floor(t * 1.2) % 2 ? "✊" : "🖐️", mx, my + mh * 0.68, 36);
     // count with the hold ring, and the Done button
-    const cx = narrow ? W * 0.88 : W * 0.72, cy = H * 0.36, rr0 = narrow ? 38 : 54;
-    panel(cx - (narrow ? 62 : 86), cy - rr0 - 16, narrow ? 124 : 172, rr0 * 2 + 118);
+    const cx = tight ? W * 0.84 : narrow ? W * 0.88 : W * 0.72, cy = H * 0.36, rr0 = tight ? 32 : narrow ? 38 : 54, pw = tight ? 46 : narrow ? 62 : 86;
+    panel(cx - pw, cy - rr0 - 16, pw * 2, rr0 * 2 + 118);
     g.beginPath(); g.arc(cx, cy, rr0, 0, TAU); g.fillStyle = alpha(T.surface, 0.95); g.fill();
     if (ctr.closed && hold > 0) { g.beginPath(); g.arc(cx, cy, rr0 - 4, -Math.PI / 2, -Math.PI / 2 + TAU * holdShare); g.strokeStyle = T.go; g.lineWidth = 8; g.lineCap = "round"; g.stroke(); }
     txt(g, `${G._reps}/${S.reps}`, cx, cy, narrow ? 24 : 32, T.ink, { font: T.body });
-    btn.w = narrow ? 100 : 140; btn.h = 46; btn.x = cx - btn.w / 2; btn.y = cy + rr0 + 18;
+    btn.w = tight ? 84 : narrow ? 100 : 140; btn.h = 46; btn.x = cx - btn.w / 2; btn.y = cy + rr0 + 18;
     rr(g, btn.x, btn.y, btn.w, btn.h, 14); g.fillStyle = alpha(T.ink, 0.08); g.fill();
     txt(g, "Done", cx, btn.y + btn.h / 2, 19, T.ink, { font: T.body, weight: 700 });
-    txt(g, "or press Space", cx, btn.y + btn.h + 15, 12, T.muted, { font: T.body, weight: 400 });
+    if (!(RC.device && RC.device.touch)) txt(g, "or press Space", cx, btn.y + btn.h + 15, 12, T.muted, { font: T.body, weight: 400 });
   });
   return G;
 }

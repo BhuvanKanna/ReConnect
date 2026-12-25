@@ -69,7 +69,7 @@ function view() {
         ${codeField()}
         ${err()}<button class="btn login-wide" type="submit">Create account</button>
       </form>
-      <p class="note">Write your username and password down somewhere safe. You'll use them to sign in on any computer.</p>`;
+      <p class="note">Write your username and password down somewhere safe. You'll use them to sign in on any phone or computer.</p>`;
   }
   if (UI.step === "patient") {
     const list = db().patients();
@@ -112,7 +112,7 @@ function view() {
     </div>
     <button class="btn alt login-wide login-demo" id="loginDemo" type="button">Try the demo</button>
     <p class="login-hint login-demo-hint">See and play every exercise, without an account. Nothing is saved.</p>
-    <p class="note">${cloud() ? "Sign in on any computer to pick up where you left off." : "Accounts are saved in this browser only."} ReConnect is a research prototype, not a medical device.</p>`;
+    <p class="note">${cloud() ? "Sign in on any phone or computer to pick up where you left off." : "Accounts are saved in this browser only."} ReConnect is a research prototype, not a medical device.</p>`;
 }
 
 function render() {

@@ -63,7 +63,7 @@ function FingerRhythm(S) {
   };
   G.typing = true; // input.js passes letter keys on
   G.padLabels = () => ["1", "2", "3", "4"];
-  G.status = () => ({ title: "Tap when a note reaches the line", text: streak > 2 ? `${streak} in a row` : `Match the lane of each note. On a keyboard: ${row.toUpperCase().split("").join(" ")}.` });
+  G.status = () => ({ title: "Tap when a note reaches the line", text: streak > 2 ? `${streak} in a row` : RC.device && RC.device.touch ? "Tap the lane each note is in." : `Match the lane of each note. On a keyboard: ${row.toUpperCase().split("").join(" ")}.` });
   G.stats = () => { const hits = notes.filter((x) => x.hit).length; return [["Notes hit", `${hits} / ${total}`], ["Hit rate", `${Math.round((hits / total) * 100)}%`], ["Longest streak", String(best)]]; };
   G.debug = () => ({ t, notes, rects, win });
   G.draw = function (g, W, H) {
