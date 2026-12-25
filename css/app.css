@@ -1,32 +1,32 @@
 /* ReConnect app (app.html). Same world as the public site (css/site.css, DESIGN.md): the patient's week as a
-   pill organizer. Cool grey ground, white sheets, ink type and ink controls, one marigold "lid" colour for the
+   pill organizer. Bone ground, light sheets, charcoal type and controls, one sage "lid" colour for the
    main action of each screen and for "today", red only for pain and warnings.
    Headings, buttons and labels are set in Archivo; reading text in Atkinson Hyperlegible Next (made by the
    Braille Institute for readers with low vision); Fredoka is kept for words drawn inside the games (--display).
    Numbers use tabular figures. --primary is ink: it colours text, strokes and focus rings, so it must stay dark. */
 :root {
-  --bg: #f4f5f6;            /* compartment grey, shared with the public site's wells */
-  --surface: #ffffff;
-  --sunk: #eceef0;          /* one tone step below the ground: wells, tracks, inactive chips */
-  --ink: #121417;
-  --muted: #4f565e;
-  --line: #d4d8dc;          /* only for form controls and table rules */
-  --primary: #121417;
-  --primary-ink: #ffffff;
-  --primary-soft: #fff4d1;
-  --lid: #ffc21a;           /* marigold: the screen's main action, today, the selected choice */
-  --lid-deep: #f0ad00;
-  --on-lid: #121417;
+  --bg: #f4f2ec;            /* bone, the public site's ground */
+  --surface: #fbfaf7;
+  --sunk: #ebe8e0;          /* one tone step below the ground: wells, tracks, inactive chips */
+  --ink: #23262b;
+  --muted: #50545a;
+  --line: #d5d1c6;          /* only for form controls and table rules */
+  --primary: #23262b;
+  --primary-ink: #f4f2ec;
+  --primary-soft: #e1e8e0;
+  --lid: #4c6653;           /* sage: the screen's main action, today, the selected choice */
+  --lid-deep: #3f5a47;
+  --on-lid: #f4f2ec;
   --brain: #2f4fc4;
   --brain-soft: #e5eafb;
-  --accent: #e09a00;        /* game targets: the thing to reach for */
-  --accent-ink: #7a4f00;
+  --accent: #4c6653;        /* game targets: the thing to reach for */
+  --accent-ink: #3f5a47;
   --go: #1f7a4d;
   --warn: #b3321a;
-  --sky-top: #dde5ec; --sky-bot: #f5f2ea; --hill: #c9d3cf; --stage: #eceef0;
+  --sky-top: #dfe5df; --sky-bot: #f4f2ec; --hill: #c9d3c8; --stage: #ebe8e0;
   --paper: var(--bg);
-  --shadow: 0 0 0 1px rgba(18, 20, 23, .05), 0 10px 28px -16px rgba(18, 20, 23, .26);
-  --shadow-lg: 0 1px 0 rgba(18, 20, 23, .04), 0 24px 60px -28px rgba(18, 20, 23, .42);
+  --shadow: 0 0 0 1px rgba(35, 38, 43, .05), 0 10px 28px -16px rgba(35, 38, 43, .26);
+  --shadow-lg: 0 1px 0 rgba(35, 38, 43, .04), 0 24px 60px -28px rgba(35, 38, 43, .42);
   --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Verdana", "Segoe UI", sans-serif;
   --head: "Archivo", "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
   --display: "Fredoka", "Verdana", "Segoe UI", sans-serif; --body: var(--font); --mono: var(--font);
@@ -36,9 +36,9 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1012; --surface: #17191c; --sunk: #1f2225; --ink: #f2f2f0; --muted: #b3b8be; --line: #33373c;
-    --primary: #f2f2f0; --primary-ink: #121417; --primary-soft: #2c2612; --brain: #9db0f5; --brain-soft: #1c2440;
-    --accent: #ffc21a; --accent-ink: #ffd25a; --go: #5fd39a; --warn: #ff8a70;
+    --bg: #17191c; --surface: #1d2024; --sunk: #25282c; --ink: #f4f2ec; --muted: #b9b7b0; --line: #3a3e44;
+    --primary: #f4f2ec; --primary-ink: #17191c; --primary-soft: #243029; --lid: #9ab89f; --lid-deep: #b2cbb6; --on-lid: #17191c; --brain: #9db0f5; --brain-soft: #1c2440;
+    --accent: #9ab89f; --accent-ink: #b2cbb6; --go: #5fd39a; --warn: #ff8a70;
     --sky-top: #161c22; --sky-bot: #1e1f1c; --hill: #22302d; --stage: #15171a;
     --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 30px -16px rgba(0, 0, 0, .6);
     --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, .7);
@@ -46,9 +46,9 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1012; --surface: #17191c; --sunk: #1f2225; --ink: #f2f2f0; --muted: #b3b8be; --line: #33373c;
-  --primary: #f2f2f0; --primary-ink: #121417; --primary-soft: #2c2612; --brain: #9db0f5; --brain-soft: #1c2440;
-  --accent: #ffc21a; --accent-ink: #ffd25a; --go: #5fd39a; --warn: #ff8a70;
+  --bg: #17191c; --surface: #1d2024; --sunk: #25282c; --ink: #f4f2ec; --muted: #b9b7b0; --line: #3a3e44;
+  --primary: #f4f2ec; --primary-ink: #17191c; --primary-soft: #243029; --lid: #9ab89f; --lid-deep: #b2cbb6; --on-lid: #17191c; --brain: #9db0f5; --brain-soft: #1c2440;
+  --accent: #9ab89f; --accent-ink: #b2cbb6; --go: #5fd39a; --warn: #ff8a70;
   --sky-top: #161c22; --sky-bot: #1e1f1c; --hill: #22302d; --stage: #15171a;
   --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 30px -16px rgba(0, 0, 0, .6);
   --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, .7);

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How ReConnect works</title>
+<meta name="description" content="Scroll through a patient's day with ReConnect and the therapist's side: building a 30-day plan, reviewing each session, and changing the plan.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ReConnect">
+<meta property="og:title" content="How ReConnect works">
+<meta property="og:description" content="Scroll through a patient's day with ReConnect and the therapist's side: building a 30-day plan, reviewing each session, and changing the plan.">
+<link rel="canonical" href="https://reconnectrehab.app/how.html">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="icon" href="brand/reconnect-icon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ReConnect">
+<script src="js/how.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="logo" href="index.html#home" rel="home" aria-label="ReConnect home"><img src="brand/reconnect-logo.svg" alt="ReConnect" width="196" height="34"></a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="demo.html">Demo</a>
+      <a href="how.html" aria-current="page">How it works</a>
+      <a href="clinics.html">For clinics</a>
+    </nav>
+    <div class="head-actions">
+      <a class="btn quiet" href="index.html#start">Sign in</a>
+      <a class="btn" href="app.html#demo">Try the app</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero page-hero how-hero" aria-labelledby="howTitle">
+  <div class="wrap">
+    <div class="hero-words">
+      <h1 id="howTitle">How ReConnect works</h1>
+      <p class="lede">Scroll through a patient's day at home, then through the therapist's side: building the plan, reviewing each session and changing the plan.</p>
+      <div class="hero-actions">
+        <a class="btn big" href="#patients">A patient's day</a>
+        <a class="btn line big" href="#therapists">The therapist's side</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="story" id="patients" data-story="patient" data-len="9.4" aria-labelledby="patTitle">
+  <div class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="cap" data-w="-1 0 0.6 0.95">
+      <h2 id="patTitle">A patient's day</h2>
+      <p>The therapist plans it. The patient follows today's list in front of a webcam or a propped-up phone.</p>
+    </div>
+    <div class="cap" data-w="1.05 1.35 2.25 2.55">
+      <h3>The therapist sets a 30-day plan.</h3>
+      <p>Each day gets its exercises, each with a level and a number of reps or minutes.</p>
+    </div>
+    <div class="cap" data-w="2.75 3.05 3.9 4.2">
+      <h3>The patient opens today's list.</h3>
+      <p>After sign-in, only today's exercises show. Each one starts with an animation of the movement and short written steps.</p>
+    </div>
+    <div class="cap" data-w="4.4 4.7 5.85 6.15">
+      <h3>The camera measures each rep.</h3>
+      <p>Joint angles are measured on the device. Video is never saved or uploaded.</p>
+    </div>
+    <div class="cap" data-w="6.3 6.55 7.0 7.25">
+      <h3>Then the patient rates it.</h3>
+      <p>Easy, Just right, Hard or It hurt. It hurt stops that exercise for the day and alerts the therapist.</p>
+    </div>
+    <div class="cap" data-w="7.45 7.7 99 99">
+      <h3>The day is done when every exercise has a tick.</h3>
+      <p>My progress shows the streak and the whole 30-day plan as a calendar.</p>
+      <div class="cap-acts"><a class="btn" href="app.html#demo">Try the app</a><a class="btn line" href="#therapists">The therapist's side</a></div>
+    </div>
+    <p class="tag" aria-hidden="true">Illustration</p>
+  </div>
+</section>
+
+<section class="story" id="therapists" data-story="provider" data-len="8.6" aria-labelledby="proTitle">
+  <div class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="cap" data-w="-1 0 0.6 0.95">
+      <h2 id="proTitle">The therapist's side</h2>
+      <p>The provider portal is where the plan is built and where every session the patient completes comes back.</p>
+    </div>
+    <div class="cap" data-w="1.0 1.3 2.1 2.4">
+      <h3>Choose the exercises for each day.</h3>
+      <p>Pick a start date, then add exercises to each of the 30 days, or leave a day as rest.</p>
+    </div>
+    <div class="cap" data-w="2.55 2.85 3.6 3.9">
+      <h3>Set the level, reps and target.</h3>
+      <p>Each exercise has Easy, Medium and Hard levels, a number of reps, and for many, a target angle. Standing and balance exercises stay off until you enable them.</p>
+    </div>
+    <div class="cap" data-w="4.05 4.35 5.0 5.3">
+      <h3>Sessions come back as the patient exercises.</h3>
+      <p>Each one shows the day, the reps done, the angles reached and how it felt, marked as assigned or extra.</p>
+    </div>
+    <div class="cap" data-w="5.45 5.75 6.3 6.6">
+      <h3>A report of pain is flagged.</h3>
+      <p>When a patient taps It hurt, the portal shows an alert so you can check in before the next session.</p>
+    </div>
+    <div class="cap" data-w="6.75 7.05 99 99">
+      <h3>Then change the plan.</h3>
+      <p>Raise or lower a level for the days ahead. Results export as a CSV file or a printable report.</p>
+      <div class="cap-acts"><a class="btn" href="app.html#provider">Provider sign in</a><a class="btn line" href="clinics.html">For clinics</a></div>
+    </div>
+    <p class="tag" aria-hidden="true">Illustration</p>
+  </div>
+</section>
+
+<div class="notice"><div class="wrap"><p><b>ReConnect is a research prototype.</b> It is not a medical device and has not been clinically tested. Use it as part of a plan from your care team.</p></div></div>
+<!-- PLACEHOLDER (ask Bhuvan before filling in): any statement about clinical validation, HIPAA or FDA status goes here, only once it is true and approved. -->
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div>
+      <img src="brand/reconnect-logo.svg" alt="ReConnect" width="150" height="26">
+      <p>Built by Bhuvan Kanna at UT Austin.<br>A research prototype, not a medical device.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="demo.html">Exercise demos</a>
+      <a href="how.html">How it works</a>
+      <a href="clinics.html">For clinics</a>
+      <a href="app.html#patient">Patient sign in</a>
+      <a href="app.html#provider">Provider sign in</a>
+      <a href="https://github.com/BhuvanKanna/ReConnect">Source code</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
