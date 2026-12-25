@@ -19,12 +19,13 @@
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = (k) => 1 - Math.pow(1 - clamp(k), 3);
 
-  let W = 0, H = 0, dpr = 1, mobile = false;
+  let W = 0, H = 0, dpr = 1, mobile = false, capH = 0;
   function size() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = cv.clientWidth; H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     mobile = W <= 820;
+    capH = mobile ? Math.max(...caps.map((c) => c.el.offsetHeight)) : 0;
     dirty = true;
   }
 
@@ -50,7 +51,12 @@
 
   // The scene's box: right of the captions on a wide screen, above them on a phone.
   function box() {
-    if (mobile) { const S = Math.min(W * 0.9, H * 0.46); return { cx: W * 0.5, cy: Math.max(92 + S * 0.42, H * 0.33), S }; }
+    if (mobile) {
+      // the space between the top bar and the tallest caption
+      const capTop = H - capH - Math.max(22, H * 0.04), room = Math.max(160, capTop - 84);
+      const S = Math.min(W * 0.9, room * 0.92, H * 0.46);
+      return { cx: W * 0.5, cy: 76 + room / 2, S };
+    }
     const S = Math.min(W * 0.46, H * 0.74); return { cx: W * 0.68, cy: H * 0.52, S };
   }
 
