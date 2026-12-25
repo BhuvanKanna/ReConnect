@@ -29,8 +29,8 @@
 <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191c" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ReConnect">
@@ -43,6 +43,7 @@
     <a class="logo" href="index.html#home" rel="home" aria-label="ReConnect home"><img src="brand/reconnect-logo.svg" alt="ReConnect" width="196" height="34"></a>
     <nav class="site-nav" aria-label="Site">
       <a href="demo.html">Demo</a>
+      <a href="how.html">How it works</a>
       <a href="clinics.html">For clinics</a>
     </nav>
     <div class="head-actions">
@@ -100,34 +101,30 @@
   <div class="wrap">
     <div class="sec-head">
       <h2 id="howTitle">How a plan works</h2>
+      <p class="lede">One plan, two people. The therapist builds it and reviews it; the patient follows it at home, one day at a time.</p>
     </div>
-    <div class="lanes">
-      <p class="lane-name t" aria-hidden="true">Therapist</p>
-      <p class="lane-name p" aria-hidden="true">Patient</p>
-      <span class="lane-track t" aria-hidden="true"></span>
-      <span class="lane-track p" aria-hidden="true"></span>
-      <ol class="lane-steps">
-        <li class="t">
-          <h3>The therapist builds the plan</h3>
-          <p>A start date, then exercises for each day, each with a level and a number of reps or minutes. Standing and balance exercises stay off until the therapist enables them for that patient.</p>
-        </li>
-        <li class="p">
-          <h3>The patient sees today's list</h3>
-          <p>After sign-in the patient sees only today's exercises. Each opens with an animation of the movement, short written steps and a safety note, and ReConnect can read the instructions aloud.</p>
-        </li>
-        <li class="p">
-          <h3>The patient exercises on camera</h3>
-          <p>The camera measures joint angles on the device during each exercise. Afterwards the patient rates it as Easy, Just right, Hard or It hurt.</p>
-        </li>
-        <li class="t">
-          <h3>The therapist reviews</h3>
-          <p>The provider portal shows completed days, marks each session as assigned or extra, and flags any report of pain. Results export as a CSV file or a printable report.</p>
-        </li>
-      </ol>
+    <div class="how-pair">
+      <a class="how-card" href="how.html#patients">
+        <h3>A patient's day</h3>
+        <ol>
+          <li>Opens today's list after signing in</li>
+          <li>Watches each movement, then does it on camera</li>
+          <li>Rates each exercise: Easy, Just right, Hard or It hurt</li>
+        </ol>
+        <span class="how-go">Scroll through a day <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="how-card dark" href="how.html#therapists">
+        <h3>The therapist's side</h3>
+        <ol>
+          <li>Builds a 30-day plan with levels, reps and targets</li>
+          <li>Sees each session come back, with any report of pain flagged</li>
+          <li>Changes the plan and exports a CSV file or a report</li>
+        </ol>
+        <span class="how-go">Scroll through the portal <span aria-hidden="true">→</span></span>
+      </a>
     </div>
   </div>
 </section>
-
 <section class="band alt" id="patients" aria-labelledby="patTitle">
   <div class="wrap split">
     <div class="split-words">
@@ -253,6 +250,7 @@
     </div>
     <nav aria-label="Footer">
       <a href="demo.html">Exercise demos</a>
+      <a href="how.html">How it works</a>
       <a href="clinics.html">For clinics</a>
       <a href="app.html#patient">Patient sign in</a>
       <a href="app.html#provider">Provider sign in</a>
