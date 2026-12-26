@@ -15,6 +15,7 @@
   --primary-ink: #f4f2ec;
   --primary-soft: #e1e8e0;
   --lid: #4c6653;           /* sage: the screen's main action, today, the selected choice */
+  --logo: #6e8b74;          /* the logo mark, as on the public site and the app icons */
   --lid-deep: #3f5a47;
   --on-lid: #f4f2ec;
   --brain: #2f4fc4;
@@ -37,7 +38,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #17191c; --surface: #1d2024; --sunk: #25282c; --ink: #f4f2ec; --muted: #b9b7b0; --line: #3a3e44;
-    --primary: #f4f2ec; --primary-ink: #17191c; --primary-soft: #243029; --lid: #9ab89f; --lid-deep: #b2cbb6; --on-lid: #17191c; --brain: #9db0f5; --brain-soft: #1c2440;
+    --primary: #f4f2ec; --primary-ink: #17191c; --primary-soft: #243029; --lid: #9ab89f; --logo: #9ab89f; --lid-deep: #b2cbb6; --on-lid: #17191c; --brain: #9db0f5; --brain-soft: #1c2440;
     --accent: #9ab89f; --accent-ink: #b2cbb6; --go: #5fd39a; --warn: #ff8a70;
     --sky-top: #161c22; --sky-bot: #1e1f1c; --hill: #22302d; --stage: #15171a;
     --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 30px -16px rgba(0, 0, 0, .6);
@@ -47,7 +48,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #17191c; --surface: #1d2024; --sunk: #25282c; --ink: #f4f2ec; --muted: #b9b7b0; --line: #3a3e44;
-  --primary: #f4f2ec; --primary-ink: #17191c; --primary-soft: #243029; --lid: #9ab89f; --lid-deep: #b2cbb6; --on-lid: #17191c; --brain: #9db0f5; --brain-soft: #1c2440;
+  --primary: #f4f2ec; --primary-ink: #17191c; --primary-soft: #243029; --lid: #9ab89f; --logo: #9ab89f; --lid-deep: #b2cbb6; --on-lid: #17191c; --brain: #9db0f5; --brain-soft: #1c2440;
   --accent: #9ab89f; --accent-ink: #b2cbb6; --go: #5fd39a; --warn: #ff8a70;
   --sky-top: #161c22; --sky-bot: #1e1f1c; --hill: #22302d; --stage: #15171a;
   --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 30px -16px rgba(0, 0, 0, .6);
@@ -106,7 +107,7 @@ select { padding: 10px 12px; min-height: 44px; border-radius: 12px; border: 1.5p
 /* ---------- header ---------- */
 .top { position: relative; display: flex; align-items: center; gap: 16px 20px; flex-wrap: wrap; justify-content: space-between; }
 .brand { display: flex; align-items: center; text-decoration: none; border-radius: 8px; }
-.brand .logo { display: block; height: 46px; width: auto; color: var(--primary); }
+.brand .logo { display: block; height: 46px; width: auto; color: var(--logo); }
 .brand .logo .ink { fill: var(--ink); }
 nav.tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 6px; padding: 5px; box-shadow: var(--shadow); }
 nav.tabs button { border: 0; background: transparent; padding: 10px 18px; min-height: 44px; border-radius: 6px; font-weight: 700; color: var(--muted); }
