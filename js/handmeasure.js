@@ -46,16 +46,19 @@ function read(kind, hand) { return hand && hand.world && READ[kind] ? READ[kind]
 // answers { ok, why }: why names what is wrong, for the game to say. First guesses, for the therapists to tune:
 // - TOUCH: a pinch's two fingertips count as touching within 40 (about 3.5 cm for an adult hand: the tracker's tip
 //   points are at the ends of the fingers, so pads that touch still read 1 to 2 cm apart).
-// - TRI: in Tripod Pinch all three tips are within 30 of each other, and the thumb is about as near the index tip as
-//   the middle tip (within SPLIT = 15 of each other). The index and middle fingers lie side by side, so their tips are
-//   only 2 to 3 cm apart anyway: a thumb on the middle tip alone is within reach of the index tip too, and only this
-//   balance tells the two apart. Fingertip Pinch is the other way round: the middle tip has to be at least SPLIT
-//   further from the thumb than the index tip is, so no hand counts as both.
+// - TRI, IM, CURL_TRI: Tripod Pinch (loosened Dec 26 2026: the first limits, 30 apart and the thumb within 15 of
+//   equally near both tips, missed real three-finger pinches; the tracker's tip points sit at the ends of the fingers
+//   and its depth wobbles by about a centimetre). The thumb tip is within 48 of the index tip and of the middle tip,
+//   the index and middle tips within 40 of each other, and both fingers bend toward it: each bends at least
+//   CURL_TRI = 0.35 as far as the other. A finger left out of the pinch stays straighter, or its tip ends too far
+//   away, so thumb and index alone, or thumb and middle alone, don't count. When both fingers read straight (the
+//   tracker lost the bend), the thumb has to be about as near one tip as the other (within SPLIT_TRI = 20).
+// - SPLIT: Fingertip Pinch needs the middle tip at least 15 further from the thumb than the index tip is.
 // - KEY_TOUCH: Key Pinch's thumb is on the side of the index finger within 25, nearer to it than to the index tip
 //   (by 8) and nearer than to the middle finger's side.
 // - CURL_SHARE: in a fist every finger bends at least half as far as the most bent one (a half fist is fine, one
 //   finger left straight is not).
-const FIT = { TOUCH: 40, TRI: 30, SPLIT: 15, KEY_TOUCH: 25, CURL_SHARE: 0.5 };
+const FIT = { TOUCH: 40, TRI: 48, IM: 40, CURL_TRI: 0.35, SPLIT_TRI: 20, SPLIT: 15, KEY_TOUCH: 25, CURL_SHARE: 0.5 };
 const FINGER = { 5: "index", 9: "middle", 13: "ring", 17: "little" };
 // How bent a finger is: 0 straight, about 0.6 in a fist. The tip's distance from its knuckle against the finger's own
 // length (its three bones), so long and short fingers read alike.
@@ -69,12 +72,18 @@ function sideGap(W, k) { const p = palm(W); return p > 0.01 ? (Math.min(toSegmen
 const yes = { ok: true, why: null }, no = (why) => ({ ok: false, why });
 function fingers(kind, W) {
   if (!W || palm(W) <= 0.01) return null;
-  const { TOUCH, TRI, SPLIT, KEY_TOUCH, CURL_SHARE } = FIT;
+  const { TOUCH, TRI, IM, CURL_TRI, SPLIT_TRI, SPLIT, KEY_TOUCH, CURL_SHARE } = FIT;
   if (kind === "tripod") { // thumb, index and middle tips all meet; ring and little can rest curled
-    const ti = gap(W, 4, 8), tm = gap(W, 4, 12), im = gap(W, 8, 12);
+    const ti = gap(W, 4, 8), tm = gap(W, 4, 12), im = gap(W, 8, 12), ci = curl(W, 5), cm = curl(W, 9);
     if (ti > TRI && tm > TRI) return no("apart");
-    if (Math.abs(ti - tm) >= SPLIT || Math.max(ti, tm) > TRI) return no(ti > tm ? "index" : "middle"); // the thumb is on one of them only
-    return im <= TRI ? yes : no("apart"); // each near the thumb, but not at one point
+    if (ti > TRI) return no("index");
+    if (tm > TRI) return no("middle");
+    const most = Math.max(ci || 0, cm || 0);
+    if (most >= 0.05) { // a finger that isn't bending toward the thumb is resting beside the pinch, not in it
+      if (ci < most * CURL_TRI) return no("index");
+      if (cm < most * CURL_TRI) return no("middle");
+    } else if (Math.abs(ti - tm) >= SPLIT_TRI) return no(ti > tm ? "index" : "middle");
+    return im <= IM ? yes : no("apart"); // each near the thumb, but not at one point
   }
   if (kind === "tip") { // thumb tip to index tip, and only the index
     const ti = gap(W, 4, 8), tm = gap(W, 4, 12);
@@ -221,7 +230,7 @@ function sideLock(side) {
 //   `short` so the game can say "hold it longer".
 // - With `fit` (from `fingers`), the hand only closes when the right fingers are doing it. A close made with the wrong
 //   fingers for half a second sets `miss` (what is wrong, for the game to say) and counts as `wrong` when the hand opens
-//   again; a counted close that goes wrong for more than 0.4 s is dropped (shorter flickers are tracker noise).
+//   again; a counted close that goes wrong for more than 0.6 s is dropped (shorter flickers are tracker noise).
 function gripCounter(opts) {
   const minSpan = opts.minSpan || 20, hold = opts.hold || 0, closeAt = opts.closeAt || 0.35, openAt = opts.openAt || 0.65;
   const st = { count: 0, closed: false, held: 0, share: 1, ready: false, lo: null, hi: null, short: 0, best: 0, wrong: 0, miss: null };
@@ -247,7 +256,7 @@ function gripCounter(opts) {
       else if (st.share < closeAt) { off += dt; if (off >= 0.5) { tried = true; st.miss = fit.why; } }
     } else {
       bad = ok ? 0 : bad + dt;
-      if (bad > 0.4) { st.closed = false; st.held = 0; bad = 0; off = 0.5; tried = true; st.miss = fit.why; return st; }
+      if (bad > 0.6) { st.closed = false; st.held = 0; bad = 0; off = 0.5; tried = true; st.miss = fit.why; return st; }
       st.held += dt; st.best = Math.max(st.best, st.held);
     }
     return st;
