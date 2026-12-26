@@ -37,8 +37,27 @@ const tipGap = (W) => gap(W, 4, 8);
 function keyGap(W) { const p = palm(W); if (!(p > 0.01)) return null; return (Math.min(toSegment(W[4], W[5], W[6]), toSegment(W[4], W[6], W[7])) / p) * 100; }
 // Tripod pinch: the largest gap between the thumb, index and middle fingertips, so all three have to meet at one point.
 function tripodGap(W) { const a = gap(W, 4, 8), b = gap(W, 4, 12), c = gap(W, 8, 12); return a == null || b == null || c == null ? null : Math.max(a, b, c); }
-const READ = { open: openness, tip: tipGap, key: keyGap, tripod: tripodGap };
-function read(kind, hand) { return hand && hand.world && READ[kind] ? READ[kind](hand.world) : null; }
+// Tripod Pinch in the flat camera picture (Dec 26 2026, third try). The 3D estimate's depth wobbles by about a
+// centimetre at the fingertips, more than the gaps being judged, so the three tip gaps are measured across the
+// picture only and divided by the hand's size there (the larger of wrist to middle knuckle, and 1.3 x the width
+// across the knuckles, so a hand tipped a little stays the same size). x is stretched by the picture's shape
+// (`aspect`, width / height). Without picture points (the tests' synthetic hands) the 3D points' x and y are used,
+// which is the same view: x across, y down, depth dropped.
+function flat(hand, aspect) {
+  const L = hand && hand.lm && hand.lm.length >= 21 ? hand.lm : hand && hand.world, k = hand && hand.lm ? aspect || 16 / 9 : 1;
+  if (!L || !L[0] || !L[4] || !L[5] || !L[8] || !L[9] || !L[12] || !L[17]) return null;
+  const d = (a, b) => Math.hypot((L[a].x - L[b].x) * k, L[a].y - L[b].y);
+  const size = Math.max(d(0, 9), 1.3 * d(5, 17));
+  if (!(size > 1e-4)) return null;
+  const g = (a, b) => (d(a, b) / size) * 100;
+  return { ti: g(4, 8), tm: g(4, 12), im: g(8, 12) };
+}
+function tripodFlat(hand, aspect) { const f = flat(hand, aspect); return f ? Math.max(f.ti, f.tm, f.im) : null; }
+const READ = { open: openness, tip: tipGap, key: keyGap };
+function read(kind, hand, aspect) {
+  if (kind === "tripod") return tripodFlat(hand, aspect);
+  return hand && hand.world && READ[kind] ? READ[kind](hand.world) : null;
+}
 
 // Are the right fingers doing it? (Dec 2026: Tripod Pinch counted with only the thumb and middle finger.) The scores
 // above are counted against the patient's own range, so a close made with the wrong fingers could still look closed
@@ -46,19 +65,18 @@ function read(kind, hand) { return hand && hand.world && READ[kind] ? READ[kind]
 // answers { ok, why }: why names what is wrong, for the game to say. First guesses, for the therapists to tune:
 // - TOUCH: a pinch's two fingertips count as touching within 40 (about 3.5 cm for an adult hand: the tracker's tip
 //   points are at the ends of the fingers, so pads that touch still read 1 to 2 cm apart).
-// - TRI, IM, CURL_TRI: Tripod Pinch (loosened Dec 26 2026: the first limits, 30 apart and the thumb within 15 of
-//   equally near both tips, missed real three-finger pinches; the tracker's tip points sit at the ends of the fingers
-//   and its depth wobbles by about a centimetre). The thumb tip is within 48 of the index tip and of the middle tip,
-//   the index and middle tips within 40 of each other, and both fingers bend toward it: each bends at least
-//   CURL_TRI = 0.35 as far as the other. A finger left out of the pinch stays straighter, or its tip ends too far
-//   away, so thumb and index alone, or thumb and middle alone, don't count. When both fingers read straight (the
-//   tracker lost the bend), the thumb has to be about as near one tip as the other (within SPLIT_TRI = 20).
+// - NEAR, SPREAD, IM: Tripod Pinch, in the flat picture (see `flat`), in hand sizes x 100. Both the index and the
+//   middle tip are within NEAR = 50 of the thumb tip, the farther of the two is no more than SPREAD = 25 further away
+//   than the nearer (so a finger left out of the pinch, even one resting close by, doesn't count), and the index and
+//   middle tips are within IM = 45 of each other. History: Dec 25 the limits were 3D and tight (30, and the thumb
+//   within 15 of equally near both); Dec 26 they were loosened and a bend rule added; both missed real pinches on a
+//   webcam, because depth at the fingertips is the tracker's weakest reading.
 // - SPLIT: Fingertip Pinch needs the middle tip at least 15 further from the thumb than the index tip is.
 // - KEY_TOUCH: Key Pinch's thumb is on the side of the index finger within 25, nearer to it than to the index tip
 //   (by 8) and nearer than to the middle finger's side.
 // - CURL_SHARE: in a fist every finger bends at least half as far as the most bent one (a half fist is fine, one
 //   finger left straight is not).
-const FIT = { TOUCH: 40, TRI: 48, IM: 40, CURL_TRI: 0.35, SPLIT_TRI: 20, SPLIT: 15, KEY_TOUCH: 25, CURL_SHARE: 0.5 };
+const FIT = { TOUCH: 40, NEAR: 50, SPREAD: 25, IM: 45, SPLIT: 15, KEY_TOUCH: 25, CURL_SHARE: 0.5 };
 const FINGER = { 5: "index", 9: "middle", 13: "ring", 17: "little" };
 // How bent a finger is: 0 straight, about 0.6 in a fist. The tip's distance from its knuckle against the finger's own
 // length (its three bones), so long and short fingers read alike.
@@ -70,21 +88,17 @@ function curl(W, k) {
 // The thumb tip's distance from the side of a finger (knuckle to last joint), in palm lengths x 100.
 function sideGap(W, k) { const p = palm(W); return p > 0.01 ? (Math.min(toSegment(W[4], W[k], W[k + 1]), toSegment(W[4], W[k + 1], W[k + 2])) / p) * 100 : null; }
 const yes = { ok: true, why: null }, no = (why) => ({ ok: false, why });
-function fingers(kind, W) {
-  if (!W || palm(W) <= 0.01) return null;
-  const { TOUCH, TRI, IM, CURL_TRI, SPLIT_TRI, SPLIT, KEY_TOUCH, CURL_SHARE } = FIT;
+function fingers(kind, W, hand, aspect) {
+  const { TOUCH, NEAR, SPREAD, IM, SPLIT, KEY_TOUCH, CURL_SHARE } = FIT;
   if (kind === "tripod") { // thumb, index and middle tips all meet; ring and little can rest curled
-    const ti = gap(W, 4, 8), tm = gap(W, 4, 12), im = gap(W, 8, 12), ci = curl(W, 5), cm = curl(W, 9);
-    if (ti > TRI && tm > TRI) return no("apart");
-    if (ti > TRI) return no("index");
-    if (tm > TRI) return no("middle");
-    const most = Math.max(ci || 0, cm || 0);
-    if (most >= 0.05) { // a finger that isn't bending toward the thumb is resting beside the pinch, not in it
-      if (ci < most * CURL_TRI) return no("index");
-      if (cm < most * CURL_TRI) return no("middle");
-    } else if (Math.abs(ti - tm) >= SPLIT_TRI) return no(ti > tm ? "index" : "middle");
-    return im <= IM ? yes : no("apart"); // each near the thumb, but not at one point
+    const f = flat(hand || { world: W }, aspect); if (!f) return null;
+    const { ti, tm, im } = f, n = Math.min(ti, tm), far = Math.max(ti, tm), out = ti > tm ? "index" : "middle";
+    const r = (ok, why) => ({ ok, why, d: { ti, tm, im } }); // d: the gaps, for the debug readout
+    if (n > NEAR) return r(false, "apart");
+    if (far > NEAR || far - n > SPREAD) return r(false, out);
+    return im <= IM ? r(true, null) : r(false, "apart");
   }
+  if (!W || palm(W) <= 0.01) return null;
   if (kind === "tip") { // thumb tip to index tip, and only the index
     const ti = gap(W, 4, 8), tm = gap(W, 4, 12);
     if (ti > TOUCH && tm > TOUCH) return no("far");
@@ -264,7 +278,7 @@ function gripCounter(opts) {
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, flat, tripodFlat, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

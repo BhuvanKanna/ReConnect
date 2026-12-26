@@ -16,6 +16,7 @@ const HM = RC.HandMeasure;
 const REPS = { params: { reps: [8, 12, 16], level: [1, 2, 3], durationS: null }, defaults: { reps: 8, level: 1, durationS: null } };
 const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
 const FINGER_NAMES = ["index", "middle", "ring", "little"];
+const DEBUG = typeof location !== "undefined" && /[?&]debug=1(&|$)/.test(location.search || "");
 const emoji = (g, s, x, y, size) => txt(g, s, x, y, size, T.ink, { font: T.body, weight: 400 });
 
 // The picture is a 3D hand that opens and closes as far as the patient's does (js/hand3d.js); the meter, the count and
@@ -102,7 +103,7 @@ function HandCam(S, spec) {
   let turn0 = null, turned = 0, wasClosed = false, notTurned = 0, turns = [];
   let t = 0, seen = false, lastCount = 0, lastShort = 0, lastWrong = 0, lastTap = -9, pop = 0, world = null, lastT = null, drawnReps = 0, flash = null, flashT = 0, cam = 0, holds = [], c = 0, since = 0;
   const btn = { x: 0, y: 0, w: 0, h: 0 };
-  let lastMiss = null;
+  let lastMiss = null, lastFit = null;
   // What to change when the wrong fingers close (the why from HandMeasure.fingers). Grip names the finger left out.
   const fixWord = (why) => (spec.fix && spec.fix[why]) || (FINGER_NAMES.includes(why) ? `Curl your ${why} finger in too` : spec.cue);
   function rep(fromCam) {
@@ -116,6 +117,7 @@ function HandCam(S, spec) {
     t += dt; pop = Math.max(0, pop - dt * 1.6); flashT = Math.max(0, flashT - dt);
     since += dt;
     if (a && a.hand != null && !a.demo) { // a new camera reading (about 20 a second): time holds between readings
+      if (a.fit) lastFit = a.fit;
       seen = true; ctr.feed(a.hand, Math.min(0.5, since), a.fit); since = 0;
       c = ctr.ready ? 1 - ctr.share : c + (0 - c) * Math.min(1, dt * 4);
       if (need) {
@@ -209,7 +211,28 @@ function HandCam(S, spec) {
     rr(g, btn.x, btn.y, btn.w, btn.h, 14); g.fillStyle = alpha(T.ink, 0.08); g.fill();
     txt(g, "Done", cx, btn.y + btn.h / 2, 19, T.ink, { font: T.body, weight: 700 });
     if (!(RC.device && RC.device.touch)) txt(g, "or press Space", cx, btn.y + btn.h + 15, 12, T.muted, { font: T.body, weight: 400 });
+    if (DEBUG) debugPanel(g, W);
   });
+  // With ?debug=1 in the address: what the finger check measured on the last reading and which rule fails, so a
+  // missed pinch can be reported with real numbers. Gaps are in hand sizes x 100 (see HandMeasure.flat).
+  function debugPanel(g, W) {
+    const F = HM.FIT, f = lastFit, d = f && f.d, L = [];
+    if (spec.id === "tripod") {
+      L.push("Tripod check (debug): gaps in hand sizes x 100");
+      L.push(d ? `thumb-index ${Math.round(d.ti)}   thumb-middle ${Math.round(d.tm)}   index-middle ${Math.round(d.im)}` : "no hand reading yet");
+      L.push(`Counts when: thumb-index and thumb-middle both under ${F.NEAR}, within ${F.SPREAD} of each other, index-middle under ${F.IM}`);
+      if (d) {
+        const far = Math.max(d.ti, d.tm), near = Math.min(d.ti, d.tm);
+        L.push(f.ok ? "Fingers: OK" : f.why === "apart" && near > F.NEAR ? `Fails: both tips over ${F.NEAR} from the thumb`
+          : f.why === "apart" ? `Fails: index-middle ${Math.round(d.im)} is over ${F.IM}`
+          : far > F.NEAR ? `Fails: ${f.why} tip ${Math.round(far)} from the thumb, over ${F.NEAR}` : `Fails: ${f.why} tip ${Math.round(far - near)} further than the other, over ${F.SPREAD}`);
+      }
+    } else L.push(`Finger check (debug): ${f ? (f.ok ? "OK" : "fails: " + f.why) : "no hand reading yet"}`);
+    L.push(`Closed ${ctr.ready ? Math.round((1 - ctr.share) * 100) + "% (counts over 65%)" : "- (still learning the range)"}   held ${ctr.held.toFixed(1)} s of ${hold} s   counted ${ctr.count}   wrong ${ctr.wrong}`);
+    const w = Math.min(W - 24, 640), h = 14 + L.length * 20;
+    g.fillStyle = alpha(T.surface, 0.94); rr(g, 12, 12, w, h, 10); g.fill();
+    L.forEach((line, i) => txt(g, line, 22, 24 + i * 20, 13, i === 0 ? T.ink : T.muted, { font: T.body, weight: i === 0 ? 700 : 500, align: "left" }));
+  }
   return G;
 }
 
