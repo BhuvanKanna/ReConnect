@@ -22,7 +22,7 @@ who plan their week. Nothing decorative that a patient could mistake for somethi
 | `--ink-2` / `--muted` | `#44484e` / `#50545a` | `#cfcdc6` / `#b9b7b0` | Secondary text |
 | `--rule` / `--line` | `#d5d1c6` | `#3a3e44` | Hairlines |
 | `--lid` | `#4c6653` | `#9ab89f` | Sage that carries text: main actions, today, the selected choice (text on it is `--on-lid`) |
-| `--sage` | `#6e8b74` | `#7d9c84` | The chosen sage, for large shapes with no text on them |
+| `--sage` | `#6e8b74` | `#7d9c84` | The chosen sage, for large shapes with no text on them; also the logo mark, app icons and favicons (`#9ab89f` in dark mode) |
 | `--lid-wash` / `--primary-soft` | `#e1e8e0` | `#243029` | The opening field, soft highlights |
 | `--hurt` | `#b8391f` | `#f0704f` | Pain reports only |
 
