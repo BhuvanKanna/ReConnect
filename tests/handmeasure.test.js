@@ -197,7 +197,7 @@ test("fingers, Fingertip Pinch: thumb to index tip only; the middle finger inste
   assert.deepEqual(fit("tip", hand({ thumbTo: (W) => W[12] })), { ok: false, why: "swap" });
   assert.deepEqual(fit("tip", tripodHand()), { ok: false, why: "middle" });
   assert.deepEqual(fit("tip", hand()), { ok: false, why: "far" });
-  // no hand counts as both a tip pinch and a tripod pinch
+  // a plain tip pinch isn't a tripod pinch, and a tight tripod isn't a plain tip pinch
   for (const W of [hand({ thumbTo: (W) => W[8] }), tripodHand(), tripodHand(0.02), hand({ thumbTo: (W) => W[12] })]) assert.ok(!(fit("tip", W).ok && fit("tripod", W).ok));
 });
 
@@ -245,4 +245,58 @@ test("grip counter with the finger check: a moment's flicker keeps the rep, fing
   const plain = H.gripCounter({ minSpan: 24, hold: 1 });
   for (const [W, s] of [[open, 1], [off, 1.5], [open, 1]]) for (let k = 0; k < s * 20; k++) plain.feed(H.read("tripod", { world: W }), 0.05);
   assert.equal(plain.count, 1);
+});
+
+// ---- Tripod Pinch on a hand shaped like a real one (Dec 26 2026: the first limits missed real three-finger pinches).
+// Fingers bend toward the camera at the knuckle, middle and last joints (degrees); bones 4.5, 2.5 and 2 cm.
+function realHand(bend = {}) {
+  const W = Array.from({ length: 21 }, () => P(0, 0));
+  for (const k of [5, 9, 13, 17]) {
+    const [a1, a2, a3] = bend[k] || [0, 0, 0], L = [0.045, 0.025, 0.02]; W[k] = KNUCKLE[k];
+    let y = KNUCKLE[k].y, z = 0, a = 0;
+    [a1, a2, a3].forEach((ang, j) => { a += (ang * Math.PI) / 180; y -= L[j] * Math.cos(a); z -= L[j] * Math.sin(a); W[k + j + 1] = P(KNUCKLE[k].x, y, z); });
+  }
+  W[1] = P(-0.03, -0.02); W[2] = P(-0.05, -0.04); W[3] = P(-0.06, -0.06); W[4] = P(-0.065, -0.08);
+  return W;
+}
+const BENT = [45, 60, 20], STRAIGHT = [0, 5, 0], RELAXED = [10, 15, 5], TUCKED = [60, 90, 40];
+const shift = (p, x, y, z) => P(p.x + x, p.y + y, p.z + z);
+const between = (A, B) => P((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
+function pinch(index, middle, thumbAt) { const W = realHand({ 5: index, 9: middle, 13: TUCKED, 17: TUCKED }); W[4] = thumbAt(W); return W; }
+const realTripods = {
+  "tips meeting in the middle": pinch(BENT, BENT, (W) => shift(between(W[8], W[12]), 0, 0.012, 0.005)),
+  "thumb nearer the index": pinch(BENT, BENT, (W) => shift(W[8], -0.003, 0.012, 0.004)),
+  "thumb nearer the middle": pinch(BENT, BENT, (W) => shift(W[12], -0.003, 0.012, 0.004)),
+  "loose, tips 3 to 3.5 cm apart": pinch([35, 50, 15], [40, 55, 15], (W) => shift(between(W[8], W[12]), 0, 0.028, 0.01)),
+};
+const twoFingers = {
+  "thumb and middle, index straight": [pinch(STRAIGHT, BENT, (W) => shift(W[12], 0, 0.01, 0)), "index"],
+  "thumb and middle, index relaxed": [pinch(RELAXED, BENT, (W) => shift(W[12], 0, 0.01, 0)), "index"],
+  "thumb and middle, index curled into the palm": [pinch([80, 100, 60], BENT, (W) => shift(W[12], 0, 0.01, 0)), "index"],
+  "thumb and index, middle straight": [pinch(BENT, STRAIGHT, (W) => shift(W[8], 0, 0.01, 0)), "middle"],
+  "thumb and index, middle relaxed": [pinch(BENT, RELAXED, (W) => shift(W[8], 0, 0.01, 0)), "middle"],
+};
+
+test("Tripod Pinch on a real-shaped hand: three fingers count, loosely held too; two fingers never do", () => {
+  for (const [name, W] of Object.entries(realTripods)) assert.equal(fit("tripod", W).ok, true, name);
+  for (const [name, [W, why]] of Object.entries(twoFingers)) assert.deepEqual(fit("tripod", W), { ok: false, why }, name);
+  assert.equal(fit("tripod", realHand()).ok, false);
+});
+
+// The camera's wobble: about 2 mm across the picture and 6 mm in depth per point, every reading.
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+const wobble = (W) => W.map((p) => P(p.x + rnd() * 0.002, p.y + rnd() * 0.002, p.z + rnd() * 0.006));
+function runShaky(ctr, seq) { for (const [W, s] of seq) for (let k = 0; k < Math.round(s * 20); k++) { const w = wobble(W); ctr.feed(H.read("tripod", { world: w }), 0.05, H.fingers("tripod", w)); } return ctr; }
+
+test("Tripod Pinch through the camera's wobble: each real pinch held 2 s counts, two-finger pinches never do", () => {
+  for (const [name, W] of Object.entries(realTripods)) {
+    const c = H.gripCounter({ minSpan: 24, hold: 2 });
+    runShaky(c, [[realHand(), 1], [W, 2.5], [realHand(), 1], [W, 2.5], [realHand(), 1], [W, 2.5], [realHand(), 1]]);
+    assert.equal(c.count, 3, name);
+  }
+  for (const [name, [W]] of Object.entries(twoFingers)) {
+    const c = H.gripCounter({ minSpan: 24, hold: 1 });
+    runShaky(c, [[realHand(), 1], [W, 2], [realHand(), 1], [W, 2], [realHand(), 1]]);
+    assert.equal(c.count, 0, name);
+  }
 });
