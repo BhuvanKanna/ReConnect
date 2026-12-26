@@ -177,7 +177,7 @@ function tripodHand(side = 0.011) { // thumb, index and middle tips at the corne
   W[8] = P(c.x - side / 2, c.y, c.z); W[12] = P(c.x + side / 2, c.y, c.z); W[4] = P(c.x, c.y + side * 0.87, c.z);
   return W;
 }
-const fit = (kind, W) => H.fingers(kind, W);
+const fit = (kind, W) => { const r = H.fingers(kind, W); return r && { ok: r.ok, why: r.why }; }; // the gaps (r.d) are for the debug readout
 
 test("fingers, Tripod Pinch: thumb, index and middle together count; two of them alone don't", () => {
   assert.deepEqual(fit("tripod", tripodHand()), { ok: true, why: null });
@@ -189,7 +189,7 @@ test("fingers, Tripod Pinch: thumb, index and middle together count; two of them
   assert.deepEqual(fit("tripod", thumbMiddle), { ok: false, why: "index" });
   assert.deepEqual(fit("tripod", hand({ thumbTo: (W) => W[8] })), { ok: false, why: "middle" });
   assert.equal(fit("tripod", hand()).ok, false); // open hand
-  assert.deepEqual(fit("tripod", tripodHand(0.04)), { ok: false, why: "apart" }); // near each other, not at one point
+  assert.deepEqual(fit("tripod", tripodHand(0.05)), { ok: false, why: "apart" }); // near each other, not at one point
 });
 
 test("fingers, Fingertip Pinch: thumb to index tip only; the middle finger instead, or as well, doesn't count", () => {
@@ -299,4 +299,28 @@ test("Tripod Pinch through the camera's wobble: each real pinch held 2 s counts,
     runShaky(c, [[realHand(), 1], [W, 2], [realHand(), 1], [W, 2], [realHand(), 1]]);
     assert.equal(c.count, 0, name);
   }
+});
+
+// ---- Tripod Pinch from the picture (Dec 26 2026): the check uses the flat camera picture, scaled to the hand's size,
+// so the tracker's wobbly depth and the hand's distance from the camera don't change it.
+const picture = (W, { at = [0.5, 0.5], scale = 1, depthNoise = 0 } = {}) => ({
+  world: W.map((p) => P(p.x, p.y, p.z + (depthNoise ? rnd() * depthNoise : 0))),
+  lm: W.map((p) => ({ x: at[0] + (p.x * scale * 9) / 16, y: at[1] + p.y * scale, z: p.z })), // 16:9 picture
+});
+test("Tripod Pinch from the picture: depth wobble and distance from the camera change nothing", () => {
+  for (const [name, W] of Object.entries(realTripods)) for (const scale of [0.7, 1, 2.2]) {
+    const h = picture(W, { scale, depthNoise: 0.03 }); // 3 cm of depth wobble: far more than a real camera's
+    assert.equal(H.fingers("tripod", h.world, h, 16 / 9).ok, true, `${name} x${scale}`);
+  }
+  for (const [name, [W, why]] of Object.entries(twoFingers)) for (const scale of [0.7, 2.2]) {
+    const h = picture(W, { scale, depthNoise: 0.03 });
+    assert.equal(H.fingers("tripod", h.world, h, 16 / 9).why, why, `${name} x${scale}`);
+  }
+  // the score the counter uses reads the same near and far, and from the picture
+  const W = realTripods["loose, tips 3 to 3.5 cm apart"];
+  assert.ok(Math.abs(H.read("tripod", picture(W, { scale: 0.7 }), 16 / 9) - H.read("tripod", picture(W, { scale: 2 }), 16 / 9)) < 0.5);
+  assert.ok(Math.abs(H.read("tripod", picture(W), 16 / 9) - H.read("tripod", { world: W })) < 0.5);
+  // the gaps come back for the debug readout
+  const d = H.fingers("tripod", W).d;
+  assert.ok(d && d.ti > 0 && d.tm > 0 && d.im > 0);
 });

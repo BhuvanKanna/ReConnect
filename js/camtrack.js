@@ -318,12 +318,12 @@ function ownHand(S, now) {
 const wrongSide = () => (lock && lock.wrong ? `That is your other hand. This is for your ${sideWord()} hand.` : null);
 const lost = (m) => { lastInput = { stale: true, wrong: lock && lock.wrong ? sideWord() + " hand" : null, what: seesOf(m), value: 0, label: m.label }; return null; };
 function handInput(m, S, now) {
-  const hand = ownHand(S, now), v = hand ? HM.read(m.read, hand) : null, h = Cam.hand;
+  const hand = ownHand(S, now), v = hand ? HM.read(m.read, hand, aspect()) : null, h = Cam.hand;
   if (v == null) return lost(m);
   // one game update per reading: the game's counter times holds from the readings themselves
   const isNew = h.t !== handT; handT = h.t;
   const turn = isNew && m.read === "key" ? HM.knuckleYaw(hand.world) : null; // Key Pinch: turning the key
-  const fit = isNew ? HM.fingers(m.read, hand.world) : null; // are the right fingers doing it (HandMeasure.fingers)
+  const fit = isNew ? HM.fingers(m.read, hand.world, hand, aspect()) : null; // are the right fingers doing it (HandMeasure.fingers)
   lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, turn, fit, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
   return lastInput;
 }

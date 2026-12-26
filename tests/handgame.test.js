@@ -63,3 +63,17 @@ test("Grip & Release: a fist counts, a fist with the index left straight doesn't
   assert.ok(wrong.titles.includes("Curl your index finger in too"), wrong.titles.join(" | "));
   assert.equal(play(def, [[open, 1], [fist, 1.5], [open, 1]]).reps, 1);
 });
+
+test("Tripod Pinch with ?debug=1: the readout draws the three gaps and the rule that fails", () => {
+  const defs = [], drawn = [];
+  const RC = { clamp: (x, a, b) => Math.max(a, Math.min(b, x)), lerp: (a, b, k) => a + (b - a) * k, TAU: Math.PI * 2, T: {}, alpha: () => "", rr() {}, txt: (g, s) => drawn.push(String(s)), HandMeasure: HM,
+    kit: { defineArt() {}, inRect: () => false }, exercise: () => null, register: (d) => defs.push(d), EXERCISES: defs, fmtTime: (s) => `${Math.round(s)} s` };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/games/hand4.js"), "utf8"), { window: { RC }, performance, Math, location: { search: "?debug=1" } });
+  const G = defs.find((d) => d.id === "tripod").make({ reps: 10, level: 1, camera: true, side: "right" });
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => ((o[k] = v), true) });
+  const W = hand({ thumbTo: (W) => W[12] });
+  G.update(0.05, { hand: HM.read("tripod", { world: W }), fit: HM.fingers("tripod", W) });
+  G.draw(g, 1000, 700, null, 1);
+  assert.ok(drawn.some((s) => /thumb-index \d+ +thumb-middle \d+ +index-middle \d+/.test(s)), drawn.join(" | "));
+  assert.ok(drawn.some((s) => /^Fails: index/.test(s)), drawn.join(" | "));
+});
