@@ -6,7 +6,9 @@ and touch (Dec 2026). Not a medical device.
 
 - **Live site:** https://bhuvankanna.github.io/ReConnect/ (GitHub Pages, `main` branch, repo root). The root is the home
   page (`index.html`); the app itself is `app.html`.
-- **Repo:** https://github.com/BhuvanKanna/ReConnect
+- **Repo:** https://github.com/BhuvanKanna/ReConnect, **private since Dec 28 2026** (Bhuvan's ask: keep the code
+  private). GitHub Pages went offline with it; the live site is https://reconnectrehab.app. Never link the repo,
+  its files or its issues from the site; inquiries and facility code requests go to bhuvan.kanna@utexas.edu.
 - Static files only, no build step. A push to `main` deploys automatically.
 
 `README.md` is the full description of the app (features, the 137 exercises, phone⇄computer message format,

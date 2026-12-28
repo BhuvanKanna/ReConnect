@@ -2,8 +2,9 @@
 // files over the 25 MiB per-file limit (listed in run_worker_first in wrangler.jsonc), from the R2
 // bucket "reconnect-big-files", at the same address, so the app needs no change. The bucket fills itself.
 const TYPES = { task: "application/octet-stream", onnx: "application/octet-stream", wasm: "application/wasm" };
-// Where a big file comes from the first time it is asked for (public repo). To replace one, put the new
-// file on main and delete the old object from the bucket.
+// Where a big file came from the first time it was asked for. The repo has been private since Dec 28 2026,
+// so this fetch now fails: all three files are already in the bucket. To replace one, upload the new file
+// to the bucket under the same key (Cloudflare dashboard > R2 > reconnect-big-files).
 const SOURCE = "https://raw.githubusercontent.com/BhuvanKanna/ReConnect/main/";
 const BIG = new Set([
   "/vendor/mediapipe/pose_landmarker_heavy.task",
