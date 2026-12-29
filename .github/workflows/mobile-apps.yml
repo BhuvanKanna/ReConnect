@@ -30,6 +30,10 @@ on:
         description: "Archive, sign and upload the iPhone app to TestFlight (needs the Apple secrets)"
         type: boolean
         default: false
+      check_server:
+        description: "Only check that the live accounts server accepts the apps (no build)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,7 +43,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  accounts-server:
+    # The apps sign in from capacitor://localhost (iOS) and https://localhost (Android): the live accounts
+    # server has to accept those origins (ALLOWED_ORIGINS in relay/wrangler.jsonc) and still refuse others.
+    # A request without a sign-in: nothing is read or written.
+    if: github.event_name == 'workflow_dispatch' && inputs.check_server
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Accounts server accepts the apps' origins, refuses others
+        run: |
+          fail=0
+          code() { curl -sS -m 20 -o /dev/null -w '%{http_code}' -H "Origin: $1" https://api.reconnectrehab.app/api/me; }
+          acao() { curl -sS -m 20 -o /dev/null -D - -X OPTIONS -H "Origin: $1" -H "Access-Control-Request-Method: POST" https://api.reconnectrehab.app/api/me | tr -d '\r' | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}'; }
+          for o in capacitor://localhost https://localhost https://reconnectrehab.app; do
+            c=$(code "$o"); a=$(acao "$o")
+            echo "$o -> /api/me without sign-in: $c, preflight allows: $a"
+            [ "$c" != "403" ] && [ "$a" = "$o" ] || fail=1
+          done
+          c=$(code https://not-reconnect.example); echo "https://not-reconnect.example -> $c (should be 403)"
+          [ "$c" = "403" ] || fail=1
+          exit $fail
+
   android:
+    if: github.event_name == 'pull_request' || !inputs.check_server
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -94,7 +121,7 @@ jobs:
           retention-days: 14
 
   ios:
-    if: github.event_name == 'workflow_dispatch' && (inputs.ios || inputs.ios_testflight)
+    if: github.event_name == 'workflow_dispatch' && !inputs.check_server && (inputs.ios || inputs.ios_testflight)
     runs-on: macos-26
     timeout-minutes: 60
     defaults:

@@ -35,9 +35,10 @@ signature or decisions. In order.
 
 ## 3. Turn on sign-in from the apps (accounts server)
 
-- [ ] Deploy the relay with the new allowed origins (`capacitor://localhost` for iPhone, `https://localhost`
-      for Android) in `relay/wrangler.jsonc`. Without this, the apps show "Origin not allowed" at sign-in.
-      Claude can deploy it once you say so; it changes the live accounts server's settings only.
+- [x] Done Dec 29 2026 on Bhuvan's yes: the live relay's `ALLOWED_ORIGINS` setting now also lists
+      `capacitor://localhost` (iPhone) and `https://localhost` (Android), as in `relay/wrangler.jsonc`. Only that
+      setting changed (Worker version e5ab14b6; the code is the same). To check it again: Actions > Phone apps >
+      Run workflow > "check_server".
 
 ## 4. Signing keys (never put these in the repo or send them to anyone)
 
