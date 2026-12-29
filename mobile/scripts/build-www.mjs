@@ -83,9 +83,9 @@ export function build() {
   // The app starts at index.html: go straight to the app (the website's home page isn't part of the app).
   writeFileSync(join(OUT, "index.html"),
     `<!doctype html><html lang="en"><head><meta charset="utf-8">\n` +
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">\n` +
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'self'">\n` +
     `<meta http-equiv="refresh" content="0; url=app.html"><title>ReConnect</title></head>` +
-    `<body style="background:#f4f2ec"></body></html>\n`);
+    `<body></body></html>\n`);
   for (const s of list) if (!existsSync(join(OUT, s.split("?")[0]))) throw new Error("missing script in the app: " + s);
   return { list, size: du(OUT) };
 }
