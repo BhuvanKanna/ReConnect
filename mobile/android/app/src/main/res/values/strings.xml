@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ReConnect</string>
+    <string name="title_activity_main">ReConnect</string>
+    <string name="package_name">app.reconnectrehab.reconnect</string>
+    <string name="custom_url_scheme">app.reconnectrehab.reconnect</string>
+</resources>

@@ -13,6 +13,7 @@ node_modules
 .assetsignore
 site/
 relay/
+mobile/
 tests/
 tools/
 docs/

@@ -13,7 +13,8 @@
   "vars": {
     // e.g. "https://yourname.github.io" to stop other sites using your free quota. Empty = allow all.
     // The new domain's origins are listed already; they do nothing until the site is served there.
-    "ALLOWED_ORIGINS": "https://bhuvankanna.github.io,https://reconnectrehab.app,https://www.reconnectrehab.app",
+    // capacitor://localhost (iPhone/iPad) and https://localhost (Android) are the ReConnect phone apps (mobile/).
+    "ALLOWED_ORIGINS": "https://bhuvankanna.github.io,https://reconnectrehab.app,https://www.reconnectrehab.app,capacitor://localhost,https://localhost",
     // Google sign-in: the OAuth client ID from Google Cloud Console (public, not a secret). Must match
     // MEND_GOOGLE_CLIENT_ID in ../js/config.js. Empty = "Continue with Google" is off.
     "GOOGLE_CLIENT_ID": ""

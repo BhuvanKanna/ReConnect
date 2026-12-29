@@ -1,0 +1,5 @@
+/* ReConnect app only (loaded by the app's app.html, never by the website). */
+/* The website's "ReConnect home" link has no home page to go to inside the app. */
+html.app-native .login-back { display: none !important; }
+/* No long-press text selection or callouts on buttons and the exercise stage, as in other phone apps. */
+html.app-native button, html.app-native canvas, html.app-native .stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
