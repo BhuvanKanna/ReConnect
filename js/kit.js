@@ -7,12 +7,13 @@
 // `target` may be negative (reach in the negative direction) and may change between reps.
 function RepCounter(opts) {
   const o = Object.assign({ target: 30, rest: 10, hold: 1.2, reps: 10, settle: 0.4 }, opts);
-  const rc = { state: "rest", holdT: 0, peaks: [], target: o.target, count: 0 };
+  // rc.rest can be raised later (Lantern Lift does, to the patient's own resting angle)
+  const rc = { state: "rest", holdT: 0, peaks: [], target: o.target, count: 0, rest: o.rest };
   let restT = 0, peak = 0;
   rc.update = function (dt, value) {
     const sgn = rc.target < 0 ? -1 : 1, v = value * sgn, tgt = Math.abs(rc.target);
     if (rc.state === "rest") {
-      if (v < o.rest) { restT += dt; if (restT >= o.settle) { rc.state = "move"; peak = v; rc.holdT = 0; } } else restT = 0;
+      if (v < rc.rest) { restT += dt; if (restT >= o.settle) { rc.state = "move"; peak = v; rc.holdT = 0; } } else restT = 0;
       return null;
     }
     peak = Math.max(peak, v);
@@ -23,7 +24,7 @@ function RepCounter(opts) {
     }
     // return: keep the peak up to date until the limb is back at rest
     rc.peaks[rc.peaks.length - 1] = peak * sgn;
-    if (v < o.rest) { rc.state = "rest"; restT = 0; }
+    if (v < rc.rest) { rc.state = "rest"; restT = 0; }
     return null;
   };
   rc.progress = () => (rc.state === "move" ? Math.min(1, rc.holdT / o.hold) : 0);

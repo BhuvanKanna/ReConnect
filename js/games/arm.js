@@ -19,6 +19,10 @@ function LanternLift(S) {
   // 60% of the target, to leave room between down and up).
   const rest = Math.max(amp * 0.35, Math.min(amp * 0.6, 12)), lowCap = Math.max(amp * 0.33, Math.min(amp * 0.5, 10));
   const rc = RC.kit.RepCounter({ target: newTarget(), rest, hold: HOLD, reps: S.reps });
+  // An arm resting on the table (as the guide and the demo show) can read 25 to 35 degrees from the camera, above
+  // `rest` for a low target, and then the next lift would never start. So "down" also takes in the patient's own
+  // resting angle: the lowest they have held for a moment, plus 10, never more than half the target (Dec 30 2026).
+  let restLow = null, stillT = 0, prevP = null;
   const peaks = rc.peaks, NAMES = { rest: "rest", move: "raise", return: "lower" };
   let state = "rest", hold = 0, target = rc.target, sparkle = [], flare = 0, idle = 0, lastT = null, world = null, lastPitch = 0;
   const quality = RC.Scene3D ? RC.Scene3D.quality() : { sample: () => 2 };
@@ -31,6 +35,8 @@ function LanternLift(S) {
   G.update = function (dt, a) {
     const before = rc.state, floor = clamp(a.pitch, 0, lowCap);
     low = low == null ? floor : Math.min(low, lerp(low, floor, clamp(dt * 5, 0, 1)));
+    stillT = prevP != null && Math.abs(a.pitch - prevP) < 1.5 ? stillT + dt : 0; prevP = a.pitch;
+    if (stillT > 0.6 && (restLow == null || a.pitch < restLow)) { restLow = a.pitch; rc.rest = Math.max(rest, Math.min(amp * 0.5, restLow + 10)); }
     if (rc.update(dt, a.pitch) === "rep") { this._reps++; this.events.push("success"); burst(); flare = 1; }
     if (before === "return" && rc.state === "rest") { if (this._reps >= S.reps) this.done = true; else rc.target = newTarget(); }
     state = NAMES[rc.state]; hold = rc.holdT; target = rc.target;
