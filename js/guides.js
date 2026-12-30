@@ -102,7 +102,7 @@ G.shrugs = { unit: "shrug",
   ready: "Sit up tall, facing the camera. Let your arms hang down by your sides.",
   steps: ["Check the camera can see your <b>face and both shoulders</b>.", "<b>Sit still</b> for a moment, shoulders down.", "<b>Lift your {side} shoulder</b> toward your ear, up to the green line.", "<b>Hold</b> until the ring is full.", "<b>Let it drop</b> all the way down. Do it again."],
   rep: "Up, hold, all the way down.",
-  tip: "Keep your head still and level. Only your {side} shoulder counts." };
+  tip: "Keep your head still and level. Only your {side} shoulder counts. With the camera on, you will hear a reminder if your head tips." };
 G.bladesqueeze = { unit: "squeeze|squeezes",
   goal: "Pull your elbows back and squeeze your shoulder blades together. Your fists split apart as you do it.",
   ready: "Sit up tall on a stool or the front of a chair, facing the camera. Bend both elbows.",
