@@ -158,7 +158,8 @@ function Hold(S, spec) {
     }
   };
   G.status = function () {
-    if (state === "rest") return { title: cues.rest || "Relax for a moment", text: `${G._reps} of ${S.reps} done`, tone: "good" };
+    // the break is over but the next hold waits for a real rest: say so, or the patient waits without knowing why
+    if (state === "rest") return brk >= (spec.breakS || 1.5) ? { title: cues.rest || "Relax for a moment", text: "Go all the way back. Then the next one starts." } : { title: cues.rest || "Relax for a moment", text: `${G._reps} of ${S.reps} done`, tone: "good" };
     if (inBand(val)) return { title: cues.in || "Hold it steady", text: `${Math.max(0, need - held).toFixed(1)} s to go`, tone: "good" };
     return { title: val < band[0] ? cues.below : cues.above, text: `Hold for ${need} s` };
   };
