@@ -71,11 +71,11 @@ const MOVES = {
   // ---- arm and shoulder
   lift: { axes: { pitch: "elev" }, form: ["hike", "lean", "elbow", "forward"], deg: { 1: 75, 2: 100, 3: 130 }, typed: { min: 15, max: 160 }, show: "arm raise", cam: SIDE_ARM, sees: HANDS },
   sideraise: { axes: { roll: "elev" }, form: ["hike", "lean", "elbow"], elbowChoice: true, deg: { 1: 60, 2: 90, 3: 130 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
-  scaption: { axes: { roll: "elev" }, deg: { 1: 60, 2: 90, 3: 120 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
-  airplane: { axes: { roll: "elev" }, deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
+  scaption: { axes: { roll: "elev" }, form: ["hike", "lean", "elbow"], deg: { 1: 60, 2: 90, 3: 120 }, show: "arm raise", cam: FRONT_ARM, sees: ARMS },
+  airplane: { axes: { roll: "elev" }, form: ["hike", "lean", "elbow"], deg: { 1: 50, 2: 60, 3: 70 }, cam: FRONT_ARM, sees: ARMS },
   cupmouth: { axes: { body: "cup" }, deg: { 1: 60, 2: 80, 3: 95 }, unit: "%", show: "of the way to your mouth", tau: 0.1, med: 3, cam: "Sit at a table, facing the camera straight on. It needs to see your whole face, both shoulders and the hand holding the cup.", sees: "your face and your {side} hand" },
   reach: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
-  push: { axes: { pitch: "push" }, deg: { 1: 55, 2: 68, 3: 80 }, unit: "%", name: "Arm reach", show: "of a full reach", tau: 0.1, med: 3, cam: SIDE_ARM, sees: HANDS },
+  push: { axes: { pitch: "push" }, form: ["lean"], deg: { 1: 55, 2: 68, 3: 80 }, unit: "%", name: "Arm reach", show: "of a full reach", tau: 0.1, med: 3, cam: SIDE_ARM, sees: HANDS },
   trace: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
   gate: { axes: { yaw: "fturn" }, form: ["tucked", "hike"], deg: { 1: 20, 2: 35, 3: 50 }, show: "outward turn", tau: 0.1, med: 3, cam: FRONT, sees: HANDS },
   paint: { axes: { pitch: "handY" }, deg: reach, cam: FRONT, sees: ARMS },
@@ -146,7 +146,7 @@ const MOVES = {
   anklepump: { axes: { pitch: "ankle", acc: "pumps" }, deg: { 1: 15, 2: 20, 3: 28 }, show: "toes up and down", cam: FOOT, sees: FEET },
   shrugs: { axes: { pitch: "shrug" }, deg: { 1: 5, 2: 7, 3: 9 }, name: "Shoulder up", unit: "", tau: 0.1, med: 3, cam: HEAD, sees: FACE },
   bladesqueeze: { axes: { pitch: "apart" }, deg: { 1: 60, 2: 75, 3: 90 }, name: "Elbows back", unit: "%", show: "elbows back", tau: 0.1, med: 3, cam: "Sit facing the camera, on a stool or the front of a chair, far enough back that it sees your head, both elbows and both fists.", sees: "both shoulders, elbows and fists" },
-  scappunch: { axes: { pitch: "punch", acc: "punches" }, deg: { 1: 4, 2: 6, 3: 8 }, name: "Fist forward", unit: "%", med: 3, cam: "Sit side-on to the camera with your exercising arm nearest it, far enough back that it sees your head, hip and your arm held out in front.", sees: "your hip and your {side} arm held out in front" },
+  scappunch: { axes: { pitch: "punch", acc: "punches" }, form: ["elbow", "lean"], deg: { 1: 4, 2: 6, 3: 8 }, name: "Fist forward", unit: "%", med: 3, cam: "Sit side-on to the camera with your exercising arm nearest it, far enough back that it sees your head, hip and your arm held out in front.", sees: "your hip and your {side} arm held out in front" },
   heelraise: { axes: { pitch: "heel", acc: "heelRaises" }, deg: { 1: 6, 2: 9, 3: 12 }, show: "heel lift", cam: "Put the camera to your side, low down, so it sees your whole foot from heel to toes.", sees: "your heel and toes" },
 };
 // Games played by picking things on the screen, where the camera can follow the hand as a pointer instead of the
