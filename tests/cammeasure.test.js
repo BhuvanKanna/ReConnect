@@ -172,13 +172,17 @@ test("heel lift: foot flat = 0, heel raised = +, seen side-on", () => {
 
 test("swing counter: counts each full up-and-down swing, ignores small wobbles and where zero is", () => {
   const c = M.swingCounter(10);
-  const feed = (xs) => xs.map((x) => c(x)).pop();
+  const feed = (xs) => xs.flatMap((x) => [x, x, x]).map((x) => c(x)).pop(); // each reading held for a few frames, as a real movement is
   assert.equal(feed([5, 6, 4, 8, 5]), 0); // wobble smaller than 10
   assert.equal(feed([12, 17, 20]), 0); // up, not yet down
   assert.equal(feed([14, 9]), 1); // down 11 from the top of 20: one
   assert.equal(feed([null, 12]), 1); // a hidden reading changes nothing; up only 3 from the bottom (9)
   assert.equal(feed([25, 30, 18]), 2); // offset doesn't matter: 9 -> 30 -> 18
   assert.equal(feed([-40, -20, -35]), 3);
+  // one wild reading on its own is not a swing
+  const d = M.swingCounter(10); let n = 0;
+  for (const x of [5, 5, 5, 40, 5, 5, 5, 5, -30, 5, 5, 5]) n = d(x);
+  assert.equal(n, 0);
 });
 
 test("forearm out: swinging the right forearm in across the belly reads - (inward rotation)", () => {

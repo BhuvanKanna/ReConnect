@@ -459,10 +459,15 @@ function speedMeter(scale = 3) {
 // ---- counting repetitions of an up-and-down movement (ankle pumps, heel raises). Not a pure function: keep one per
 // session. Feed it each reading; it returns how many full swings there have been: up by at least `size`, then back
 // down by at least `size`. Counted from the movement itself, so it doesn't matter where the patient's zero sits.
+// Each reading is first taken as the middle of the last three (Dec 30 2026), so one wild reading, a foot or a hand
+// the tracker misplaces for a frame, can't make a swing on its own.
 function swingCounter(size) {
   let n = 0, up = false, lo = null, hi = null;
-  return (v) => {
-    if (v == null) return n;
+  const q = [];
+  return (v0) => {
+    if (v0 == null) return n;
+    q.push(v0); if (q.length > 3) q.shift();
+    const v = q.slice().sort((a, b) => a - b)[q.length >> 1];
     if (lo == null) { lo = hi = v; return n; }
     if (!up) { lo = Math.min(lo, v); if (v >= lo + size) { up = true; hi = v; } }
     else { hi = Math.max(hi, v); if (v <= hi - size) { up = false; lo = v; n++; } }
