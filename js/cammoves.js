@@ -45,7 +45,9 @@
 //          size of trembling to ignore
 //   aim    true: the hand has to point at the camera
 //   fromStart  true: measured from where the patient settled in the first second (Steady Cup, Balance Hold: they
-//          score holding still, wherever the hand or body rests)
+//          score holding still, wherever the hand or body rests). A number: the same, but the start counts as at
+//          most that many degrees from upright (the seated and standing trunk exercises: a body that leans a little at
+//          rest, or a camera that isn't quite level, no longer makes one side harder than the other)
 //   form   form checks (js/cammeasure.js FORM): the ways of cheating the movement that the camera watches for and says
 //          out loud, e.g. a hiked shoulder. A provider can allow a little shoulder hike for one patient (plan item
 //          allowHike = 1) and, where `elbowChoice` is set, ask for the elbow bent instead of straight (item elbow = 1)
@@ -114,18 +116,18 @@ const MOVES = {
   // ---- hand
   shake: { axes: { acc: "hspeed" }, deg: reach, cam: FRONT, sees: HANDS },
   // ---- trunk and head
-  lean: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK, sees: BODY },
+  lean: { axes: { pitch: "tfwd", roll: "tside" }, fromStart: 8, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK, sees: BODY },
   twist: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 45 }, cam: TRUNK, sees: BODY },
   balance: { axes: { pitch: "tfwd", roll: "tside" }, fromStart: true, deg: { 1: 10, 2: 15, 3: 20 }, cam: STAND_TRUNK, sees: BODY },
-  floor: { axes: { pitch: "tfwd" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TRUNK_SIDE, sees: BODY },
-  sidereach: { axes: { roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
-  rock: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 25, 3: 35 }, cam: TRUNK_SIDE, sees: BODY },
-  trunkcircle: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 10, 2: 14, 3: 18 }, cam: TRUNK, sees: BODY },
+  floor: { axes: { pitch: "tfwd" }, fromStart: 8, deg: { 1: 20, 2: 30, 3: 40 }, cam: TRUNK_SIDE, sees: BODY },
+  sidereach: { axes: { roll: "tside" }, fromStart: 8, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
+  rock: { axes: { pitch: "tfwd" }, fromStart: 8, deg: { 1: 15, 2: 25, 3: 35 }, cam: TRUNK_SIDE, sees: BODY },
+  trunkcircle: { axes: { pitch: "tfwd", roll: "tside" }, fromStart: 8, deg: { 1: 10, 2: 14, 3: 18 }, cam: TRUNK, sees: BODY },
   standshift: { axes: { roll: "shift" }, deg: { 1: 30, 2: 45, 3: 60 }, cam: "Stand facing the camera, far enough back that it sees you from head to feet.", sees: "your whole body" },
   crossreach: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 40 }, show: "turn", cam: TRUNK, sees: BODY },
-  leanhold: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK_SIDE, sees: BODY },
-  sidebendhold: { axes: { roll: "tside" }, deg: { 1: 12, 2: 18, 3: 24 }, cam: TRUNK, sees: BODY },
-  slalom: { axes: { roll: "tside" }, deg: { 1: 10, 2: 12, 3: 15 }, cam: STAND_TRUNK, sees: BODY },
+  leanhold: { axes: { pitch: "tfwd" }, fromStart: 8, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK_SIDE, sees: BODY },
+  sidebendhold: { axes: { roll: "tside" }, fromStart: 8, deg: { 1: 12, 2: 18, 3: 24 }, cam: TRUNK, sees: BODY },
+  slalom: { axes: { roll: "tside" }, fromStart: 8, deg: { 1: 10, 2: 12, 3: 15 }, cam: STAND_TRUNK, sees: BODY },
   chestup: { axes: { pitch: "ttall" }, deg: { 1: 12, 2: 16, 3: 20 }, cam: TRUNK_SIDE, sees: BODY },
   neckturn: { axes: { yaw: "hturn" }, deg: { 1: 35, 2: 50, 3: 65 }, cam: HEAD, sees: FACE },
   nod: { axes: { pitch: "hnod" }, deg: { 1: 25, 2: 35, 3: 45 }, cam: HEAD, sees: FACE },

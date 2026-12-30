@@ -197,11 +197,13 @@ function handAxes(f, s) {
   return v;
 }
 // A reading measured from where the patient started (head nod, sitting taller): the middle of the first 15 readings.
-function fromStart(st, k, v) {
+// `lim`: the start is taken as at most this far from the measurement's own zero, so someone who starts moving at once
+// still has to go the whole way.
+function fromStart(st, k, v, lim) {
   if (v == null) return null;
   const q = ((st.base = st.base || {})[k] = st.base[k] || []);
-  if (q.length < 15) { q.push(v); return 0; }
-  if (q.mid == null) q.mid = q.slice().sort((a, b) => a - b)[7];
+  if (q.length < 15) { q.push(v); return lim ? v - Math.max(-lim, Math.min(lim, q.slice().sort((a, b) => a - b)[q.length >> 1])) : 0; }
+  if (q.mid == null) { q.mid = q.slice().sort((a, b) => a - b)[7]; if (lim) q.mid = Math.max(-lim, Math.min(lim, q.mid)); }
   return v - q.mid;
 }
 // fout2 (foot turned out) is measured from where the foot pointed at the start: with the camera at the side, the raw
@@ -245,7 +247,7 @@ function measureAll(m, f, S) {
   keys.forEach((k, i) => { vals[k] = COUNTS.has(names[i]) ? MEASURE[names[i]](f, s, mst) : median(mst, k, MEASURE[names[i]](f, s, mst), m.med); });
   // `fromStart` (js/cammoves.js): the hold-still exercises measure from where the patient settled in the first second,
   // so a hand held a little low, or a body that leans a little at rest, starts in the middle of the circle
-  if (m.fromStart) for (const k of keys) vals[k] = fromStart(mst, "z" + k, vals[k]);
+  if (m.fromStart) for (const k of keys) vals[k] = fromStart(mst, "z" + k, vals[k], m.fromStart === true ? 0 : m.fromStart);
   if (m.form) mst.issue = formNow(m, f, s, S);
   mst.ft = f.t; mst.vals = vals; mst.joint = RING[first] == null ? 0 : SIDED.has(first) ? P(s, RING[first]) : RING[first];
   if (T.sess && SIDED.has(first)) T.sess.arm = s === "l" ? "Left" : "Right";
