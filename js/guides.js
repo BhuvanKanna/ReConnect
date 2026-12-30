@@ -84,7 +84,7 @@ G.tennis = { unit: "swing",
   ready: "Sit or stand with your arm in front of you. Make sure nothing is in reach of your swing.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Swing across</b> to one side to hit the ball.", "<b>Swing across</b> to the other side for the next ball.", "The box at the top shows which side is next.", "Keep going, side to side."],
   rep: "One swing each way.",
-  tip: "Hold on tight. Smooth swings, not fast ones." };
+  tip: "Smooth swings, not fast ones. Keep your arm out in front of you." };
 G.airplane = { unit: "flight",
   goal: "Hold your arm out like a plane wing. The plane flies through the gold rings!",
   ready: "Sit up tall. Let your arm hang down by your side.",
@@ -155,7 +155,7 @@ G.bowling = { unit: "bowl",
   ready: "Sit or stand with room to swing your arm. Hold a counter if you stand.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "Look at the green mat. Near? Swing softly. Far? Swing harder.", "<b>Swing your arm back.</b>", "<b>Swing it forward</b>, like bowling a ball.", "See where it stops. Change your next swing."],
   rep: "Every swing is one bowl.",
-  tip: "Hold on tight. Swing smooth, don't throw." };
+  tip: "Swing smooth, don't throw. Keep the swing low, by your side." };
 G.spotlight = { unit: "bow",
   goal: "Shine the spotlight on the monkey. Hold it there while the monkey takes a bow!",
   ready: "Sit up tall at a table.",
@@ -394,7 +394,7 @@ G.shake = { unit: "shake",
   ready: "Sit up tall. Hold your hand out in front of you in a loose fist.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Shake your hand up and down.</b> Short, quick shakes.", "Watch the snow swirl.", "Keep shaking!", "Stop when the village is finished."],
   rep: "Each shake.",
-  tip: "Hold on tight. Shake from your elbow." };
+  tip: "Keep your elbow near your side. Shake from your elbow, not your shoulder." };
 
 // ---------------------------------------------------------------- Trunk & legs
 G.lean = { unit: "lean",
