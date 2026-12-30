@@ -117,7 +117,7 @@ G.scappunch = { unit: "punch|punches",
   tip: "It is a small move. Your elbow does not bend and your body stays still. With the camera on, you will hear a reminder if it does." };
 G.moon = { unit: "",
   goal: "Keep your lantern next to the moon. The moon moves up and down slowly.",
-  ready: "Sit up tall at a table.",
+  ready: "Sit up tall. Hold your {side} arm out in front of you, a little below your shoulder.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift or lower your arm</b> to move the lantern.", "Keep the dot on the bar <b>in the green</b>.", "The lantern glows when you are right.", "Keep going until the time is up."],
   tip: "Move slowly. Watch the little stars to see where the moon goes next." };
 G.stir = { unit: "circle",
@@ -158,7 +158,7 @@ G.bowling = { unit: "bowl",
   tip: "Swing smooth, don't throw. Keep the swing low, by your side." };
 G.spotlight = { unit: "bow",
   goal: "Shine the spotlight on the monkey. Hold it there while the monkey takes a bow!",
-  ready: "Sit up tall at a table.",
+  ready: "Sit up tall. Hold your {side} arm out in front of you, a little below your shoulder.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "See how high the monkey is on the rope.", "<b>Lift or lower your arm</b> to move the light onto it.", "<b>Hold very still</b> while it bows.", "The monkey climbs to a new place. Find it again."],
   rep: "Light up the monkey until it bows.",
   tip: "When you are close, make tiny moves." };
@@ -429,13 +429,13 @@ G.march = { unit: "step",
 G.heelraise = { unit: "raise",
   goal: "Lift your heels up off the floor. Then put them down.",
   ready: "Sit with feet flat. Or stand and hold a counter.",
-  steps: ["<b>Lift both heels up.</b> Stay on your toes.", "<b>Hold.</b> Count: 1, 2.", "<b>Put your heels down</b> slowly.", "The camera counts it.", "Do it again."],
+  steps: ["<b>Lift both heels up.</b> Stay on your toes.", "<b>Hold.</b> Count: 1, 2.", "<b>Put your heels down</b> slowly.", "The camera counts it. It needs to see your <b>heel and toes</b>.", "Do it again."],
   rep: "Heels up, hold, heels down.",
   tip: "Go straight up and down." };
 G.anklepump = { unit: "pump",
   goal: "Pump your feet. Toes up, then toes down.",
   ready: "Sit with your feet on the floor.",
-  steps: ["<b>Pull your toes up</b> toward you.", "<b>Push your toes down</b>, away from you.", "The camera counts it.", "Do it again.", "Keep a steady beat."],
+  steps: ["<b>Pull your toes up</b> toward you.", "<b>Push your toes down</b>, away from you.", "The camera counts it. It needs to see your <b>knee, ankle and foot</b>.", "Do it again.", "Keep a steady beat."],
   rep: "Toes up, then toes down.",
   tip: "Go slowly. Go as far as feels OK." };
 G.floor = { unit: "egg",
