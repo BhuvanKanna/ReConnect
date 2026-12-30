@@ -204,6 +204,8 @@ function fromStart(st, k, v) {
   if (q.mid == null) q.mid = q.slice().sort((a, b) => a - b)[7];
   return v - q.mid;
 }
+// fout2 (foot turned out) is measured from where the foot pointed at the start: with the camera at the side, the raw
+// direction reads about 90 degrees before the foot has moved (Dec 30 2026).
 // name -> (frame, side, state) -> number | null. Units as listed at the top of js/cammoves.js.
 const MEASURE = {
   elev: (f, s, st) => CM.elevation(f, s, plane2(f, st)),
@@ -221,7 +223,7 @@ const MEASURE = {
   shrug: CM.shrugOf,
   hturn: (f) => CM.headTurn(f), hnod: (f, s, st) => fromStart(st, "hnod", CM.headPitch(f)), htilt: (f) => CM.headTilt(f),
   hflex: CM.hipSwing, habd: CM.hipOut,
-  ankle: CM.ankle, heel: CM.heelLift, fout2: CM.footOut, kroll: (f) => CM.kneeRoll(f),
+  ankle: CM.ankle, heel: CM.heelLift, fout2: (f, s, st) => fromStart(st, "fout2", CM.footOut(f, s)), kroll: (f) => CM.kneeRoll(f),
   hspeed: (f, s, st) => (st.hs = st.hs || CM.speedMeter(3))(f, P(s, 15), f.t),
   fspeed: (f, s, st) => (st.fs = st.fs || CM.speedMeter(3))(f, P(s, 31), f.t),
   // repetitions so far (a count, not an angle): mapInput turns each new one into a short tap
