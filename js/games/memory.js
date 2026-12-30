@@ -39,7 +39,7 @@ function MemoryMoves(S) {
     if (phase === "watch") return { title: "Watch the pattern", text: `${seq.length} moves` };
     if (phase === "result") return flashOk ? { title: "Pattern complete", text: "Next one is a step longer.", tone: "good" } : { title: "Different move", text: "Try a shorter pattern next.", tone: "warn" };
     if (needCenter) return { title: "Back to level", text: `Move ${step + 1} of ${seq.length} next` };
-    return { title: `Move ${step + 1} of ${seq.length}`, text: "Tilt toward the next arrow." };
+    return { title: `Move ${step + 1} of ${seq.length}`, text: "Move toward the next arrow." };
   };
   G.debug = () => ({ seq, step });
   // For the 3D scene: directions are 0 up, 1 right, 2 down, 3 left; x, y the tilt as a share of the reach.

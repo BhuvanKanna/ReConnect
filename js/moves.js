@@ -317,8 +317,8 @@ function Circles(S, spec) {
     else if (sum * dir() <= -TAU * 0.5) { sum = 0; wrongT = 1.5; }
   };
   const way = () => (dir() > 0 ? "counterclockwise" : "clockwise");
-  G.status = () => (wrongT > 0 ? { title: `Other way: go ${way()}`, text: "Follow the arrow around the ring.", tone: "warn" } : Math.hypot(x, y) < minR ? { title: spec.cue, text: `Tilt further to reach the ring, then go ${way()}` } : { title: `Keep going ${way()}`, text: `${G._reps} of ${S.reps} circles` });
-  G.stats = () => [["Circles", `${G._reps} / ${S.reps}`], ["Average tilt while circling", rs.length ? deg(avg(rs)) : "–"]];
+  G.status = () => (wrongT > 0 ? { title: `Other way: go ${way()}`, text: "Follow the arrow around the ring.", tone: "warn" } : Math.hypot(x, y) < minR ? { title: spec.cue, text: `Move further out to reach the ring, then go ${way()}` } : { title: `Keep going ${way()}`, text: `${G._reps} of ${S.reps} circles` });
+  G.stats = () => [["Circles", `${G._reps} / ${S.reps}`], ["Average circle size", rs.length ? deg(avg(rs)) : "–"]];
   G.debug = () => ({ kind: "circles", dir: dir(), sum, r: minR });
   // For the 3D scenes (js/play3d.js). x, y: the tilt as a share of the exercise's range; minR on the same scale.
   G.view = () => ({ type: "circles", x: x / S.amp, y: y / S.amp, minR: minR / S.amp, dir: dir(), sum, prog: Math.abs(sum) / TAU, wrong: wrongT > 0, reps: G._reps, goal: S.reps });

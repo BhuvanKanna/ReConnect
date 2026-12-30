@@ -180,7 +180,7 @@ function ReachTargets(S) {
       if (this._reps >= S.reps) this.done = true;
     }
   };
-  G.status = () => ({ title: "Reach for the lit circle", text: "Tilt to move the dot there, then hold still." });
+  G.status = () => ({ title: "Reach for the lit circle", text: "Point your arm to move the dot there, then hold still." });
   G.stats = () => [["Targets hit", `${G._reps} / ${S.reps}`], ["Average time to target", times.length ? `${(times.reduce((s, x) => s + x, 0) / times.length).toFixed(1)} s` : "–"]];
   G.debug = () => ({ lit, rects, cursor: { x: cur.x, y: cur.y } });
   // The board's layout follows the stage size (js/play3d.js calls this too when it draws instead of draw()).
