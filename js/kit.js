@@ -285,7 +285,8 @@ function dots(g, W, n, done, y = 122) {
 function Reach(S, spec) {
   const G = base(S, S.reps), tgt = () => spec.target(S);
   let rc = RepCounter({ target: tgt(), rest: spec.rest(S), hold: spec.hold || 1, reps: S.reps });
-  let val = 0, zero = 0, onBody = false, lastTap = -9;
+  let val = 0, zero = 0, onBody = false, lastTap = -9, restLow = null, stillT = 0, prevVal = 0;
+  const restBase = () => (onBody ? body.rest - body.zero : spec.rest(S));
   const unit = spec.unit == null ? "°" : spec.unit;
   // spec.body { key, zero, rest, target(S) }: with the camera on, a[key] is the measured body angle in real degrees
   // and has its own rest and target. The counter runs on degrees above `zero`; the patient sees the real angle.
@@ -293,7 +294,7 @@ function Reach(S, spec) {
   const camOn = () => !!(body && root.RC.CamTrack && root.RC.CamTrack.driving());
   function useBody(on) {
     const b = body;
-    onBody = on; zero = on ? b.zero : 0; val = 0;
+    onBody = on; zero = on ? b.zero : 0; val = 0; restLow = null;
     rc = RepCounter({ target: on ? b.target(S) - b.zero : tgt(), rest: on ? b.rest - b.zero : spec.rest(S), hold: spec.hold || 1, reps: S.reps });
   }
   G.update = function (dt, a) {
@@ -302,6 +303,14 @@ function Reach(S, spec) {
       if (onBody && a[body.key] == null) return; // out of view: wait, never count the mouse or phone instead
     }
     val = onBody ? a[body.key] - zero : spec.signal(a);
+    // With the camera, "back to rest" also takes in where this patient's limb really rests (Dec 30 2026): a stiff arm
+    // or a knee that rests a little bent can read above the fixed resting line and leave the next repetition waiting
+    // for good. The lowest steady reading plus 10, never more than half the target.
+    if (S.camera && a.demo === false) {
+      const sv = rc.target < 0 ? -val : val; // the counter works on the target's side of zero
+      stillT = Math.abs(sv - prevVal) < 1.5 ? stillT + dt : 0; prevVal = sv;
+      if (stillT > 0.6 && (restLow == null || sv < restLow)) { restLow = sv; rc.rest = Math.max(restBase(), Math.min(Math.abs(rc.target) * 0.5, restLow + 10)); }
+    }
     const before = rc.state;
     if (spec.valid && rc.state === "move" && !spec.valid(a)) rc.holdT = 0;
     if (rc.update(dt, val) === "rep") { this._reps++; this.events.push("success"); }
