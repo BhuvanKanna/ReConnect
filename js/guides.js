@@ -48,7 +48,7 @@ G.push = { unit: "push",
   ready: "Sit side-on, with your {side} arm nearest the camera. Hold your {side} hand close to your chest.",
   steps: ["Check the camera can see your <b>{side} shoulder, elbow and hand</b>.", "Start with your <b>hand at your chest</b>.", "<b>Push your hand straight out</b> in front of you.", "Make your arm straight. <b>Hold</b> a moment.", "<b>Bring your hand back</b> to your chest."],
   rep: "Push out, then back to your chest.",
-  tip: "Sit back in the chair. Only your arm moves." };
+  tip: "Sit back in the chair. Only your arm moves. With the camera on, you will hear a reminder if you lean." };
 G.trace = { unit: "shape",
   goal: "Fly the little plane along the dotted line in the sky. It draws as it flies!",
   ready: "Sit up tall. Face the screen.",
@@ -90,13 +90,13 @@ G.airplane = { unit: "flight",
   ready: "Sit up tall. Let your arm hang down by your side.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "<b>Lift your arm out to the side.</b> Keep it straight.", "Stop when the dot is in the <b>green band</b>.", HOLDBAND, "<b>Put your arm down</b> and rest."],
   rep: "Lift, hold until you reach the island, rest.",
-  tip: "Keep breathing while you hold. A bit lower is fine if you get tired." };
+  tip: "Keep breathing while you hold. A bit lower is fine if you get tired. With the camera on, you will hear a reminder if your shoulder hikes or you lean." };
 G.scaption = { unit: "raise",
   goal: "Lift your arm up at an angle, thumb up. The scarecrow copies you, and a bird lands on its hand!",
   ready: "Sit up tall. Let your arm hang down by your side, thumb pointing forward.",
   steps: ["Check the camera can see you in the <b>corner window</b>.", "Point your arm <b>halfway between the front and the side</b>.", "<b>Lift it up</b> with your thumb pointing up. Keep it straight.", HOLD, "<b>Put your arm down</b> slowly."],
   rep: "Up at an angle, hold, down.",
-  tip: "Keep your thumb pointing up the whole time." };
+  tip: "Keep your thumb pointing up the whole time. Keep your shoulder down and your body still. With the camera on, you will hear a reminder if you hike or lean." };
 G.shrugs = { unit: "shrug",
   goal: "Lift your {side} shoulder up to your ear. Then let it drop.",
   ready: "Sit up tall, facing the camera. Let your arms hang down by your sides.",
@@ -114,7 +114,7 @@ G.scappunch = { unit: "punch|punches",
   ready: "Sit up tall. Lift your arm straight out in front of you, at shoulder height.",
   steps: ["Check the camera can see your <b>hip and your arm</b> in the corner window.", "Keep your <b>elbow straight</b>.", "<b>Push your fist forward</b> a little more, from your shoulder blade. Fill the bar to the line.", "<b>Let it come back.</b> Your elbow stays straight.", "The camera counts it. Do it again."],
   rep: "Push forward, come back.",
-  tip: "It is a small move. Your elbow does not bend and your body stays still." };
+  tip: "It is a small move. Your elbow does not bend and your body stays still. With the camera on, you will hear a reminder if it does." };
 G.moon = { unit: "",
   goal: "Keep your lantern next to the moon. The moon moves up and down slowly.",
   ready: "Sit up tall at a table.",
