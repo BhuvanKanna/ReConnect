@@ -357,3 +357,14 @@ test("key turn from the picture: an upright hand turning like a key reads its tu
   // near or far from the camera, the same
   assert.ok(Math.abs(H.knuckleTurn(picture(turned(35), { scale: 2 }), 16 / 9, st) - 35) < 3);
 });
+
+test("grip counter: resting the hand open for a minute doesn't send the game back to learning", () => {
+  const c = H.gripCounter({ minSpan: 28, hold: 0.5 });
+  const feed = (v, s) => { for (let k = 0; k < s * 20; k++) c.feed(v, 0.05); };
+  feed(70, 1); feed(10, 1); feed(70, 1); // learn the range, one pinch
+  assert.equal(c.count, 1);
+  feed(70, 60); // a minute's rest, hand open
+  assert.equal(c.ready, true);
+  feed(10, 1); feed(70, 1);
+  assert.equal(c.count, 2);
+});

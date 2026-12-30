@@ -288,7 +288,9 @@ function gripCounter(opts) {
     if (v == null) return st;
     const ok = !fit || fit.ok !== false;
     if (st.lo == null) { st.lo = st.hi = v; return st; }
-    const span0 = st.hi - st.lo, relax = Math.min(1, dt * 0.02); // the range eases in by 2% a second
+    // the range eases in by 2% a second, but never below 1.25 x minSpan (Dec 30 2026): a hand resting open for half a
+    // minute used to shrink the range until the game went back to "learning", and the next pinch didn't count
+    const span0 = st.hi - st.lo, relax = span0 > minSpan * 1.25 ? Math.min(1, dt * 0.02) : 0;
     st.lo = Math.min(v, st.lo + span0 * relax); st.hi = Math.max(v, st.hi - span0 * relax);
     const span = st.hi - st.lo;
     st.ready = span >= minSpan;
