@@ -266,6 +266,11 @@ test("reach punch (side-on): pushing the straight arm 5 cm further forward adds 
   const d = M.punchReach(arm(0.05), "r") - M.punchReach(arm(0), "r");
   near(d, (0.05 / 0.54) * 100, 1.5);
   assert.ok(M.punchReach(arm(0), "r") > 80); // the hand is well in front of the hips
+  // a badly seen face for one frame can't turn the reach around
+  const st = {}; for (let i = 0; i < 10; i++) { const fr = arm(0); fr.t = i / 20; M.punchReach(fr, "r", st); }
+  const odd = arm(0); odd.t = 1; odd.lm[0] = { ...odd.lm[0], x: 1 - odd.lm[0].x };
+  assert.ok(M.punchReach(odd, "r", st) > 80);
+  assert.ok(M.punchReach(odd, "r") < 0); // without the settled direction it would read backwards
 });
 
 test("arm plane: 0 straight in front, 90 out to the side, whichever way the camera looks", () => {

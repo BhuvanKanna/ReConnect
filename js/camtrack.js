@@ -215,7 +215,7 @@ const MEASURE = {
   cup: (f, s, st) => { const v = CM.handToMouth(f, s, st); return v == null ? null : v * 100; },
   cup60: (f, s, st) => { const v = CM.handToMouth(f, s, st); return v == null ? null : v * 60; },
   push: (f, s, st) => CM.pushReach(f, s, sideNow(f, st), st), apart: CM.fistsApart,
-  swing: CM.armSwing, fout: CM.forearmOut, fturn: (f, s, st) => CM.forearmTurn(f, s, sideNow(f, st)), aout: CM.armOut, punch: CM.punchReach,
+  swing: CM.armSwing, fout: CM.forearmOut, fturn: (f, s, st) => CM.forearmTurn(f, s, sideNow(f, st)), aout: CM.armOut, punch: (f, s, st) => CM.punchReach(f, s, st),
   rot: (f, s) => CM.forearmRot(f, s, handAxes(f, s)), wflex: (f, s) => CM.wristFlex(f, s, handAxes(f, s)), wdev: (f, s) => CM.wristDev(f, s, handAxes(f, s)),
   wheel: (f) => CM.wheel(f), tfwd: (f) => CM.trunkForward(f), tside: (f) => CM.trunkSide(f), tturn: (f) => CM.trunkTurn(f),
   ttall: (f, s, st) => { const v = CM.trunkForward(f); return fromStart(st, "ttall", v == null ? null : -v); },
@@ -229,7 +229,7 @@ const MEASURE = {
   // repetitions so far (a count, not an angle): mapInput turns each new one into a short tap
   pumps: (f, s, st) => (st.pc = st.pc || CM.swingCounter(st.amp || 20))(CM.ankle(f, s)),
   heelRaises: (f, s, st) => (st.hc = st.hc || CM.swingCounter(st.amp || 9))(CM.heelLift(f, s)),
-  punches: (f, s, st) => (st.pu = st.pu || CM.swingCounter(st.amp || 6))(CM.punchReach(f, s)),
+  punches: (f, s, st) => (st.pu = st.pu || CM.swingCounter(st.amp || 6))(CM.punchReach(f, s, st)),
 };
 const COUNTS = new Set(["pumps", "heelRaises", "punches"]);
 // The landmark to circle in the camera window for each measurement (left side; right = +1). 0 = the nose.
