@@ -100,7 +100,7 @@ function HandCam(S, spec) {
   // Key Pinch on Medium and Hard: keep the pinch and turn the hand, like turning a key (asked for by Spero Rehab's
   // therapists, Dec 2026). The turn is how far the knuckle line has turned since the pinch closed.
   const need = spec.turn ? spec.turn[S.level] || 0 : 0;
-  let turn0 = null, turned = 0, wasClosed = false, notTurned = 0, turns = [];
+  let turn0 = null, turned = 0, wasClosed = false, notTurned = 0, turns = [], turnQ = [];
   let t = 0, seen = false, lastCount = 0, lastShort = 0, lastWrong = 0, lastTap = -9, pop = 0, world = null, lastT = null, drawnReps = 0, flash = null, flashT = 0, cam = 0, holds = [], c = 0, since = 0;
   const btn = { x: 0, y: 0, w: 0, h: 0 };
   let lastMiss = null, lastFit = null;
@@ -121,8 +121,11 @@ function HandCam(S, spec) {
       seen = true; ctr.feed(a.hand, Math.min(0.5, since), a.fit); since = 0;
       c = ctr.ready ? 1 - ctr.share : c + (0 - c) * Math.min(1, dt * 4);
       if (need) {
-        if (ctr.closed && !wasClosed) { turn0 = a.turn; turned = 0; }
-        if (ctr.closed && a.turn != null) { if (turn0 == null) turn0 = a.turn; turned = Math.max(turned, Math.abs(((a.turn - turn0 + 540) % 360) - 180)); }
+        // the middle of the last five readings, so one jumpy reading can't finish the turn on its own
+        if (a.turn != null) { turnQ.push(a.turn); if (turnQ.length > 5) turnQ.shift(); }
+        const tv = turnQ.length ? turnQ.slice().sort((x, y) => x - y)[turnQ.length >> 1] : null;
+        if (ctr.closed && !wasClosed) { turn0 = tv; turned = 0; }
+        if (ctr.closed && tv != null) { if (turn0 == null) turn0 = tv; turned = Math.max(turned, Math.abs(((tv - turn0 + 540) % 360) - 180)); }
       }
       if (ctr.count > lastCount) {
         lastCount = ctr.count;

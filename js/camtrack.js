@@ -304,7 +304,7 @@ function mapInput(def, m, f, S, now) {
 
 // Grasp and pinch: one score a reading for the game (a.hand). A reading older than half a second means the hand is
 // out of view: the game waits rather than guess.
-let handT = null, lock = null, lockSide = null;
+let handT = null, lock = null, lockSide = null, kst = {}; // kst: Key Pinch's widest knuckle line this session
 const aspect = () => (Cam.video ? (Cam.video.videoWidth || 16) / (Cam.video.videoHeight || 9) : 16 / 9);
 // The hand being trained, or null while it is out of view (or only the other one is in view).
 function ownHand(S, now) {
@@ -322,7 +322,7 @@ function handInput(m, S, now) {
   if (v == null) return lost(m);
   // one game update per reading: the game's counter times holds from the readings themselves
   const isNew = h.t !== handT; handT = h.t;
-  const turn = isNew && m.read === "key" ? HM.knuckleYaw(hand.world) : null; // Key Pinch: turning the key
+  const turn = isNew && m.read === "key" ? HM.knuckleTurn(hand, aspect(), kst) : null; // Key Pinch: turning the key, from the picture
   const fit = isNew ? HM.fingers(m.read, hand.world, hand, aspect()) : null; // are the right fingers doing it (HandMeasure.fingers)
   lastInput = { angles: { pitch: 0, roll: 0, yaw: 0, acc: 0, hand: isNew ? v : null, turn, fit, demo: false }, value: v, shown: v, hand, read: m.read, label: m.label, what: seesOf(m), unit: "", stale: false };
   return lastInput;
@@ -413,7 +413,7 @@ function disable() { T.on = false; store.set("mend.cam.on", false); renderBtn();
 function begin() {
   const w = wants(currentDef());
   if (T.on && Cam.running && !T.starting && !sameModels(w)) { T.sess = null; stopCam().then(() => sync()); return; } // startCam calls begin() again
-  handT = null; handCache.t = null; hst = {}; lock = null;
+  handT = null; handCache.t = null; hst = {}; kst = {}; lock = null;
   lastGood = null; drive = null; eased.v = null; mst = {}; glide = {}; formSaid = {}; counted.n = 0; counted.until = 0; T.sideOn = false; T.sess = T.on && Cam.running ? { frames: 0, seen: 0, cam: {}, fused: {}, agreeSum: 0, agreeN: 0, t0: performance.now() } : null; }
 const R1 = (x) => Math.round(x);
 const range = (r) => (r ? [R1(r.min), R1(r.max)] : null);
