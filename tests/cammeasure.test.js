@@ -96,6 +96,10 @@ test("head: turn right, look up and right ear to the right shoulder are all +", 
   const tilt = person(), t = 20 * R; // rotate the eyes around the head's centre: the right eye (5, picture left) goes down
   set(tilt, 2, 0.03 * Math.cos(t), -0.71 - 0.03 * Math.sin(t), -0.08); set(tilt, 5, -0.03 * Math.cos(t), -0.71 + 0.03 * Math.sin(t), -0.08);
   near(M.headTilt(frame(tilt)), 20, 1);
+  // leaning the whole body to the side tips the eyes and the shoulders together: not a head tilt
+  const lean = person(), c = { x: 0, y: 0 }, k = 15 * R;
+  for (const i of [0, 2, 5, 7, 8, 9, 10, 11, 12]) { const p = lean[i]; lean[i] = { ...p, x: p.x * Math.cos(k) - p.y * Math.sin(k), y: p.x * Math.sin(k) + p.y * Math.cos(k) }; }
+  near(M.headTilt(frame(lean)), 0, 1);
 });
 
 // Right forearm pointing at the camera from a bent elbow; the hand's points set by palm direction and wrist bend.
