@@ -53,9 +53,27 @@ function flat(hand, aspect) {
   return { ti: g(4, 8), tm: g(4, 12), im: g(8, 12) };
 }
 function tripodFlat(hand, aspect) { const f = flat(hand, aspect); return f ? Math.max(f.ti, f.tm, f.im) : null; }
-const READ = { open: openness, tip: tipGap, key: keyGap };
+// The hand's 21 points in the flat picture, in hand sizes x 100 (see `flat`), with z = 0, so `gap`-style distances
+// come out in the same units as the 3D ones. Fingertip Pinch and Key Pinch use these too (Dec 30 2026), for the same
+// reason as Tripod Pinch: the tracker's depth at the fingertips wobbles by more than the gaps being judged.
+function flatHand(hand, aspect) {
+  const L = hand && hand.lm && hand.lm.length >= 21 ? hand.lm : hand && hand.world, k = hand && hand.lm ? aspect || 16 / 9 : 1;
+  if (!L || L.length < 21 || L.some((p) => !p)) return null;
+  const d = (a, b) => Math.hypot((L[a].x - L[b].x) * k, L[a].y - L[b].y);
+  const size = Math.max(d(0, 9), 1.3 * d(5, 17));
+  if (!(size > 1e-4)) return null;
+  return L.map((p) => ({ x: (p.x * k / size) * 100, y: (p.y / size) * 100, z: 0 }));
+}
+// Gap between two points of a flat hand (already in hand sizes x 100), and the thumb tip's distance from a finger's side.
+const fgap = (F, a, b) => d3(F[a], F[b]);
+const fside = (F, k) => Math.min(toSegment(F[4], F[k], F[k + 1]), toSegment(F[4], F[k + 1], F[k + 2]));
+function tipFlat(hand, aspect) { const F = flatHand(hand, aspect); return F ? fgap(F, 4, 8) : null; }
+function keyFlat(hand, aspect) { const F = flatHand(hand, aspect); return F ? fside(F, 5) : null; }
+const READ = { open: openness };
 function read(kind, hand, aspect) {
   if (kind === "tripod") return tripodFlat(hand, aspect);
+  if (kind === "tip") return tipFlat(hand, aspect);
+  if (kind === "key") return keyFlat(hand, aspect);
   return hand && hand.world && READ[kind] ? READ[kind](hand.world) : null;
 }
 
@@ -98,19 +116,22 @@ function fingers(kind, W, hand, aspect) {
     if (far > NEAR || far - n > SPREAD) return r(false, out);
     return im <= IM ? r(true, null) : r(false, "apart");
   }
-  if (!W || palm(W) <= 0.01) return null;
-  if (kind === "tip") { // thumb tip to index tip, and only the index
-    const ti = gap(W, 4, 8), tm = gap(W, 4, 12);
-    if (ti > TOUCH && tm > TOUCH) return no("far");
-    if (ti > TOUCH || tm < ti) return no("swap"); // the thumb is on the middle finger instead
-    return tm - ti >= SPLIT ? yes : no("middle");
-  }
-  if (kind === "key") { // thumb on the side of the index finger: not on its tip, not on the middle finger
-    const k = keyGap(W), ti = gap(W, 4, 8), mid = sideGap(W, 9);
+  if (kind === "tip" || kind === "key") { // judged in the flat picture, like Tripod Pinch (see flatHand)
+    const F = flatHand(hand || { world: W }, aspect); if (!F) return null;
+    const ti = fgap(F, 4, 8);
+    if (kind === "tip") { // thumb tip to index tip, and only the index
+      const tm = fgap(F, 4, 12);
+      if (ti > TOUCH && tm > TOUCH) return no("far");
+      if (ti > TOUCH || tm < ti) return no("swap"); // the thumb is on the middle finger instead
+      return tm - ti >= SPLIT ? yes : no("middle");
+    }
+    // thumb on the side of the index finger: not on its tip, not on the middle finger
+    const k = fside(F, 5), mid = fside(F, 9);
     if (k > KEY_TOUCH) return no(ti <= TOUCH ? "tip" : mid <= KEY_TOUCH ? "middle" : "far");
     if (ti < k + 8) return no("tip");
     return mid > k ? yes : no("middle");
   }
+  if (!W || palm(W) <= 0.01) return null;
   if (kind === "open") { // a fist: all four fingers bend
     const c = [5, 9, 13, 17].map((k) => curl(W, k));
     if (c.some((x) => x == null)) return null;
@@ -278,7 +299,7 @@ function gripCounter(opts) {
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, flat, tripodFlat, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, flat, tripodFlat, flatHand, tipFlat, keyFlat, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);
