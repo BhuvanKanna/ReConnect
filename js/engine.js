@@ -119,7 +119,12 @@ function planNote() {
 const sided = (s) => (typeof s === "string" ? s.replace(/\{side\}/g, patientSide() === "left" ? "left" : "right") : s);
 const guideOf = (d) => {
   const g = RC.GUIDES && RC.GUIDES[d.id]; if (!g) return { goal: d.desc, steps: [], unit: "" };
-  return Object.assign({}, g, { goal: sided(g.goal), ready: sided(g.ready), rep: sided(g.rep), tip: sided(g.tip), steps: g.steps.map(sided) });
+  // The camera exercises' generic first step names what this exercise needs the camera to see (Dec 30 2026), e.g.
+  // "your right shoulder, elbow and hand", instead of just "you".
+  const CHECK = "Check the camera can see you in the <b>corner window</b>.";
+  const see = d.camera && RC.CamTrack && RC.CamTrack.kindOf(d) ? RC.CamTrack.needs(d) : null;
+  const step = (s) => (see && s === CHECK ? `Check the camera can see <b>${see}</b> in the corner window.` : sided(s));
+  return Object.assign({}, g, { goal: sided(g.goal), ready: sided(g.ready), rep: sided(g.rep), tip: sided(g.tip), steps: g.steps.map(step) });
 };
 // "lift" -> "lifts"; "glass|glasses" names an irregular plural.
 function plural(unit, n) {
