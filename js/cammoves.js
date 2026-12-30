@@ -146,7 +146,7 @@ const MOVES = {
   // ---- counted by the camera (these used to need a Done press): "pumps", "heelRaises" and "punches" count each full swing of
   // at least `deg` up and back down (the Done button still works too)
   anklepump: { axes: { pitch: "ankle", acc: "pumps" }, deg: { 1: 15, 2: 20, 3: 28 }, show: "toes up and down", cam: FOOT, sees: FEET },
-  shrugs: { axes: { pitch: "shrug" }, deg: { 1: 5, 2: 7, 3: 9 }, name: "Shoulder up", unit: "", tau: 0.1, med: 3, cam: HEAD, sees: FACE },
+  shrugs: { axes: { pitch: "shrug" }, form: ["headtilt"], deg: { 1: 5, 2: 7, 3: 9 }, name: "Shoulder up", unit: "", tau: 0.1, med: 3, cam: HEAD, sees: FACE },
   bladesqueeze: { axes: { pitch: "apart" }, deg: { 1: 60, 2: 75, 3: 90 }, name: "Elbows back", unit: "%", show: "elbows back", tau: 0.1, med: 3, cam: "Sit facing the camera, on a stool or the front of a chair, far enough back that it sees your head, both elbows and both fists.", sees: "both shoulders, elbows and fists" },
   scappunch: { axes: { pitch: "punch", acc: "punches" }, form: ["elbow", "lean"], deg: { 1: 4, 2: 6, 3: 8 }, name: "Fist forward", unit: "%", med: 3, cam: "Sit side-on to the camera with your exercising arm nearest it, far enough back that it sees your head, hip and your arm held out in front.", sees: "your hip and your {side} arm held out in front" },
   heelraise: { axes: { pitch: "heel", acc: "heelRaises" }, deg: { 1: 6, 2: 9, 3: 12 }, show: "heel lift", cam: "Put the camera to your side, low down, so it sees your whole foot from heel to toes.", sees: "your heel and toes" },

@@ -344,6 +344,14 @@ const FORM = {
     const e = elevation(f, s, "3d"); return e == null || e < 45 ? 0 : armPlane(f, s);
   }, bad: (v) => v > 40 },
   tucked: { say: "Keep your elbow at your side", short: "Elbow left the side", read: (f, s) => elevation(f, s, "3d"), bad: (v) => v > 35 },
+  // Shoulder Shrugs (Dec 30 2026): the shrug is read against the ears, so tipping the ear down toward the shoulder
+  // looks like a shrug. How far the head has tipped since the start, in degrees.
+  headtilt: { say: "Keep your head level", short: "Head tipped", read: (f, s, st) => {
+    const v = headTilt(f); if (v == null) return null;
+    const q = (st.htq = st.htq || []);
+    if (q.length < 15) { q.push(v); st.ht0 = q.slice().sort((a, b) => a - b)[q.length >> 1]; return 0; }
+    return Math.abs(v - st.ht0);
+  }, bad: (v) => v > 10 },
   // legs (Dec 2026). Same rule: first guesses, to be tuned with therapists.
   standlean: { say: "Stand tall, don't lean", short: "Leaning", read: (f, s, st) => FORM.lean.read(f, s, (st.sl = st.sl || {})), bad: (v) => v > 12 },
   knee: { say: "Keep your knee straight", short: "Knee bent", read: (f, s, st) => knee(f, s, st.plane), bad: (v) => v > 25 },

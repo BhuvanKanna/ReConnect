@@ -337,3 +337,11 @@ test("feet apart: as a share of the hip width", () => {
   near(M.feetApart(frame(person())), 1, 0.05);
   const W = person(); set(W, 27, -0.1, 0.84, 0); near(M.feetApart(frame(W)), 0, 0.05);
 });
+
+test("shrug form: tipping the head toward the shoulder is caught, a real shrug is not", () => {
+  // tip the head: rotate the face points (nose, eyes, ears) about the neck by `deg`
+  const tipped = (deg) => { const W = person(), c = { x: 0, y: -0.55 }, a = deg * R; for (const i of [0, 2, 5, 7, 8, 9, 10]) { const p = W[i], dx = p.x - c.x, dy = p.y - c.y; W[i] = { ...p, x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) }; } return W; };
+  const run = (late) => { const st = {}; let got = null; for (let i = 0; i < 50; i++) { const f = frame(i < 20 ? person() : late()); f.t = i / 15; got = M.formIssue(f, "r", st, ["headtilt"]) || got; } return got; };
+  assert.equal(run(() => tipped(18)).key, "headtilt");
+  assert.equal(run(() => { const W = person(); W[12] = { ...W[12], y: W[12].y - 0.04 }; return W; }), null);
+});
