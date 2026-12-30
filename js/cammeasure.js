@@ -276,12 +276,20 @@ function headPitch(f) {
   const e = mid(W[7], W[8]), v = sub(W[0], e);
   return Math.atan2(-v[1], Math.hypot(v[0], v[2])) * D;
 }
-// Ear toward the shoulder: tilt of the eye line in the picture, + = right ear toward the right shoulder.
-function headTilt(f) {
+// Ear toward the shoulder: tilt of the eye line in the picture, + = right ear toward the right shoulder. Measured
+// against the shoulder line (Dec 30 2026), like the head's turn, so leaning the whole body to the side, the usual way
+// to make this one easier, doesn't count as tipping the head.
+// eyeLine: the eye line's own tilt in the picture, against level.
+function eyeLine(f) {
   const P = flat(f);
   const [a, b] = all(P, 2, 5) ? [2, 5] : all(P, 7, 8) ? [7, 8] : [null, null];
-  if (a == null) return null;
-  return Math.atan2(P[b].y - P[a].y, P[a].x - P[b].x) * D; // the right eye (b) is on the picture's left
+  return a == null ? null : Math.atan2(P[b].y - P[a].y, P[a].x - P[b].x) * D; // the right eye (b) is on the picture's left
+}
+function headTilt(f) {
+  const P = flat(f), eyes = eyeLine(f);
+  if (eyes == null) return null;
+  const sh = all(P, 11, 12) ? Math.atan2(P[12].y - P[11].y, P[11].x - P[12].x) * D : 0;
+  return wrap(eyes - sh);
 }
 
 // Shrug: how high one shoulder sits, as the gap from it up to the head in the picture, in shoulder widths, negated and
@@ -347,7 +355,7 @@ const FORM = {
   // Shoulder Shrugs (Dec 30 2026): the shrug is read against the ears, so tipping the ear down toward the shoulder
   // looks like a shrug. How far the head has tipped since the start, in degrees.
   headtilt: { say: "Keep your head level", short: "Head tipped", read: (f, s, st) => {
-    const v = headTilt(f); if (v == null) return null;
+    const v = eyeLine(f); if (v == null) return null; // the eyes against level: a shrug tips the shoulder line itself
     const q = (st.htq = st.htq || []);
     if (q.length < 15) { q.push(v); st.ht0 = q.slice().sort((a, b) => a - b)[q.length >> 1]; return 0; }
     return Math.abs(v - st.ht0);
