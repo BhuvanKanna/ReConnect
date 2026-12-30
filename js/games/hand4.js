@@ -193,7 +193,8 @@ function HandCam(S, spec) {
     if (!world) SCENES[spec.scene](g, sx, sy, R, { c, hold: ctr.closed ? holdShare : 0, reps: G._reps, goal: S.reps, pop, t, ready: ctr.ready });
     // the meter: how closed the hand is, the line where a squeeze counts, and the hand opening and closing while the
     // camera learns its range
-    const mx = tight ? W * 0.57 : narrow ? W * 0.72 : W * 0.56, mh = Math.min(H * 0.48, 290), my = H * 0.56 - mh / 2, mw = 34;
+    // both panels start below the row of progress dots (y 108 to 136), which they used to cover on a short stage
+    const TOP = 146, mx = tight ? W * 0.57 : narrow ? W * 0.72 : W * 0.56, mh = Math.max(80, Math.min(H * 0.48, 290, H - TOP - 38 - 64)), my = Math.max(H * 0.56 - mh / 2, TOP + 38), mw = 34;
     panel(mx - (tight ? 38 : 44), my - 38, tight ? 76 : 88, mh + 74);
     g.fillStyle = world ? alpha(T.ink, 0.1) : alpha(T.surface, 0.9); rr(g, mx - mw / 2, my, mw, mh, mw / 2); g.fill();
     const fillH = mh * clamp(c, 0, 1);
@@ -205,7 +206,7 @@ function HandCam(S, spec) {
     if (!narrow && !world) txt(g, "counts above the line", mx + mw / 2 + 12, zy, 13, T.muted, { font: T.body, weight: 500, align: "left" });
     if (!ctr.ready && seen) emoji(g, Math.floor(t * 1.2) % 2 ? "✊" : "🖐️", mx, my + mh * 0.68, 36);
     // count with the hold ring, and the Done button
-    const cx = tight ? W * 0.84 : narrow ? W * 0.88 : W * 0.72, cy = H * 0.36, rr0 = tight ? 32 : narrow ? 38 : 54, pw = tight ? 46 : narrow ? 62 : 86;
+    const cx = tight ? W * 0.84 : narrow ? W * 0.88 : W * 0.705, rr0 = tight ? 32 : narrow ? 38 : 54, cy = Math.max(H * 0.36, TOP + rr0 + 16), pw = tight ? 46 : narrow ? 62 : 86;
     panel(cx - pw, cy - rr0 - 16, pw * 2, rr0 * 2 + 118);
     g.beginPath(); g.arc(cx, cy, rr0, 0, TAU); g.fillStyle = alpha(T.surface, 0.95); g.fill();
     if (ctr.closed && hold > 0) { g.beginPath(); g.arc(cx, cy, rr0 - 4, -Math.PI / 2, -Math.PI / 2 + TAU * holdShare); g.strokeStyle = T.go; g.lineWidth = 8; g.lineCap = "round"; g.stroke(); }
