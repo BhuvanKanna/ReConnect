@@ -243,6 +243,9 @@ function measureAll(m, f, S) {
   const s = S.side === "left" ? "l" : "r"; // the side being trained, always
   const vals = {};
   keys.forEach((k, i) => { vals[k] = COUNTS.has(names[i]) ? MEASURE[names[i]](f, s, mst) : median(mst, k, MEASURE[names[i]](f, s, mst), m.med); });
+  // `fromStart` (js/cammoves.js): the hold-still exercises measure from where the patient settled in the first second,
+  // so a hand held a little low, or a body that leans a little at rest, starts in the middle of the circle
+  if (m.fromStart) for (const k of keys) vals[k] = fromStart(mst, "z" + k, vals[k]);
   if (m.form) mst.issue = formNow(m, f, s, S);
   mst.ft = f.t; mst.vals = vals; mst.joint = RING[first] == null ? 0 : SIDED.has(first) ? P(s, RING[first]) : RING[first];
   if (T.sess && SIDED.has(first)) T.sess.arm = s === "l" ? "Left" : "Right";

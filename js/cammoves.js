@@ -44,6 +44,8 @@
 //   tau, med, quiet   smoothing (see js/camtrack.js): glide time in seconds, readings to take the middle of, and the
 //          size of trembling to ignore
 //   aim    true: the hand has to point at the camera
+//   fromStart  true: measured from where the patient settled in the first second (Steady Cup, Balance Hold: they
+//          score holding still, wherever the hand or body rests)
 //   form   form checks (js/cammeasure.js FORM): the ways of cheating the movement that the camera watches for and says
 //          out loud, e.g. a hiked shoulder. A provider can allow a little shoulder hike for one patient (plan item
 //          allowHike = 1) and, where `elbowChoice` is set, ask for the elbow bent instead of straight (item elbow = 1)
@@ -98,7 +100,7 @@ const MOVES = {
   maze: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: ARMS },
   wristbend: { axes: { pitch: "wflex" }, deg: { 1: 15, 2: 25, 3: 40 }, show: "wrist lift", tau: 0.18, med: 5, quiet: 1.5, cam: TABLE_SIDE, sees: HANDS },
   wiper: { axes: { yaw: "wave" }, deg: { 1: 8, 2: 12, 3: 18 }, handOnly: true, name: "Side tip", show: "to each side", tau: 0.1, med: 3, quiet: 0.7, cam: "Sit at a table facing the camera, about an arm's length away. Rest your elbow on the table and hold your {side} hand up, palm toward the camera (fingers up, or a loose fist if they don't open: it follows your knuckles, not your fingertips). Keep your other hand out of view.", sees: "your {side} hand, held up" },
-  steady: { axes: { pitch: "handY", roll: "handX" }, deg: reach, cam: FRONT, sees: HANDS },
+  steady: { axes: { pitch: "handY", roll: "handX" }, fromStart: true, deg: reach, cam: FRONT, sees: HANDS },
   key: { axes: { roll: "trot" }, deg: { 1: 25, 2: 35, 3: 50 }, handOnly: true, name: "Forearm turn", cam: THUMB, sees: THUMB_SEES },
   drawbridge: { axes: { pitch: "wflex" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TABLE_SIDE, sees: HANDS },
   wheel: { axes: { roll: "wheel" }, deg: { 1: 30, 2: 45, 3: 60 }, cam: FRONT, sees: "your shoulders and both hands" },
@@ -114,7 +116,7 @@ const MOVES = {
   // ---- trunk and head
   lean: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 15, 2: 22, 3: 30 }, cam: TRUNK, sees: BODY },
   twist: { axes: { yaw: "tturn" }, deg: { 1: 20, 2: 30, 3: 45 }, cam: TRUNK, sees: BODY },
-  balance: { axes: { pitch: "tfwd", roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: STAND_TRUNK, sees: BODY },
+  balance: { axes: { pitch: "tfwd", roll: "tside" }, fromStart: true, deg: { 1: 10, 2: 15, 3: 20 }, cam: STAND_TRUNK, sees: BODY },
   floor: { axes: { pitch: "tfwd" }, deg: { 1: 20, 2: 30, 3: 40 }, cam: TRUNK_SIDE, sees: BODY },
   sidereach: { axes: { roll: "tside" }, deg: { 1: 10, 2: 15, 3: 20 }, cam: TRUNK, sees: BODY },
   rock: { axes: { pitch: "tfwd" }, deg: { 1: 15, 2: 25, 3: 35 }, cam: TRUNK_SIDE, sees: BODY },
