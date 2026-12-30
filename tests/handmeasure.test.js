@@ -324,3 +324,27 @@ test("Tripod Pinch from the picture: depth wobble and distance from the camera c
   const d = H.fingers("tripod", W).d;
   assert.ok(d && d.ti > 0 && d.tm > 0 && d.im > 0);
 });
+
+// ---- Fingertip Pinch and Key Pinch from the picture (Dec 30 2026): judged like Tripod Pinch, in the flat camera
+// picture scaled to the hand's size, so depth wobble at the fingertips and the distance from the camera change nothing.
+test("Fingertip and Key Pinch from the picture: depth wobble and distance change nothing", () => {
+  const tip = hand({ thumbTo: (W) => W[8] }), key = hand({ curl: 0.5, thumbTo: (W) => P(W[6].x - 0.008, W[6].y, W[6].z) });
+  const swap = hand({ thumbTo: (W) => W[12] }), keyTip = hand({ curl: 0.5, thumbTo: (W) => W[8] });
+  for (const scale of [0.7, 1, 2.2]) {
+    const pic = (W) => picture(W, { scale, depthNoise: 0.03 });
+    let h = pic(tip); assert.equal(H.fingers("tip", h.world, h, 16 / 9).ok, true, `tip x${scale}`);
+    h = pic(swap); assert.equal(H.fingers("tip", h.world, h, 16 / 9).why, "swap", `swap x${scale}`);
+    h = pic(hand()); assert.equal(H.fingers("tip", h.world, h, 16 / 9).why, "far", `far x${scale}`);
+    h = pic(key); assert.equal(H.fingers("key", h.world, h, 16 / 9).ok, true, `key x${scale}`);
+    h = pic(keyTip); assert.equal(H.fingers("key", h.world, h, 16 / 9).why, "tip", `key on tip x${scale}`);
+  }
+  // the counter's score reads the same near and far
+  assert.ok(Math.abs(H.read("tip", picture(hand(), { scale: 0.7 }), 16 / 9) - H.read("tip", picture(hand(), { scale: 2 }), 16 / 9)) < 0.5);
+  assert.ok(Math.abs(H.read("key", picture(hand(), { scale: 0.7 }), 16 / 9) - H.read("key", picture(hand(), { scale: 2 }), 16 / 9)) < 0.5);
+  // and a pinch held through 3 cm of depth wobble counts every time
+  const c = H.gripCounter({ minSpan: 28, hold: 1 });
+  for (const [W, s] of [[hand(), 1], [tip, 1.6], [hand(), 1], [tip, 1.6], [hand(), 1]]) for (let k = 0; k < s * 20; k++) {
+    const h = picture(wobble(W), { depthNoise: 0.03 }); c.feed(H.read("tip", h, 16 / 9), 0.05, H.fingers("tip", h.world, h, 16 / 9));
+  }
+  assert.equal(c.count, 2);
+});
