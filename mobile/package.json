@@ -1,0 +1,27 @@
+{
+  "name": "reconnect-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ReConnect for iPhone, iPad and Android: the web app's files packaged with Capacitor.",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && npx cap sync",
+    "assets": "node scripts/make-assets.mjs && npx capacitor-assets generate --assetPath assets",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^9.0.0",
+    "@capacitor-community/keep-awake": "^9.0.0",
+    "@capacitor-community/text-to-speech": "^9.0.1",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1",
+    "sharp": "^0.35.6"
+  }
+}

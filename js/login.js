@@ -112,7 +112,7 @@ function view() {
     </div>
     <button class="btn alt login-wide login-demo" id="loginDemo" type="button">Try the demo</button>
     <p class="login-hint login-demo-hint">See and play every exercise, without an account. Nothing is saved.</p>
-    <p class="note">${cloud() ? "Sign in on any phone or computer to pick up where you left off." : "Accounts are saved in this browser only."} ReConnect is a research prototype, not a medical device.</p>`;
+    <p class="note">${cloud() ? "Sign in on any phone or computer to pick up where you left off." : "Accounts are saved in this browser only."} ReConnect is a research prototype, not a medical device. <a href="https://reconnectrehab.app/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
 }
 
 function render() {

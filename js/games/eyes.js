@@ -96,7 +96,7 @@ function EyeSession() {
   s.status = function () {
     switch (s.phase) {
       case "ask": return { title: "Use the camera to follow your eyes?", text: `Optional. Video stays on ${(RC.device && RC.device.here) || "this computer"}.` };
-      case "starting": return { title: "Starting the camera", text: "Allow the camera if your browser asks." };
+      case "starting": return { title: "Starting the camera", text: RC.device && RC.device.app ? "Allow the camera if ReConnect asks." : "Allow the camera if your browser asks." };
       case "facecheck": return { title: "Face the screen", text: "Sit so your whole face is in the picture. Keep your head still." };
       case "calib": return { title: "Look at the dot", text: `Keep your head still and follow it with your eyes · ${dotI + 1} of ${DOTS.length}` };
       case "retry": return { title: "Let's try that once more", text: "Keep your head still. Only move your eyes.", tone: "warn" };

@@ -113,7 +113,7 @@ async function startCam() {
     if (!T.sess && RC.Game && RC.Game.state === "play") begin(); // turned on mid-exercise: record from now
   } catch (e) {
     T.error = (e && e.message) || String(e);
-    $("cpState").textContent = /denied|NotAllowed/i.test(T.error) ? (RC.device && RC.device.touch ? "Camera blocked: allow it in your browser's settings" : "Camera blocked: allow it in the address bar") : /NotFound|DevicesNotFound/i.test(T.error) ? "No camera found" : "Camera unavailable: " + T.error;
+    $("cpState").textContent = /denied|NotAllowed/i.test(T.error) ? ((RC.device && RC.device.camBlocked) || "Camera blocked: allow it in the address bar") : /NotFound|DevicesNotFound/i.test(T.error) ? "No camera found" : "Camera unavailable: " + T.error;
     $("cpState").dataset.tone = "warn";
   }
   T.starting = false;
