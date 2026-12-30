@@ -174,14 +174,18 @@ function fistsApart(f, s) {
 // front of the trunk, as a share of the arm's length x 100. The trunk is the hips (or, seated at a table, the ears),
 // so leaning or reaching with the shoulder blade both count, which the repetition counter then sees as a change.
 // Side-on in the picture (best); facing the camera, the 3D estimate.
-function punchReach(f, s) {
+// `st` (optional, one per session): which way a side-on person faces settles over several readings, as for Push Away,
+// so one badly seen nose can't turn the reach around for a frame (Dec 30 2026).
+function punchReach(f, s, st) {
   const sh = pick(s, L.SH_L), el = pick(s, L.EL_L), wr = pick(s, L.WR_L), side = sideOn(f), P = side ? flat(f) : f.world;
   if (!all(P, sh, el, wr)) return null;
   const arm = Math.hypot(P[el].x - P[sh].x, P[el].y - P[sh].y, side ? 0 : P[el].z - P[sh].z) + Math.hypot(P[wr].x - P[el].x, P[wr].y - P[el].y, side ? 0 : P[wr].z - P[el].z);
   if (!(arm > 0.02)) return null;
   const ref = all(P, 23, 24) ? mid(P[23], P[24]) : all(P, 7, 8) ? mid(P[7], P[8]) : ok(P, 0) ? P[0] : null;
   if (!ref) return null;
-  const fwd = side ? (P[wr].x - ref.x) * facing(P) : ref.z - P[wr].z;
+  let dir = side ? facing(P) : 1;
+  if (side && st) { if (st.pfT !== f.t) { st.pfT = f.t; st.pface = clamp((st.pface || 0) + dir * 0.2, -1, 1); } dir = Math.sign(st.pface) || dir; }
+  const fwd = side ? (P[wr].x - ref.x) * dir : ref.z - P[wr].z;
   return (fwd / arm) * 100;
 }
 const armOut = (f, s) => outward(f, s, pick(s, L.SH_L), pick(s, L.WR_L));
