@@ -77,3 +77,15 @@ test("Tripod Pinch with ?debug=1: the readout draws the three gaps and the rule 
   assert.ok(drawn.some((s) => /thumb-index \d+ +thumb-middle \d+ +index-middle \d+/.test(s)), drawn.join(" | "));
   assert.ok(drawn.some((s) => /^Fails: index/.test(s)), drawn.join(" | "));
 });
+
+test("Key Pinch, Medium: a jumpy turn reading alone doesn't finish the key; a real turn does", () => {
+  const def = load()("keypinch"), open = hand({ curl: 0.5 }), key = hand({ curl: 0.5, thumbTo: (W) => P(W[6].x - 0.008, W[6].y, W[6].z) });
+  const run = (turnAt) => {
+    const G = def.make({ reps: 10, level: 2, camera: true, side: "right" }); let i = 0;
+    for (const [W, s, turning] of [[open, 1], [key, 2.5, true], [open, 1]]) for (let k = 0; k < s * 20; k++, i++)
+      G.update(0.05, { hand: HM.read("key", { world: W }), fit: HM.fingers("key", W), turn: turning ? turnAt(k) : 2 });
+    return G.reps();
+  };
+  assert.equal(run((k) => (k % 9 === 4 ? 40 : 3)), 0); // a lone 40 degree reading now and then
+  assert.equal(run((k) => Math.min(40, k * 1.5)), 1); // turned steadily to 40 degrees
+});

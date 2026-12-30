@@ -191,6 +191,20 @@ function knuckleYaw(W) {
   const dx = W[5].x - W[17].x, dz = (W[5].z || 0) - (W[17].z || 0);
   return Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dz, dx) * 180 / Math.PI : null;
 }
+// The same key turn read from the flat picture (Dec 30 2026): an upright hand turning about its own long axis shows
+// a narrower knuckle line in the picture, while the palm's length (wrist to middle knuckle) stays the same. So the
+// knuckle line's width against the palm's length, next to the widest it has been (`st.wide`, one per session, palm
+// square to the camera), gives how far the hand has turned: acos(width / widest). The 3D yaw above leans on the
+// tracker's depth, which wobbles enough at the knuckles to make a key look turned when it isn't.
+function knuckleTurn(hand, aspect, st) {
+  const L = hand && hand.lm && hand.lm.length >= 21 ? hand.lm : null, k = aspect || 16 / 9;
+  if (!L || !L[0] || !L[5] || !L[9] || !L[17]) return null;
+  const d = (a, b) => Math.hypot((L[a].x - L[b].x) * k, L[a].y - L[b].y), p = d(0, 9);
+  if (!(p > 0.02)) return null;
+  const r = d(5, 17) / p;
+  st.wide = Math.max(r, st.wide || 0);
+  return Math.acos(clamp(r / st.wide, 0, 1)) * DEG;
+}
 function knuckleLean(W, s) { const v = knuckleRot(W, s); return v == null ? null : s === "l" ? v : -v; }
 // The same turn as thumbRot, as it looks to the patient instead of by its medical name: + = the thumb leaning toward the
 // patient's right, on either hand. For games where something on the screen tips or steers the way the hand does.
@@ -299,7 +313,7 @@ function gripCounter(opts) {
   return st;
 }
 
-const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, flat, tripodFlat, flatHand, tipFlat, keyFlat, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
+const HandMeasure = { palm, openness, gap, tipGap, keyGap, tripodGap, flat, tripodFlat, flatHand, tipFlat, keyFlat, read, FIT, curl, sideGap, fingers, axes, thumbRot, thumbLean, knuckleRot, knuckleLean, knuckleYaw, knuckleTurn, pointing, wave, sideLock, pick, sizeInPicture, gripCounter };
 if (typeof module === "object" && module.exports) module.exports = HandMeasure;
 else (root.RC = root.RC || {}).HandMeasure = HandMeasure;
 })(typeof window !== "undefined" ? window : globalThis);

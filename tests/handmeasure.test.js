@@ -348,3 +348,12 @@ test("Fingertip and Key Pinch from the picture: depth wobble and distance change
   }
   assert.equal(c.count, 2);
 });
+
+test("key turn from the picture: an upright hand turning like a key reads its turn, depth wobble changes nothing", () => {
+  const turned = (deg) => { const a = (deg * Math.PI) / 180; return hand().map((p) => P(p.x * Math.cos(a) - p.z * Math.sin(a), p.y, p.x * Math.sin(a) + p.z * Math.cos(a))); };
+  const st = {};
+  assert.ok(H.knuckleTurn(picture(turned(0), { depthNoise: 0.03 }), 16 / 9, st) < 1);
+  for (const deg of [20, 35, 50]) assert.ok(Math.abs(H.knuckleTurn(picture(turned(deg), { depthNoise: 0.03 }), 16 / 9, st) - deg) < 3, `${deg}`);
+  // near or far from the camera, the same
+  assert.ok(Math.abs(H.knuckleTurn(picture(turned(35), { scale: 2 }), 16 / 9, st) - 35) < 3);
+});
