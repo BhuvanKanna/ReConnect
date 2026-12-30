@@ -42,15 +42,38 @@ for (const [id, m] of Object.entries(LEGS)) {
 
 // Turns the measured angles into what each game listens to. One per session; call it once per game frame.
 // l, r: the angle for each leg (null = hidden), v: the chosen leg's angle, t: seconds, S: the game's settings.
+// Seated hip exercises (Knee Lift Hold, Seated March): the tables' hip angles assume sitting upright, about 92. Someone
+// who sits back in the chair reads 100 or more with the foot on the floor, so the march never saw a knee come down
+// and the hold never saw a rest. So the sitting angle is the patient's own (Dec 30 2026): the lowest steady reading
+// so far (the middle of the last five), kept between 85 and 105, and the lift is measured from there.
+const SIT = 92;
+function sitting() {
+  const q = { l: [], r: [] }, low = { l: null, r: null }, last = { l: null, r: null };
+  return (k, x) => {
+    if (x == null || x === last[k]) return low[k] == null ? SIT : low[k]; // the same camera reading again: nothing new
+    last[k] = x;
+    const a = q[k]; a.push(x); if (a.length > 5) a.shift();
+    if (a.length >= 5) { const mid = a.slice().sort((p, q2) => p - q2)[2]; low[k] = Math.max(85, Math.min(105, low[k] == null ? mid : Math.min(low[k], mid))); }
+    return low[k] == null ? SIT : low[k];
+  };
+}
 function driver(m) {
   let until = -1, up = { l: false, r: false }, stood = null, lastT = null, lastV = null, kick = 0, hist = [];
+  const sit = sitting();
   return (v, l, r, t, S) => {
     const amp = S.amp || 30, deg = m.deg ? S.deg || m.deg[S.level] || m.deg[2] : 0, fresh = lastT == null || t > lastT;
     const spike = () => { until = t + 0.2; };
     if (m.drive === "reach") return { body: v };
-    if (m.drive === "hold") return { pitch: Math.min(1.25 * amp, ((v - m.zero) / (deg - m.zero)) * 0.55 * amp) }; // target = just inside the band
+    if (m.drive === "hold") { // target = just inside the band
+      const shift = sit(S.side === "left" ? "l" : "r", v) - m.zero;
+      return { pitch: Math.min(1.25 * amp, ((v - m.zero - shift) / (deg - m.zero)) * 0.55 * amp) };
+    }
     if (m.drive === "march") {
-      for (const [k, x] of [["l", l], ["r", r]]) { if (x == null) continue; if (!up[k] && x >= deg) { up[k] = true; spike(); } else if (up[k] && x < m.rest) up[k] = false; }
+      for (const [k, x] of [["l", l], ["r", r]]) {
+        if (x == null) continue;
+        const shift = sit(k, x) - SIT;
+        if (!up[k] && x >= deg + shift) { up[k] = true; spike(); } else if (up[k] && x < m.rest + shift) up[k] = false;
+      }
       return { acc: t < until ? 10 : 0 };
     }
     if (m.drive === "stand") { // stand, then sit: the first movement counted is always standing up from sitting
