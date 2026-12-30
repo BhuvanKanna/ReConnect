@@ -281,7 +281,7 @@ function TiltMaze(S) {
   G.view = () => ({ type: "maze", maze, ball, rad: RAD, win, tilt, reps: G._reps, goal: G.goal() });
   G.status = function () {
     if (win > 0) return { title: "You made it", text: this._reps < this.goal() ? "Next maze coming up." : "Last maze done.", tone: "good" };
-    return { title: "Roll the ball to the flag", text: `Maze ${this._reps + 1} of ${this.goal()} · gentle tilts work best` };
+    return { title: "Roll the ball to the flag", text: `Maze ${this._reps + 1} of ${this.goal()} · small, gentle moves work best` };
   };
   G.stats = () => [["Wall bumps", String(hits)], ["Average maze time", times.length ? `${(times.reduce((s, x) => s + x, 0) / times.length).toFixed(1)} s` : "–"]];
   G.draw = function (g, W, H, a, t) {
